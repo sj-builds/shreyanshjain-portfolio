@@ -14,6 +14,16 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
   const [expanded, setExpanded] = useState(false);
   const [spin, setSpin] = useState(false);
   const [wire, setWire] = useState(false);
+  // Preserve the canvases and their GPU context across Previous/Next. Reset
+  // controls before painting so the previous model never appears with a new title.
+  const [source, setSource] = useState(work.art);
+  if (source !== work.art) {
+    setSource(work.art);
+    setState("loading");
+    setExpanded(false);
+    setSpin(false);
+    setWire(false);
+  }
   useEffect(() => {
     const el = stage.current!;
     const [canvas, backup] = el.querySelectorAll("canvas");
@@ -270,6 +280,7 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
       controller.abort();
       cancelAnimationFrame(warmup);
       obs.disconnect();
+      action.current = () => {};
       cancelAnimationFrame(frame);
       renderer?.free();
     };

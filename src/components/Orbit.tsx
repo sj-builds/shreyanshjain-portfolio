@@ -285,7 +285,9 @@ export function Orbit({
       visible = entry.isIntersecting;
       visibility();
     });
-    observer.observe(scene);
+    // The camera scales the scene by up to 12x. Observe its stationary hero
+    // container so the flight itself cannot toggle the animation loop.
+    observer.observe(scene.parentElement ?? scene);
     const modalWatch = new MutationObserver((records) => {
       if (!visible || document.hidden) return;
       // Ignore ordinary transcript, clock, and form text updates.
@@ -484,6 +486,7 @@ export function Orbit({
               <span>
                 <img
                   src={"/work/" + work.art + ".webp"}
+                  decoding="async"
                   width="900"
                   height="545"
                   alt=""

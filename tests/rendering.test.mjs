@@ -2,8 +2,37 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import { loadModel, unpack } from "../src/lib/model.ts";
+import { decodeMesh, loadModel, unpack } from "../src/lib/model.ts";
 import { bufferedModel } from "../src/lib/modelWorker.ts";
+
+test("Mesh decoding can recover from a blocked worker and release a cancelled one", async () => {
+  const bytes = Uint8Array.from(
+    readFileSync(new URL("../public/work/air.lite.mesh", import.meta.url)),
+  ).buffer;
+  const original = globalThis.Worker;
+  let blocked = true,
+    released = 0;
+  globalThis.Worker = class {
+    postMessage() {
+      if (blocked) throw new Error("Worker blocked");
+    }
+    terminate() {
+      released++;
+    }
+  };
+  try {
+    const controller = new AbortController();
+    assert.deepEqual(await decodeMesh(bytes, controller.signal), unpack(bytes));
+    blocked = false;
+    const pending = decodeMesh(bytes, controller.signal);
+    controller.abort();
+    await assert.rejects(pending, { name: "AbortError" });
+    assert.equal(released, 2);
+  } finally {
+    if (original === undefined) delete globalThis.Worker;
+    else globalThis.Worker = original;
+  }
+});
 
 test("A bubble shares pending and decoded meshes, and failed preloads can retry", async (t) => {
   const bytes = readFileSync(new URL("../public/work/vault.lite.mesh", import.meta.url));

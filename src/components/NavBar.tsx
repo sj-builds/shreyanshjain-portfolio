@@ -37,6 +37,7 @@ export function NavBar({
     let bottom = Infinity;
     let current = "";
     let filled = false;
+    let frame = 0;
     function mark() {
       const y = window.scrollY;
       const nextFilled = y > 32;
@@ -57,19 +58,26 @@ export function NavBar({
     }
     // Cache section boundaries. No layout reads on the scrolling path.
     function measure() {
+      frame = 0;
       const line = innerHeight * 0.29;
       starts = sections.map((section) => section.getBoundingClientRect().top + scrollY - line);
       bottom = document.documentElement.scrollHeight - innerHeight - 2;
       for (const link of links) {
         tabs.set(link.hash.slice(1), { x: link.offsetLeft, scale: link.offsetWidth / 100 });
       }
+      const previous = current;
       mark();
-      moveTab(current);
+      if (current === previous) moveTab(current);
     }
-    const layout = new ResizeObserver(measure);
+    // A rotation can resize the header, tabs and several sections together.
+    // Read the resulting layout only once during each paint cycle.
+    function scheduleMeasure() {
+      if (!frame) frame = requestAnimationFrame(measure);
+    }
+    const layout = new ResizeObserver(scheduleMeasure);
     for (const element of [...sections, document.body, nav, ...links]) layout.observe(element);
     window.addEventListener("scroll", mark, { passive: true });
-    window.addEventListener("resize", measure);
+    window.addEventListener("resize", scheduleMeasure);
     measure();
     function close(e: KeyboardEvent) {
       if (e.key === "Escape" && header.contains(document.activeElement)) {
@@ -85,7 +93,8 @@ export function NavBar({
     document.addEventListener("focusin", outside);
     return () => {
       layout.disconnect();
-      window.removeEventListener("resize", measure);
+      window.removeEventListener("resize", scheduleMeasure);
+      cancelAnimationFrame(frame);
       window.removeEventListener("scroll", mark);
       document.removeEventListener("keydown", close);
       document.removeEventListener("pointerdown", outside);
