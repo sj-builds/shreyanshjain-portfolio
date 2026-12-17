@@ -7,8 +7,6 @@ import {
   ShieldCheck,
   Send,
   UserRound,
-  Volume2,
-  VolumeX,
   ArrowRight,
   LoaderCircle,
   CircleCheck,
@@ -195,7 +193,7 @@ export function Contact() {
         requestAnimationFrame(() =>
           form.current?.querySelector<HTMLElement>(".signal-again")?.focus(),
         );
-        setNotice("Email verified. Your message is in my inbox. Thank you!");
+        setNotice("Email verified. I’ve received your message and I’ll contact you shortly.");
       } else throw new Error("Unexpected reply");
     } catch {
       setFailure(true);
@@ -240,6 +238,9 @@ export function Contact() {
           ref={form}
           onSubmit={submit}
           className="reveal signal-form"
+          onPointerDownCapture={sound.unlock}
+          onClickCapture={sound.unlock}
+          onKeyDownCapture={sound.unlock}
           onFocus={(event) => {
             if (event.target.matches("input, textarea")) {
               void preflight();
@@ -265,23 +266,6 @@ export function Contact() {
                 {delivered ? "Message sent" : challenge ? "Verify your email" : "New message"}
               </h3>
             </div>
-            <button
-              type="button"
-              className="signal-audio"
-              aria-pressed={sound.enabled}
-              aria-label={sound.unsupported ? "Form sounds unavailable" : "Form sound effects"}
-              disabled={sound.unsupported}
-              title={
-                sound.unsupported
-                  ? "Sound unavailable"
-                  : sound.enabled
-                    ? "Mute form sounds"
-                    : "Enable form sounds"
-              }
-              onClick={sound.toggle}
-            >
-              {sound.enabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
-            </button>
           </div>
           <div hidden={!!challenge || delivered} className="signal-stage">
             <div className="pair">

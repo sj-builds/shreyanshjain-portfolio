@@ -2,8 +2,25 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import { unpack } from "../src/lib/model.ts";
+import { loadModel, unpack } from "../src/lib/model.ts";
 import { bufferedModel } from "../src/lib/modelWorker.ts";
+
+test("A bubble shares pending and decoded meshes, and failed preloads can retry", async (t) => {
+  const bytes = readFileSync(new URL("../public/work/vault.lite.mesh", import.meta.url));
+  let online = false;
+  const request = t.mock.method(globalThis, "fetch", async (url) => {
+    assert.equal(url, "/work/vault.lite.mesh");
+    return online ? new Response(bytes) : new Response(null, { status: 503 });
+  });
+  await assert.rejects(loadModel("vault"), /Model unavailable/);
+  online = true;
+  const hover = loadModel("vault");
+  assert.equal(loadModel("vault"), hover);
+  const model = await hover;
+  assert.ok(model.points.length > 0);
+  assert.equal(await loadModel("vault"), model);
+  assert.equal(request.mock.callCount(), 2);
+});
 
 test("all eight meshes keep their complete wireframe without duplicate edges", () => {
   for (const name of ["vault", "city", "air", "eco"]) {

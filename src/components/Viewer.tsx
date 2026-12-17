@@ -1,7 +1,7 @@
 import { bufferedModel } from "@/lib/modelWorker";
 import { useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2, Minus, Plus, RotateCcw, ScanLine, Orbit, Pause } from "lucide-react";
-import type { View, hardware } from "@/lib/model";
+import { hardware, loadModel, software, type View } from "@/lib/model";
 import type projects from "@/data/projects.json";
 
 const initial: View = { yaw: 0.46, pitch: 0.43, zoom: 0.55, wire: false };
@@ -20,6 +20,7 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
     const controller = new AbortController(),
       { signal } = controller;
     let renderer: Renderer | undefined;
+    let presented = false;
     const target = { ...initial },
       view = { ...initial };
     const pointers = new Map<number, { x: number; y: number }>();
@@ -72,6 +73,10 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
       }
       view.wire = target.wire;
       renderer.draw(view, px, py);
+      if (renderer.gpu && !presented) {
+        presented = true;
+        setState("hardware");
+      }
       if (changing || turning || (!pointers.size && Math.abs(velocity) > 0.000035)) request();
       else last = 0;
     }
@@ -219,20 +224,21 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
     );
     async function open() {
       try {
-        const { loadModel, software, hardware } = await import("@/lib/model");
-        const model = await loadModel(work.art, signal);
+        const model = await loadModel(work.art);
         if (signal.aborted) return;
+        function startRotation() {
+          if (!motion) return;
+          view.yaw = 0.18;
+          view.zoom = 0.46;
+          turn(true);
+        }
         function fallback() {
           const start = !renderer;
           renderer?.free();
           renderer = bufferedModel(backup, model, software, () => {
             if (!signal.aborted) setState("software");
           });
-          if (motion && start) {
-            view.yaw = -0.36;
-            view.zoom = 0.25;
-            turn(true);
-          }
+          if (start) startRotation();
           resize();
         }
         try {
@@ -246,19 +252,19 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
         }
         canvas.addEventListener("webglcontextlost", fallback, { once: true, signal });
         resize();
-        setState("hardware");
-        if (motion) {
-          view.yaw = -0.36;
-          view.zoom = 0.25;
-          turn(true);
-        }
+        startRotation();
       } catch {
         if (!signal.aborted) setState("poster");
       }
     }
-    void open();
+    // Let the dialog and its existing artwork paint before setting up WebGL.
+    const warmup = requestAnimationFrame(() => {
+      const task = window.setTimeout(open, 0);
+      signal.addEventListener("abort", () => clearTimeout(task), { once: true });
+    });
     return () => {
       controller.abort();
+      cancelAnimationFrame(warmup);
       obs.disconnect();
       cancelAnimationFrame(frame);
       renderer?.free();
@@ -279,7 +285,7 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
       >
         <canvas hidden={state !== "hardware"} />
         <canvas hidden={state !== "software"} />
-        {!live && <img src={"/work/" + work.art + ".webp"} alt={work.title} />}
+        <img src={"/work/" + work.art + ".webp"} alt={live ? "" : work.title} aria-hidden={live} />
       </div>
       <div className="model-help">
         {live

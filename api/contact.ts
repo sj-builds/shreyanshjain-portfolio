@@ -13,6 +13,7 @@ import {
   mailConfigured,
   sendCode,
   sendContactNotification,
+  sendVisitorConfirmation,
   verifyMailConnection,
 } from "../src/lib/mail.js";
 
@@ -196,13 +197,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
     if (result.count !== 1) return expired();
     if (token) return ok({ step: "passkey", token });
-    await audit(SECURITY_EVENTS.EMAIL_VERIFIED, id);
-    // Verification commits to the inbox first. An SMTP outage must never duplicate a message.
-    try {
-      await sendContactNotification(draft);
-    } catch {
-      await audit("CONTACT_NOTIFICATION_FAILED", id);
-    }
+    // Only the winning verified write may notify either address. Keep failures independent.
+    await Promise.all([
+      audit(SECURITY_EVENTS.EMAIL_VERIFIED, id),
+      sendContactNotification(draft).catch(() => audit("CONTACT_NOTIFICATION_FAILED", id)),
+      sendVisitorConfirmation(draft).catch(() => audit("CONTACT_CONFIRMATION_FAILED", id)),
+    ]);
     return ok({ step: "delivered" });
   } catch {
     return unavailable();

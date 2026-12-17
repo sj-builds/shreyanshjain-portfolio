@@ -67,9 +67,11 @@ const db = {
 globalThis.prisma = db;
 const { transporter } = await import("../src/lib/mail.ts");
 let failMail = false;
+let failedRecipient;
 transporter.verify = async () => true;
 transporter.sendMail = async (mail) => {
-  if (failMail) throw new Error("simulated");
+  if (failMail || (failedRecipient && (mail.to.address ?? mail.to) === failedRecipient))
+    throw new Error("simulated");
   sent.push(mail);
 };
 const { default: contact } = await import("../api/contact.ts");
@@ -102,6 +104,17 @@ const sample = {
   message: "Sample message for local tests",
   honeypot: "",
 };
+function assertReceipt(mail) {
+  assert.deepEqual(mail.from, { name: "Shreyansh Jain", address: "shreyansh.security@gmail.com" });
+  assert.equal(mail.replyTo, mail.from.address);
+  assert.equal(mail.to.address, sample.email);
+  for (const content of [mail.text, mail.html]) {
+    assert.ok(content.includes(sample.name));
+    assert.ok(content.includes("I’ll contact you shortly"));
+    assert.ok(!content.includes(sample.message));
+    assert.ok(!content.includes("Your code is"));
+  }
+}
 async function issue() {
   const response = await request(contact, sample);
   assert.equal(response.status, 200);
@@ -213,6 +226,7 @@ test("Review, register, then confirm a draft with a user-verified passkey", asyn
   assert.equal(key.counter, 1n);
   assert.equal(sent.length, 3);
   assert.equal(sent[1].to, process.env.OWNER_EMAIL);
+  assertReceipt(sent[2]);
   assert.equal((await confirm(signed)).status, 410);
   assert.equal(sent.length, 3);
   const next = await submit();
@@ -247,6 +261,7 @@ test("Existing email inbox works before the migration and a review never sends",
   const results = await Promise.all([approve(), approve()]);
   assert.equal(results.filter((x) => x.status === 200).length, 1);
   assert.equal(sent.length, before + 2);
+  assertReceipt(sent.at(-1));
   assert.equal((await approve()).status, 410);
 });
 
@@ -265,6 +280,7 @@ test("Preflight does not send. Reject bots, cross-site requests and incorrect co
   assert.equal((await request(contact, wrong)).status, 410);
   assert.equal((await request(contact, proof)).status, 410);
   assert.equal(draft.verified, false);
+  assert.equal(sent.length, before + 1);
 });
 test("Resend retires the old code, only one concurrent submission reaches the inbox", async () => {
   const proof = await issue();
@@ -273,15 +289,36 @@ test("Resend retires the old code, only one concurrent submission reaches the in
   assert.notEqual(code, proof.code);
   assert.equal((await request(contact, proof)).status, 400);
   const before = sent.length;
-  const verify = () => request(contact, { ...proof, code, message: "altered" });
+  const verify = () =>
+    request(contact, { ...proof, code, email: "altered@example.invalid", message: "altered" });
   const results = await Promise.all([verify(), verify(), verify()]);
   assert.equal(results.filter((x) => x.data.step === "delivered").length, 1);
-  assert.equal(sent.length, before + 1);
-  assert.equal(sent.at(-1).to, process.env.OWNER_EMAIL);
+  assert.equal(sent.length, before + 2);
+  assert.equal(sent[before].to, process.env.OWNER_EMAIL);
+  assertReceipt(sent[before + 1]);
   assert.equal(draft.message, sample.message);
   assert.equal(draft.verified, true);
   assert.equal(draft.verificationTokenHash, null);
   assert.equal((await verify()).status, 410);
+  assert.equal(sent.length, before + 2);
+});
+test("A failed receipt or owner notification cannot undo or duplicate a verified submission", async () => {
+  delete process.env.CONTACT_PASSKEYS;
+  for (const address of [sample.email, process.env.OWNER_EMAIL]) {
+    const proof = await issue();
+    const before = sent.length;
+    failedRecipient = address;
+    try {
+      assert.equal((await request(contact, proof)).data.step, "delivered");
+      assert.equal(draft.verified, true);
+      assert.equal((await request(contact, proof)).status, 410);
+      assert.equal(sent.length, before + 1);
+      if (address === sample.email) assert.equal(sent.at(-1).to, process.env.OWNER_EMAIL);
+      else assertReceipt(sent.at(-1));
+    } finally {
+      failedRecipient = undefined;
+    }
+  }
 });
 test("Expiry and SMTP failure never mark unsent drafts as delivered", async () => {
   const proof = await issue();

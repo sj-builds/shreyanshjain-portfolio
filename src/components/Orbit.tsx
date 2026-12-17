@@ -1,5 +1,6 @@
 import { starField } from "@/lib/stars";
 import { orbitPhysics } from "@/lib/orbitPhysics";
+import { loadModel } from "@/lib/model";
 import { useEffect, useRef, useState } from "react";
 import { Hand } from "lucide-react";
 import { createPose, cycle, frameSize, greeting } from "@/lib/pose";
@@ -9,6 +10,14 @@ import type { CSSProperties } from "react";
 import layers from "@/data/rig.json";
 
 type Device = Navigator & { connection?: { saveData: boolean }; deviceMemory?: number };
+
+function prepareProject(art: string) {
+  if (!(navigator as Device).connection?.saveData) {
+    void loadModel(art).catch(() => {
+      // A failed speculative load can be retried when the viewer opens.
+    });
+  }
+}
 
 // Bake the joint curves into compositor transforms for touch devices and
 // browsers without hardware WebGL. The browser interpolates between samples.
@@ -36,7 +45,13 @@ function motionTracks(nodes: HTMLElement[], start: number, prior: number) {
   });
 }
 
-export function Orbit({ motion, launch }: { motion: boolean; launch: (index: number) => void }) {
+export function Orbit({
+  motion,
+  launch,
+}: {
+  motion: boolean;
+  launch: (index: number, bubble: HTMLButtonElement) => void;
+}) {
   const stage = useRef<HTMLDivElement>(null);
   const surface = useRef<HTMLCanvasElement>(null);
   const [broken, setBroken] = useState(false);
@@ -458,7 +473,10 @@ export function Orbit({ motion, launch }: { motion: boolean; launch: (index: num
                 motion ? "Drag to move or activate to open the project." : undefined
               }
               style={{ "--light": work.accent } as CSSProperties}
-              onClick={() => launch(index)}
+              onPointerEnter={() => prepareProject(work.art)}
+              onFocus={() => prepareProject(work.art)}
+              onPointerDown={() => prepareProject(work.art)}
+              onClick={(event) => launch(index, event.currentTarget)}
             >
               <span>
                 <img
