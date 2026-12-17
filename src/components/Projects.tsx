@@ -26,32 +26,40 @@ type ProjectProps = { motion: boolean; viewer: RefObject<ProjectDialogHandle | n
 // project grid and every other section on the page.
 function ProjectDialog({ viewer, motion }: ProjectProps) {
   const [work, select] = useState<Work | null>(null);
-  const [launch, setLaunch] = useState<{ origin: string; art: string }>();
+  const [launch, setLaunch] = useState<{ space: HTMLElement; art: string }>();
   useImperativeHandle(
     viewer,
     () => ({
       open(project, bubble) {
-        if (motion && bubble) {
-          // Use the current position even after the bubble has been dragged.
-          const rect = bubble.getBoundingClientRect();
-          const x = rect.left + rect.width / 2 - innerWidth / 2;
-          const y = rect.top + rect.height / 2 - innerHeight / 2;
-          setLaunch({ origin: `calc(50% + ${x}px) calc(50% + ${y}px)`, art: project.art });
-        }
+        const space = bubble?.closest<HTMLElement>(".space");
+        if (motion && space) setLaunch({ space, art: project.art });
         select(project);
       },
     }),
     [motion],
   );
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!launch) return;
-    const space = document.querySelector<HTMLElement>(".space");
-    if (!space) return;
+    const { space } = launch;
+    const visor = space.querySelector(".visor-image")?.getBoundingClientRect();
+    if (!visor?.width || !visor.height) return;
+    // Use the actual moving visor, including mobile layout, drift and parallax.
+    // The viewer mounts on the same click and prepares its model during the flight.
+    const scene = space.getBoundingClientRect();
+    const x = visor.left + visor.width / 2;
+    const y = visor.top + visor.height / 2;
+    const zoom = Math.min(12, Math.max(5, innerWidth / visor.width, innerHeight / visor.height));
+    space.style.setProperty("--visor-origin", `${x - scene.left}px ${y - scene.top}px`);
+    space.style.setProperty("--visor-center", `${innerWidth / 2 - x}px ${innerHeight / 2 - y}px`);
+    space.style.setProperty("--visor-zoom", String(zoom));
     space.dataset.flying = launch.art;
     const frame = requestAnimationFrame(() => space.dispatchEvent(new Event("launch")));
     return () => {
       cancelAnimationFrame(frame);
       delete space.dataset.flying;
+      space.style.removeProperty("--visor-origin");
+      space.style.removeProperty("--visor-center");
+      space.style.removeProperty("--visor-zoom");
     };
   }, [launch]);
   if (!work) return null;
@@ -59,7 +67,7 @@ function ProjectDialog({ viewer, motion }: ProjectProps) {
     <Detail
       work={work}
       motion={motion}
-      bubbleOrigin={launch?.origin}
+      fromBubble={!!launch}
       choose={select}
       close={() => {
         setLaunch(undefined);
@@ -87,10 +95,10 @@ function Detail({
   close,
   choose,
   motion,
-  bubbleOrigin,
+  fromBubble,
 }: {
   work: Work;
-  bubbleOrigin?: string;
+  fromBubble: boolean;
   close: () => void;
   choose: (work: Work) => void;
   motion: boolean;
@@ -107,8 +115,8 @@ function Detail({
   const dismiss = () => dismissDialog(modal.current, close);
   return (
     <dialog
-      style={{ "--light": work.accent, "--bubble-origin": bubbleOrigin } as CSSProperties}
-      className={bubbleOrigin ? "detail from-bubble" : "detail"}
+      style={{ "--light": work.accent } as CSSProperties}
+      className={fromBubble ? "detail from-bubble" : "detail"}
       ref={modal}
       onCancel={(e) => {
         e.preventDefault();
