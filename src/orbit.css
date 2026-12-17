@@ -121,10 +121,6 @@
 .space[data-flying]:before {
   opacity: 1;
 }
-.space[data-flying] .satellite {
-  opacity: 0;
-  transition: opacity 95ms ease-out;
-}
 .orbit-lines i:first-child {
   border-width: 1.6px;
 }
@@ -735,26 +731,35 @@ dialog[data-leaving]::backdrop {
   overflow: clip visible;
   z-index: 1;
 }
+/* Retain the timelines at their final frame so closing can reverse them in sync. */
 [data-motion="on"] .space[data-flying] {
   transform-origin: var(--visor-origin);
   will-change: transform;
-  animation: visor-flight var(--visor-duration) linear;
-  /* The idle scene pauses behind a native dialog. Only the camera should move. */
+  animation: visor-flight var(--visor-duration) linear both;
+  /* The idle scene pauses behind a native dialog. Keep the flight running. */
+  animation-play-state: running !important;
+}
+[data-motion="on"] .space[data-flying] .satellite {
+  animation: visor-bubbles var(--visor-duration) ease-out both;
   animation-play-state: running !important;
 }
 [data-motion="on"] .space[data-flying] + .inside {
-  animation: visor-copy var(--visor-duration) ease-out;
+  animation: visor-copy var(--visor-duration) ease-out both;
 }
 [data-motion="on"] .space[data-flying] .visor-image {
-  transition:
-    opacity 100ms ease-out,
-    scale 230ms var(--ease);
+  animation: visor-reflection var(--visor-duration) var(--ease) both;
+  animation-play-state: running !important;
+  transition: none;
 }
 [data-motion="on"] .detail.from-bubble[open]:not([data-leaving]) {
-  animation: visor-reveal var(--visor-duration) linear;
+  animation: visor-reveal var(--visor-duration) linear both;
 }
 [data-motion="on"] .detail.from-bubble[open]:not([data-leaving])::backdrop {
-  animation: visor-backdrop var(--visor-duration) linear;
+  background: #020613;
+  animation: visor-backdrop var(--visor-duration) linear both;
+}
+.detail[data-returning] article {
+  pointer-events: none;
 }
 .from-bubble :is(.viewer, .story) {
   animation: none;
@@ -779,6 +784,28 @@ dialog[data-leaving]::backdrop {
   73% {
     transform: none;
     translate: none;
+    opacity: 0;
+  }
+}
+@keyframes visor-reflection {
+  0% {
+    opacity: 0;
+    scale: 1;
+  }
+  25% {
+    opacity: 0.87;
+  }
+  58%,
+  100% {
+    scale: 1.54;
+  }
+}
+@keyframes visor-bubbles {
+  0% {
+    opacity: 1;
+  }
+  24%,
+  100% {
     opacity: 0;
   }
 }
@@ -812,11 +839,9 @@ dialog[data-leaving]::backdrop {
   70%,
   79% {
     opacity: 1;
-    background-color: #020613;
   }
   100% {
-    opacity: 1;
-    background-color: #020613de;
+    opacity: 0.87;
   }
 }
 /* Keep the hit areas still while the artwork drifts inside them. */

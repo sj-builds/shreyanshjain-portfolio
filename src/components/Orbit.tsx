@@ -314,6 +314,9 @@ export function Orbit({
       height = scene.clientHeight;
       stars?.resize();
       renderer?.resize();
+      // Resizing clears the canvas. Restore the paused astronaut for the trip
+      // back through the visor if the screen rotated with a bubble open.
+      if (!active && scene.dataset.flying) renderer?.draw(x, y, z, clock);
       drawn = 0;
       scroll();
     });

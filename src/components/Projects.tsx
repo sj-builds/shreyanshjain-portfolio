@@ -22,6 +22,56 @@ type Work = (typeof projects)[number];
 export type ProjectDialogHandle = { open: (work: Work, bubble?: HTMLButtonElement) => void };
 type ProjectProps = { motion: boolean; viewer: RefObject<ProjectDialogHandle | null> };
 
+function positionVisor(space: HTMLElement) {
+  const image = space.querySelector(".visor-image");
+  const visor = image?.getBoundingClientRect();
+  if (!image || !visor?.width || !visor.height) return false;
+  // The reflection enlarges during flight. Measure the helmet at its resting size
+  // even if the viewport has been resized while the project was open.
+  const scale = parseFloat(getComputedStyle(image).scale) || 1;
+  const scene = space.getBoundingClientRect();
+  const x = visor.left + visor.width / 2;
+  const y = visor.top + visor.height / 2;
+  const zoom = Math.min(
+    12,
+    Math.max(5, (innerWidth * scale) / visor.width, (innerHeight * scale) / visor.height),
+  );
+  space.style.setProperty("--visor-origin", `${x - scene.left}px ${y - scene.top}px`);
+  space.style.setProperty("--visor-center", `${innerWidth / 2 - x}px ${innerHeight / 2 - y}px`);
+  space.style.setProperty("--visor-zoom", String(zoom));
+  return true;
+}
+
+function dismissProject(
+  dialog: HTMLDialogElement | null,
+  space: HTMLElement | undefined,
+  close: () => void,
+) {
+  if (dialog?.dataset.returning) return;
+  if (!dialog?.open || !space?.dataset.flying || !space.getAnimations) {
+    return dismissDialog(dialog, close);
+  }
+  // Reverse the original timelines, including the backdrop. An early Escape
+  // turns around at the current frame instead of jumping to a full-size dialog.
+  const flight = [
+    ...space.getAnimations({ subtree: true }),
+    ...(space.nextElementSibling?.getAnimations() ?? []),
+    ...dialog.getAnimations({ subtree: true }),
+  ].filter(
+    (a): a is CSSAnimation => "animationName" in a && String(a.animationName).startsWith("visor-"),
+  );
+  const camera = flight.find((a) => a.animationName === "visor-flight");
+  if (!camera) return dismissDialog(dialog, close);
+  if (!Number(camera.currentTime)) return close();
+  if (camera.playState === "finished") positionVisor(space);
+  dialog.dataset.returning = "true";
+  for (const animation of flight) animation.reverse();
+  // Keep focus and scroll locked through the return, including cancellation.
+  void Promise.allSettled(flight.map((animation) => animation.finished)).then(() => {
+    if (dialog.open) close();
+  });
+}
+
 // Isolate selection changes so opening the dialog doesn't re-render the astronaut,
 // project grid and every other section on the page.
 function ProjectDialog({ viewer, motion }: ProjectProps) {
@@ -41,17 +91,7 @@ function ProjectDialog({ viewer, motion }: ProjectProps) {
   useLayoutEffect(() => {
     if (!launch) return;
     const { space } = launch;
-    const visor = space.querySelector(".visor-image")?.getBoundingClientRect();
-    if (!visor?.width || !visor.height) return;
-    // Use the actual moving visor, including mobile layout, drift and parallax.
-    // The viewer mounts on the same click and prepares its model during the flight.
-    const scene = space.getBoundingClientRect();
-    const x = visor.left + visor.width / 2;
-    const y = visor.top + visor.height / 2;
-    const zoom = Math.min(12, Math.max(5, innerWidth / visor.width, innerHeight / visor.height));
-    space.style.setProperty("--visor-origin", `${x - scene.left}px ${y - scene.top}px`);
-    space.style.setProperty("--visor-center", `${innerWidth / 2 - x}px ${innerHeight / 2 - y}px`);
-    space.style.setProperty("--visor-zoom", String(zoom));
+    if (!positionVisor(space)) return;
     space.dataset.flying = launch.art;
     const frame = requestAnimationFrame(() => space.dispatchEvent(new Event("launch")));
     return () => {
@@ -67,8 +107,12 @@ function ProjectDialog({ viewer, motion }: ProjectProps) {
     <Detail
       work={work}
       motion={motion}
-      fromBubble={!!launch}
-      choose={select}
+      space={launch?.space}
+      choose={(next) => {
+        // Keep the reflection in sync without restarting the camera.
+        if (launch?.space.dataset.flying) launch.space.dataset.flying = next.art;
+        select(next);
+      }}
       close={() => {
         setLaunch(undefined);
         select(null);
@@ -95,10 +139,10 @@ function Detail({
   close,
   choose,
   motion,
-  fromBubble,
+  space,
 }: {
   work: Work;
-  fromBubble: boolean;
+  space?: HTMLElement;
   close: () => void;
   choose: (work: Work) => void;
   motion: boolean;
@@ -112,11 +156,11 @@ function Detail({
   useEffect(() => {
     modal.current?.scrollTo(0, 0);
   }, [work.art]);
-  const dismiss = () => dismissDialog(modal.current, close);
+  const dismiss = () => dismissProject(modal.current, space, close);
   return (
     <dialog
       style={{ "--light": work.accent } as CSSProperties}
-      className={fromBubble ? "detail from-bubble" : "detail"}
+      className={space ? "detail from-bubble" : "detail"}
       ref={modal}
       onCancel={(e) => {
         e.preventDefault();

@@ -19,6 +19,10 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
     const [canvas, backup] = el.querySelectorAll("canvas");
     const controller = new AbortController(),
       { signal } = controller;
+    // Hold the last frame while the scene zooms out. Don't start a new
+    // rendering context if the project was dismissed during the mesh load.
+    const dialog = el.closest("dialog");
+    const exiting = () => signal.aborted || dialog?.hasAttribute("data-returning");
     let renderer: Renderer | undefined;
     let presented = false;
     const target = { ...initial },
@@ -50,7 +54,7 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
     };
     function render(now: number) {
       frame = 0;
-      if (!renderer || signal.aborted) return;
+      if (!renderer || exiting()) return;
       const elapsed = last ? now - last : 16;
       const dt = Math.min(48, elapsed);
       last = now;
@@ -225,7 +229,7 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
     async function open() {
       try {
         const model = await loadModel(work.art);
-        if (signal.aborted) return;
+        if (exiting()) return;
         function startRotation() {
           if (!motion) return;
           view.yaw = 0.18;
@@ -236,7 +240,7 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
           const start = !renderer;
           renderer?.free();
           renderer = bufferedModel(backup, model, software, () => {
-            if (!signal.aborted) setState("software");
+            if (!exiting()) setState("software");
           });
           if (start) startRotation();
           resize();
