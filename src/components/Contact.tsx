@@ -1,513 +1,147 @@
 import { useState } from "react";
+import type { FormEvent } from "react";
+import { Check, Copy, Mail } from "lucide-react";
+import profile from "@/data/profile.json";
 
-import { motion } from "framer-motion";
-
-import { SectionHeader } from "./SectionHeader";
-
-import socials from "@/data/socials.json";
-
+import { emailOnly } from "@/lib/contactMode";
 export function Contact() {
-  const [name, setName] = useState("");
-
-  const [email, setEmail] = useState("");
-
-  const [msg, setMsg] = useState("");
-
-  const [status, setStatus] = useState<"idle" | "loading" | "verify" | "error">("idle");
-
-  const [error, setError] = useState<string | null>(null);
-
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-
-    if (status === "loading") {
-      return;
-    }
-
-    setError(null);
-
-    const payload = {
-      name: name.trim(),
-
-      email: email.trim().toLowerCase(),
-
-      subject: "Portfolio Contact",
-
-      message: msg.trim(),
-    };
-
-    if (payload.name.length < 2) {
-      setStatus("error");
-
-      setError("Identity must contain at least 2 characters.");
-
-      return;
-    }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) {
-      setStatus("error");
-
-      setError("Enter a valid email address.");
-
-      return;
-    }
-
-    if (payload.message.length < 10) {
-      setStatus("error");
-
-      setError("Transmission requires minimum 10 characters.");
-
-      return;
-    }
-
+  const [copied, setCopied] = useState("");
+  const [state, setState] = useState<"idle" | "pending" | "sent" | "failed">("idle");
+  const [message, setMessage] = useState("");
+  async function copy() {
     try {
-      setStatus("loading");
-
+      await navigator.clipboard.writeText(profile.email);
+      setCopied("Copied");
+    } catch {
+      setCopied("Select the address to copy it.");
+    }
+    window.setTimeout(() => setCopied(""), 2600);
+  }
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (state === "pending") return;
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const field = (key: string) => String(fields.get(key) ?? "").trim();
+    const payload = {
+      name: field("name"),
+      email: field("email").toLowerCase(),
+      subject: "Portfolio enquiry",
+      message: field("message"),
+      honeypot: field("website"),
+    };
+    if (payload.name.length < 2 || payload.message.length < 10) {
+      setState("failed");
+      setMessage("Enter at least two characters for your name and ten for your message.");
+      return;
+    }
+    if (emailOnly) {
+      const body = payload.message + "\n\n" + payload.name + "\n" + payload.email;
+      location.href =
+        "mailto:" +
+        profile.email +
+        "?subject=" +
+        encodeURIComponent(payload.subject) +
+        "&body=" +
+        encodeURIComponent(body);
+      setMessage(
+        "Send the draft in your email app. If it didn’t open, copy my address and send your message directly.",
+      );
+      return;
+    }
+    setState("pending");
+    setMessage("");
+    try {
       const res = await fetch("/api/contact", {
         method: "POST",
-
-        headers: {
-          "Content-Type": "application/json",
-        },
-
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(18000),
       });
-
-      const data = await res.json();
-
-      if (!data.success) {
-        throw new Error(data.error ?? "Transmission rejected.");
+      if (res.status === 429) {
+        setState("failed");
+        setMessage("Too many requests. Try again later.");
+        return;
       }
-
-      setName("");
-
-      setEmail("");
-
-      setMsg("");
-
-      setStatus("verify");
-    } catch (err) {
-      setStatus("error");
-
-      const message = err instanceof Error ? err.message : "Transmission failed.";
-
-      const friendlyErrors: Record<string, string> = {
-        INVALID_INPUT: "Transmission format rejected.",
-
-        RATE_LIMITED: "Too many attempts. Try again later.",
-
-        BOT_DETECTED: "Security system rejected this request.",
-
-        TRANSMISSION_FAILED: "Secure channel temporarily unavailable.",
-      };
-
-      setError(friendlyErrors[message] ?? message);
+      if (!res.ok || !(await res.json()).success) throw new Error("Delivery unavailable");
+      setState("sent");
+      setMessage(
+        "Open the link in your inbox within 30 minutes, then review and confirm your message.",
+      );
+      form.reset();
+    } catch {
+      setState("failed");
+      setMessage(
+        "Your message couldn’t be submitted. Your draft is still here. Try again or email me directly.",
+      );
     }
   }
-
   return (
-    <section
-      id="contact"
-
-      className="
-relative
-py-28
-"
-    >
-      <div
-        className="
-absolute
-inset-0
-bg-grid
-mask-fade-b
-opacity-50
-"
-      />
-
-      <div
-        className="
-relative
-mx-auto
-max-w-7xl
-px-6
-"
-      >
-        <SectionHeader
-          index="08"
-
-          kicker="CONTACT"
-
-          title={
-            <>
-              Open a <span className="text-gradient">secure channel.</span>
-            </>
-          }
-
-          subtitle="
-Verified email delivery with secure private response channel.
-"
-        />
-
-        <div
-          className="
-grid
-lg:grid-cols-[1.2fr_1fr]
-gap-6
-"
-        >
-          <motion.form
-            onSubmit={onSubmit}
-
-            initial={{
-              opacity: 0,
-              y: 24,
-            }}
-
-            whileInView={{
-              opacity: 1,
-              y: 0,
-            }}
-
-            viewport={{
-              once: true,
-            }}
-
-            className="
-glass-strong
-rounded-2xl
-overflow-hidden
-"
-          >
-            <div
-              className="
-flex
-items-center
-gap-2
-px-4
-py-3
-border-b
-border-border/60
-font-mono
-text-xs
-"
-            >
-              <span
-                className="
-w-2.5
-h-2.5
-rounded-full
-bg-[oklch(0.65_0.25_20)]
-"
-              />
-
-              <span
-                className="
-w-2.5
-h-2.5
-rounded-full
-bg-[oklch(0.85_0.18_85)]
-"
-              />
-
-              <span
-                className="
-w-2.5
-h-2.5
-rounded-full
-bg-[oklch(0.75_0.18_150)]
-"
-              />
-
-              <span
-                className="
-ml-3
-text-muted-foreground
-"
-              >
-                ~/contact — secured
-              </span>
-            </div>
-
-            <div
-              className="
-p-6
-font-mono
-text-sm
-space-y-6
-"
-            >
-              <Field
-                label="$ identity"
-
-                value={name}
-
-                setValue={setName}
-
-                placeholder="your name"
-              />
-
-              <Field
-                label="$ email_addr"
-
-                value={email}
-
-                setValue={setEmail}
-
-                placeholder="you@domain.com"
-
-                type="email"
-              />
-
-              <div>
-                <label
-                  className="
-text-[oklch(0.85_0.18_195)]
-block
-mb-1
-"
-                >
-                  $message
-                </label>
-
-                <textarea
-                  required
-
-                  rows={5}
-
-                  value={msg}
-
-                  onChange={(e) => setMsg(e.target.value)}
-
-                  placeholder="// type your transmission..."
-
-                  className="
-w-full
-bg-transparent
-border-b
-border-border
-focus:border-[oklch(0.85_0.18_195)]
-outline-none
-resize-none
-py-2
-transition
-"
-                />
-              </div>
-
-              <div
-                className="
-rounded-xl
-border
-border-border
-bg-white/2
-p-5
-grid
-grid-cols-2
-gap-4
-"
-              >
-                <SystemItem name="EMAIL_VERIFY" value="ACTIVE" />
-
-                <SystemItem name="SECURE_STORE" value="ONLINE" />
-
-                <SystemItem name="SPAM_FILTER" value="ARMED" />
-
-                <SystemItem name="RESPONSE" value="<24H" />
-              </div>
-
-              {status === "error" && (
-                <p
-                  className="
-text-xs
-text-red-400
-"
-                >
-                  {error}
-                </p>
-              )}
-
-              {status === "verify" && (
-                <p
-                  className="
-text-xs
-text-[oklch(0.75_0.18_150)]
-"
-                >
-                  Verification link sent. Check your email to complete secure transmission.
-                </p>
-              )}
-
-              <button
-                disabled={status === "loading"}
-
-                className="
-px-5
-py-2.5
-rounded-lg
-bg-linear-to-r
-from-[oklch(0.85_0.18_195)]
-to-[oklch(0.72_0.22_295)]
-text-background
-tracking-[0.2em]
-text-xs
-glow-cyan
-disabled:opacity-50
-"
-              >
-                {status === "loading" ? "VERIFYING CHANNEL..." : "OPEN CHANNEL →"}
-              </button>
-            </div>
-          </motion.form>
-
-          <motion.div
-            className="
-glass-strong
-rounded-2xl
-p-6
-space-y-3
-"
-          >
-            <div
-              className="
-font-mono
-text-[10px]
-tracking-widest
-text-muted-foreground
-"
-            >
-              CONNECTED_NODES
-            </div>
-
-            {socials.map((s) => (
-              <a
-                key={s.label}
-
-                href={s.url}
-
-                target="_blank"
-
-                rel="noreferrer"
-
-                className="
-block
-p-5
-rounded-xl
-border
-border-border
-hover:bg-white/3
-transition
-"
-              >
-                <div
-                  className="
-font-display
-text-lg
-"
-                >
-                  {s.label}
-                </div>
-
-                <div
-                  className="
-text-xs
-text-muted-foreground
-"
-                >
-                  {s.handle}
-                </div>
-              </a>
-            ))}
-          </motion.div>
+    <section id="contact" className="band" aria-labelledby="contact-title">
+      <div className="wrap block-section split">
+        <div className="reveal">
+          <h2 id="contact-title">
+            Let’s talk<span>.</span>
+          </h2>
+          <p className="lead">
+            I’m open to software engineering internships and collaborations on web apps, AI tools
+            and application security.
+          </p>
+          {!emailOnly && (
+            <p>
+              Check your inbox for a link to review and send your message. Or email me directly.
+            </p>
+          )}
+          <div className="address">
+            <a href={"mailto:" + profile.email}>{profile.email}</a>
+            <button onClick={copy} aria-label="Copy email address" title="Copy email">
+              {copied === "Copied" ? <Check size={18} /> : <Copy size={18} />}
+            </button>
+          </div>
+          <span className="copy-feedback" role="status">
+            {copied}
+          </span>
         </div>
+        <form onSubmit={submit} className="reveal">
+          <div className="pair">
+            <label>
+              Your name
+              <input required name="name" autoComplete="name" minLength={2} maxLength={80} />
+            </label>
+            <label>
+              Your email
+              <input required name="email" type="email" autoComplete="email" maxLength={120} />
+            </label>
+          </div>
+          <label className="trap" aria-hidden="true">
+            Website
+            <input name="website" autoComplete="off" tabIndex={-1} />
+          </label>
+          <label>
+            Message
+            <textarea
+              required
+              rows={4}
+              name="message"
+              minLength={10}
+              maxLength={emailOnly ? 1000 : 3000}
+              placeholder="What are you working on?"
+            />
+          </label>
+          <div className="submit-line">
+            <button disabled={state === "pending"} className="btn primary" type="submit">
+              <Mail size={18} />
+              {emailOnly ? "Create email draft" : state === "pending" ? "Sending…" : "Verify email"}
+            </button>
+            <small>
+              {emailOnly ? "Opens your email app." : "Confirm by email within 30 minutes."}
+            </small>
+          </div>
+          <p role="status" className={"response " + state}>
+            {message}
+          </p>
+        </form>
       </div>
     </section>
-  );
-}
-
-function SystemItem({
-  name,
-
-  value,
-}: {
-  name: string;
-
-  value: string;
-}) {
-  return (
-    <div>
-      <div
-        className="
-text-[10px]
-text-muted-foreground
-"
-      >
-        {name}
-      </div>
-
-      <div
-        className="
-text-[oklch(0.85_0.18_195)]
-"
-      >
-        {value}
-      </div>
-    </div>
-  );
-}
-
-function Field({
-  label,
-
-  value,
-
-  setValue,
-
-  placeholder,
-
-  type = "text",
-}: {
-  label: string;
-
-  value: string;
-
-  setValue: (v: string) => void;
-
-  placeholder: string;
-
-  type?: string;
-}) {
-  return (
-    <div>
-      <label
-        className="
-text-[oklch(0.85_0.18_195)]
-block
-mb-1
-"
-      >
-        {label}
-      </label>
-
-      <input
-        required
-
-        type={type}
-
-        value={value}
-
-        onChange={(e) => setValue(e.target.value)}
-
-        placeholder={placeholder}
-
-        className="
-w-full
-bg-transparent
-border-b
-border-border
-outline-none
-py-2
-"
-      />
-    </div>
   );
 }

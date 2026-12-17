@@ -1,544 +1,67 @@
-<div align="center">
+# Shreyansh Jain · Orbit v2
 
-# SHREYANSH.SYS — AI Software Engineer & Cybersecurity Portfolio
+[Open the portfolio](https://shreyanshjain.vercel.app/)
 
-### Full-Stack Developer Portfolio built with React, TypeScript, Secure Backend Architecture, PostgreSQL, Authentication Systems, and Cloud Deployment
+![Shreyansh Jain floating above Earth in an illustrated spacesuit](assets/banner.png)
 
-A production-grade personal engineering platform combining cinematic frontend design, secure communication workflows, database-driven architecture, and cybersecurity-focused software engineering practices.
+A React and TypeScript portfolio featuring an articulated astronaut, four interactive 3D projects and an on-device guide. The public experience runs without hosted inference or an AI API key.
 
-<br />
+## Explore
 
-[![React](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
-[![TailwindCSS](https://img.shields.io/badge/TailwindCSS-4-38BDF8?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-[![Prisma](https://img.shields.io/badge/Prisma-ORM-2D3748?logo=prisma&logoColor=white)](https://www.prisma.io/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Vercel](https://img.shields.io/badge/Vercel-Cloud-black?logo=vercel)](https://vercel.com/)
+- Tap the astronaut to wave. Drag a project in orbit, then tap to fly through the visor. The project list offers another way into each model.
+- Drag to rotate, pinch to zoom, or use the arrow keys, +, − and Home while the model has focus. Double-click for a close-up. Immersive view also accepts wheel zoom. Escape closes a dialog.
+- The header's speaker enables synthesized stereo effects. Settings controls animation, sound, vibration and the Aurora, Mars and Tokyo palettes. Motion follows the system preference until overridden. Vibration depends on browser and device support.
+- Press **/** to open Orbit AI. Try “Show the Python project”, “Compare LokSrijan and EcoTwin”, “What stack does it use?” or “Switch to Mars”. Match a job compares technology names with the skills and project stacks in the portfolio.
 
-<br />
+## How it works
 
-<p align="center">
-  <a href="https://shreyanshjain.vercel.app">
-    <img
-      src="./preview.gif"
-      alt="SHREYANSH.SYS Full Stack Developer Portfolio Preview"
-      width="100%"
-    />
-  </a>
-</p>
+The starfield projects points at different depths as the visitor moves or scrolls. Eight Blender layers share joint positions with their depth surfaces. WebGL animates the suit on capable desktops. Smaller screens and slower devices can use compositor animations of the same rig. The scene pauses outside the viewport, in background tabs and behind dialogs. Models have a software renderer and a static fallback. The [artwork notes](artwork/README.md) explain the exports.
 
-<br />
+Orbit AI uses a small multinomial naïve Bayes classifier, topic rules and published portfolio data. It returns project links and remembers recent follow-ups while the dialog stays open. Its answers cover this portfolio. It can miss ambiguous phrasing or unlisted technologies. The job matcher provides examples without scoring candidates. Where the browser already has a local language model available, visitors can request a short AI summary of the displayed portfolio facts. This never triggers a model download. Generated summaries can make mistakes.
 
-### [View Live Deployment →](https://shreyanshjain.vercel.app)
+Typed questions and job descriptions stay in memory on the device. The optional microphone and read-aloud controls use browser speech services, which may process audio or text remotely. The app sets no daily question allowance. Hosting, database and email providers have their own limits.
 
-</div>
+A production build creates a versioned service worker for repeat visits. Once installation finishes, visitors can reopen the homepage, guide, résumé and cached models offline. The service worker skips registration when the browser reports Data Saver. It never caches form submissions, API responses, query strings, admin or verification pages. An initial visit, live demos, email and the private inbox require a connection. Browser storage can be cleared or evicted.
 
+## Develop
 
----
+Use Node.js 22.12+ or 24 and npm at the repository root.
 
-
-# Overview
-
-
-**SHREYANSH.SYS** is a production-style full-stack developer portfolio created by **Shreyansh Jain**.
-
-Unlike traditional static portfolio websites, this project is engineered as a complete software system demonstrating:
-
-- frontend engineering
-- backend API architecture
-- cybersecurity practices
-- database management
-- authentication workflows
-- secure communication pipelines
-- cloud deployment
-
-
-The platform combines a premium cinematic user interface with real-world software engineering concepts used in modern applications.
-
-
----
-
-
-# Project Highlights
-
-
-- Full-stack portfolio system built from scratch
-- Custom backend replacing third-party form services
-- Secure Contact Gateway architecture
-- Email ownership verification workflow
-- Protected administrator environment
-- JWT authentication system
-- Multi-factor authentication support
-- PostgreSQL database persistence
-- Security audit logging
-- Serverless cloud infrastructure
-
-
----
-
-
-# Technical Areas Demonstrated
-
-
-This project demonstrates practical experience in:
-
-
-- Full Stack Web Development
-- Frontend Engineering
-- Backend Development
-- REST API Architecture
-- Secure Software Engineering
-- Authentication Systems
-- Database Architecture
-- Cloud Deployment
-- UI/UX Engineering
-- Modern TypeScript Development
-- Cybersecurity Implementation
-
-
----
-
-
-# User Experience
-
-
-The interface follows a futuristic cybersecurity-inspired design system.
-
-
-Implemented:
-
-
-- cinematic landing experience
-- terminal-inspired interactions
-- glassmorphism interface components
-- dark premium visual system
-- responsive layouts
-- smooth animation architecture
-- interactive micro-experiences
-- optimized navigation flow
-
-
----
-
-
-# Secure Contact Gateway
-
-
-A custom-built secure communication system replacing external form providers.
-
-
-Architecture:
-
-
-```text
-Visitor
-
-   ↓
-
-Contact Submission
-
-   ↓
-
-Input Validation
-
-   ↓
-
-Database Storage
-
-   ↓
-
-Secure Token Generation
-
-   ↓
-
-Email Ownership Verification
-
-   ↓
-
-Verified Message Delivery
+```sh
+npm ci
+npm run dev
 ```
 
+| Command | Purpose |
+| --- | --- |
+| `npm run typecheck` | Check browser and API TypeScript |
+| `npm run lint` | Check code and formatting |
+| `npm test` | Test project matching, follow-ups, contact approval and database compatibility |
+| `npm run build` | Generate Prisma Client, build the production frontend and write the offline manifest |
+| `npm run build:static` | Build with email drafts and no private routes |
+| `npm run preview` | Serve the built frontend locally |
 
-Features:
+Vite does not run Vercel functions. The dev server and standalone build open email drafts. Preview the production contact flow in an environment that serves the API.
 
+Edit roles, experience and the résumé path in `src/data/profile.json`. Project art identifiers in `projects.json` map to the posters and meshes under `public/work/`. Keep portfolio guide examples and their tests in sync when editing projects or the three additional entries in `lab.json`. The current PDF is served at `/documents/Shreyansh_Jain_Resume.pdf`.
 
-- email ownership verification
-- cryptographically secure tokens
-- hashed verification storage
-- expiring verification links
-- automated mail workflow
-- visitor confirmation emails
-- owner notification system
+## Deploy
 
+Vercel runs `npm run build` and serves `dist`. Keep the API, Prisma schema and migrations in the repository. Configure the following on the server. Leave secrets out of the browser bundle and version control.
 
----
+| Server environment | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Existing Neon PostgreSQL inbox |
+| `SITE_URL` | Canonical HTTPS origin used for email links and approval |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_EMAIL`, `SMTP_PASSWORD` | SMTP delivery over implicit TLS |
+| `OWNER_EMAIL` | Recipient of verified contact notifications |
+| `ADMIN_PASSWORD_HASH`, `ADMIN_TOTP_SECRET`, `JWT_SECRET` | Existing admin credentials, second factor and session signing |
+| `CONTACT_PASSKEYS` | Optional server flag, off by default |
 
+In the default mode, the visitor receives a 30-minute review link. Opening the link shows a pending message. A separate confirmation sends it to the verified inbox once. The API keeps existing rate limits. SMTP failure after approval leaves the verified record in the inbox.
 
-# Admin Security System
+The default mode supports the original database schema. The build does not run migrations. To enable passkeys on an existing inbox, review and back up the database, apply the additive migration with `npx prisma migrate deploy`, then set `CONTACT_PASSKEYS=on` and redeploy. First-time visitors enroll a passkey before confirming a signed challenge. Later messages require that passkey. Review attempts are limited and each challenge expires after three minutes. Do not change domains without planning for passkey recovery.
 
+The tests use local fixtures. Validate real SMTP, passkeys and admin access in a staging environment before changing credentials or enabling passkeys.
 
-Private administration environment for verified communications.
-
-
-Security features:
-
-
-- password authentication
-- multi-factor authentication
-- JWT-based sessions
-- protected serverless APIs
-- authorization validation
-- message lifecycle management
-
-
----
-
-
-# Security Engineering
-
-
-| Security Area | Implementation |
-|-|-|
-| Input Protection | Runtime schema validation |
-| Token Handling | Cryptographic hashing |
-| Authentication | JWT + MFA workflow |
-| Database Layer | ORM-controlled access |
-| Secrets | Environment isolation |
-| Email Security | Ownership verification |
-| Monitoring | Audit logging |
-| HTTP Protection | Security headers |
-
-
----
-
-
-# System Architecture
-
-
-```text
-
-                 USER
-
-                  |
-
-          React Application
-
-                  |
-
-        Vercel Serverless API
-
-                  |
-
-       +----------+----------+
-
-       |                     |
-
-   Prisma ORM           SMTP Layer
-
-       |                     |
-
- PostgreSQL          Email Delivery
-
-
-```
-
-
----
-
-
-# Engineering Decisions
-
-
-| Decision | Purpose |
-|-|-|
-| Custom Contact Gateway | Avoid dependency on external form providers |
-| Serverless Backend | Lightweight scalable execution |
-| PostgreSQL Database | Reliable structured persistence |
-| Prisma ORM | Type-safe database operations |
-| Email Verification | Prevent fake submissions |
-| JWT Authentication | Stateless authorization |
-| MFA Security | Additional admin protection |
-| Audit Logging | Security visibility |
-
-
----
-
-
-# Technology Stack
-
-
-## Frontend
-
-
-| Technology | Engineering Usage |
-|-|-|
-| React 19 | Component-based UI architecture |
-| TypeScript | Type-safe development |
-| Vite | Modern build optimization |
-| TailwindCSS | Scalable styling system |
-| Framer Motion | Animation engineering |
-| React Router | SPA navigation |
-
-
----
-
-
-## Backend
-
-
-| Technology | Engineering Usage |
-|-|-|
-| Vercel Functions | Serverless backend APIs |
-| Prisma | Database abstraction |
-| PostgreSQL | Relational data storage |
-| Nodemailer | Email communication |
-| Zod | Runtime validation |
-| JWT | Secure authorization |
-
-
----
-
-
-# Data Architecture
-
-
-## Message
-
-
-Handles:
-
-- visitor information
-- message lifecycle
-- verification status
-- admin states
-- security metadata
-
-
-## SecurityLog
-
-
-Tracks:
-
-- verification events
-- authentication activity
-- security actions
-
-
-## RateLimit
-
-
-Supports:
-
-- abuse prevention
-- request control mechanisms
-
-
-## OTP
-
-
-Supports:
-
-- multi-factor authentication workflows
-
-
----
-
-
-# API Architecture
-
-
-```text
-/api/contact
-
-Secure message creation
-
-
-/api/verify-contact
-
-Email verification workflow
-
-
-/api/admin-login
-
-Administrator authentication
-
-
-/api/messages
-
-Protected message retrieval
-
-
-/api/message-action
-
-Admin message operations
-```
-
-
----
-
-
-# Performance & Optimization
-
-
-Implemented:
-
-
-- optimized production builds
-- asset compression
-- efficient code splitting
-- static resource caching
-- serverless execution model
-- responsive rendering
-
-
----
-
-
-# Production Infrastructure
-
-
-| Platform | Purpose |
-|-|-|
-| Vercel | Hosting + Serverless Runtime |
-| Neon PostgreSQL | Cloud Database |
-| Gmail SMTP | Email Infrastructure |
-| GitHub | Version Control |
-
-
----
-
-
-# Repository Availability
-
-
-This repository is publicly available for:
-
-
-- technical evaluation
-- recruiter review
-- architecture discussion
-- portfolio demonstration
-
-
-This project is not provided as:
-
-
-- an open-source package
-- reusable template
-- starter project
-
-
-Internal configuration, credentials, and deployment secrets are intentionally excluded.
-
-
----
-
-
-# Security Notice
-
-
-This repository does not contain:
-
-
-- production credentials
-- private environment variables
-- authentication secrets
-- infrastructure keys
-
-
-Public repository access does not grant permission to reuse protected materials.
-
-
----
-
-
-# Version
-
-
-```text
-SHREYANSH.SYS v1.0
-
-Release Status:
-Production
-```
-
-
----
-
-
-# Project Keywords
-
-
-```text
-Software Engineering Portfolio
-Full Stack Developer Portfolio
-React Developer Portfolio
-TypeScript Application
-Cybersecurity Portfolio
-AI Engineer Portfolio
-Secure Web Application
-Authentication System
-PostgreSQL Application
-Prisma ORM Project
-Serverless Architecture
-Modern Web Development
-```
-
-
----
-
-
-# Author
-
-
-## Shreyansh Jain
-
-
-Software Engineering • AI Development • Cybersecurity
-
-
-GitHub  
-https://github.com/sj-builds
-
-
-LinkedIn  
-https://linkedin.com/in/shreyanshjain-tech
-
-
-X  
-https://x.com/jshreyansh962
-
-
-Email  
-jshreyansh962@gmail.com
-
-
----
-
-
-# License
-
-
-Copyright © 2026 Shreyansh Jain.
-
-All Rights Reserved.
-
-
-This repository is provided publicly only for portfolio demonstration, technical evaluation, and review purposes.
-
-
-No permission is granted to copy, modify, redistribute, sublicense, sell, or reuse the source code, design system, assets, architecture, or implementation without explicit written permission.
-
-
-The public availability of this repository does not represent an open-source license.
-
-
----
-
-
-<div align="center">
-
-### Designed with precision. Built with security. Engineered to ship.
-
-</div>
+Copyright © 2026 Shreyansh Jain. See [LICENSE](LICENSE). Font licenses are included in `public/fonts`.

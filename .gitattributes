@@ -28,3 +28,8 @@
 *.ico binary
 *.pdf binary
 *.zip binary
+*.webp binary
+*.bin binary
+*.mesh binary
+*.woff* binary
+*.ttf binary

@@ -101,6 +101,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     |--------------------------------------------------------------------------
     */
 
+    if (!(await checkRateLimit({ identifier: "recipient:" + hashToken(data.email), limit: 3 }))) {
+      return res.status(429).json({ success: false, error: "TOO_MANY_REQUESTS" });
+    }
+    // Expired drafts can never be approved. Clear them on the next submission.
+    await prisma.message.deleteMany({
+      where: { verified: false, verificationExpires: { lt: new Date() } },
+    });
     const token = generateSecureToken();
 
     const tokenHash = hashToken(token);
@@ -164,8 +171,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       message: "VERIFY_EMAIL_SENT",
     });
-  } catch (error) {
-    console.error("CONTACT ERROR:", error);
+  } catch {
+    console.error("Contact submission failed");
 
     return res.status(500).json({
       success: false,

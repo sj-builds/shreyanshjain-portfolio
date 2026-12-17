@@ -1,21 +1,57 @@
 [
   {
-    "title": "Google Cybersecurity",
-    "issuer": "Coursera / Google",
-    "year": "2025",
-    "id": "GCS-2025-001"
+    "title": "Cybersecurity Certificate",
+    "issuer": "IBM SkillsBuild",
+    "year": "2026"
+  },
+  {
+    "title": "Cloud Security",
+    "issuer": "IBM SkillsBuild",
+    "year": "2026"
+  },
+  {
+    "title": "SOAR – AI for Educators",
+    "issuer": "Microsoft",
+    "year": "2026"
+  },
+  {
+    "title": "Cybersecurity Fundamentals",
+    "issuer": "IBM SkillsBuild",
+    "year": "2026"
+  },
+  {
+    "title": "SQL and Relational Databases 101",
+    "issuer": "IBM Skills Network · Cognitive Class",
+    "year": "2026"
+  },
+  {
+    "title": "Introduction to Cybersecurity",
+    "issuer": "Cisco Networking Academy",
+    "year": "2025"
+  },
+  {
+    "title": "Career Essentials in Data Analysis",
+    "issuer": "Microsoft & LinkedIn Learning",
+    "year": "2025"
   },
   {
     "title": "CCNA: Introduction to Networks",
     "issuer": "Cisco NetAcad",
-    "year": "2024",
-    "id": "CCNA-INT-2024"
+    "year": "2024"
   },
   {
     "title": "Python for Everybody",
     "issuer": "University of Michigan",
-    "year": "2024",
-    "id": "PY4E-2024"
+    "year": "2024"
   },
-  { "title": "Linux Essentials", "issuer": "LPI", "year": "2023", "id": "LPI-LE-2023" }
+  {
+    "title": "Linux Essentials",
+    "issuer": "LPI",
+    "year": "2023"
+  },
+  {
+    "title": "Digital Productivity",
+    "issuer": "NIIT Foundation · UNICEF",
+    "year": "2022"
+  }
 ]

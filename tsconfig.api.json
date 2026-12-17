@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["api/**/*.ts"],
+  "compilerOptions": { "types": ["node"], "module": "NodeNext", "moduleResolution": "NodeNext" }
+}

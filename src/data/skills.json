@@ -1,42 +1,22 @@
 [
   {
-    "name": "Cybersecurity",
-    "level": 78,
-    "category": "Security"
+    "category": "Languages",
+    "items": "TypeScript, JavaScript, Java, Python, C, SQL"
   },
   {
-    "name": "Python",
-    "level": 75,
-    "category": "Programming"
+    "category": "Web development",
+    "items": "React, Next.js, Node.js, Express, FastAPI, REST APIs, Tailwind CSS"
   },
   {
-    "name": "Networking",
-    "level": 74,
-    "category": "Infrastructure"
+    "category": "Data and tooling",
+    "items": "PostgreSQL, MySQL, SQLite, Redis, Prisma, Git, Docker, Postman, Vercel, Linux"
   },
   {
-    "name": "Linux",
-    "level": 72,
-    "category": "Operating System"
+    "category": "AI and analytics",
+    "items": "Gemini API, Pandas, NumPy, SciPy, Streamlit, Excel"
   },
   {
-    "name": "SQL",
-    "level": 70,
-    "category": "Database"
-  },
-  {
-    "name": "Git & GitHub",
-    "level": 68,
-    "category": "Version Control"
-  },
-  {
-    "name": "Bash",
-    "level": 65,
-    "category": "Scripting"
-  },
-  {
-    "name": "AI Tools",
-    "level": 80,
-    "category": "Productivity"
+    "category": "Security",
+    "items": "Web security, networking, JWT authentication, input validation, Bash"
   }
 ]

@@ -8,7 +8,7 @@ export default defineConfig({
 
   server: {
     port: 5173,
-    open: true,
+    open: false,
   },
 
   preview: {
@@ -16,7 +16,7 @@ export default defineConfig({
   },
 
   build: {
-    target: "esnext",
+    target: "es2022",
     outDir: "dist",
     assetsDir: "assets",
 
@@ -28,12 +28,6 @@ export default defineConfig({
 
     rollupOptions: {
       output: {
-        manualChunks: {
-          react: ["react", "react-dom"],
-          router: ["react-router-dom"],
-          motion: ["framer-motion"],
-        },
-
         entryFileNames: "assets/[name]-[hash].js",
         chunkFileNames: "assets/[name]-[hash].js",
         assetFileNames: "assets/[name]-[hash].[ext]",
