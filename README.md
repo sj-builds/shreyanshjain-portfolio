@@ -38,10 +38,10 @@ npm run dev
 | `npm run lint`         | Check code and formatting                                                            |
 | `npm test`             | Test project matching, follow-ups, contact approval and database compatibility       |
 | `npm run build`        | Generate Prisma Client, build the production frontend and write the offline manifest |
-| `npm run build:static` | Build with email drafts and no private routes                                        |
+| `npm run build:static` | Build frontend assets without regenerating the server client                         |
 | `npm run preview`      | Serve the built frontend locally                                                     |
 
-Vite does not run Vercel functions. The dev server and standalone build open email drafts. Preview the production contact flow in an environment that serves the API.
+Every frontend build uses the same-origin contact endpoint, regardless of the hostname or build mode. Vite alone does not run Vercel functions. On a static host an unavailable API shows an explicit email draft option. Full verification and admin access require the server.
 
 Edit roles, experience and the résumé path in `src/data/profile.json`. Project art identifiers in `projects.json` map to the posters and meshes under `public/work/`. Keep portfolio guide examples and their tests in sync when editing projects or the three additional entries in `lab.json`. The current PDF is served at `/documents/Shreyansh_Jain_Resume.pdf`.
 
