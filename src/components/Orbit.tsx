@@ -44,7 +44,6 @@ export function Orbit({ motion, launch }: { motion: boolean; launch: (index: num
     if (!motion || broken) return;
     const scene = stage.current!,
       canvas = surface.current!;
-    const root = scene.closest(".portfolio");
     const planet = scene.querySelector<HTMLElement>(".planet")!;
     const rig = scene.querySelector<HTMLElement>(".rig")!;
     const plane = scene.querySelector<HTMLElement>(".orbit-plane")!;
@@ -72,19 +71,14 @@ export function Orbit({ motion, launch }: { motion: boolean; launch: (index: num
     );
     scene.addEventListener("launch", () => stars?.fly(), { signal });
     stars?.resize();
-    const enhanced =
-      !lite &&
-      matchMedia("(min-width: 1024px)").matches &&
-      matchMedia("(pointer:fine)").matches &&
-      !!window.WebGLRenderingContext;
+    const enhanced = !lite && !!window.WebGLRenderingContext;
     let renderer: ReturnType<typeof makeScene>;
     let tracks: Animation[] = [];
     let height = scene.clientHeight;
     let active = false,
       visible = false,
       ready = false,
-      started = false,
-      limited = !!lite;
+      started = false;
     let x = 0,
       y = 0,
       z = 0,
@@ -94,12 +88,19 @@ export function Orbit({ motion, launch }: { motion: boolean; launch: (index: num
     let frame = 0,
       last = 0,
       drawn = 0,
-      slow = 0,
-      scale = 1,
       clock = 0,
-      helloAt = 0,
-      budget = 0;
+      helloAt = 0;
     let pulse: Animation | undefined;
+    const contextLost = (e: Event) => {
+      e.preventDefault();
+      dropCanvas();
+    };
+    const contextRestored = () => {
+      if (!signal.aborted) {
+        started = false;
+        if (active) void initialize();
+      }
+    };
     const stopTracks = () => {
       tracks.forEach((t) => t.cancel());
       tracks = [];
@@ -138,57 +139,28 @@ export function Orbit({ motion, launch }: { motion: boolean; launch: (index: num
       if (ready && (renderer || !tracks.length)) {
         clock += Math.min(dt, 100) / 1000;
         const waveTime = (clock - helloAt) % cycle;
-        const interval = moving || waveTime < greeting ? 0 : 30;
-        if (time - drawn >= interval || !drawn) {
-          step(clock, waveTime, x, y);
-          drawn = time;
-          if (renderer) {
-            renderer.draw(x, y, z, clock);
-            if (!pilot.classList.contains("rendering")) pilot.classList.add("rendering");
-          } else {
-            // Basic fallback for browsers without Web Animations.
-            bones.forEach((b, i) => {
-              nodes[i].style.transform =
-                "translate(" +
-                ((b.x - b.px) * 100) / b.width +
-                "%," +
-                ((b.y - b.py) * 100) / b.height +
-                "%) rotate(" +
-                b.angle +
-                "rad)";
-            });
-          }
-        }
+        step(clock, waveTime, x, y);
+        drawn = time;
         if (renderer) {
-          slow = Math.max(0, slow + (dt > 38 ? 2 : -1));
-          if (slow > 14) {
-            if (scale === 1) {
-              scale = 0.68;
-              renderer.resize(scale);
-              renderer.draw(x, y, z, clock);
-            } else {
-              limited = true;
-              scene.classList.add("limited");
-              root?.classList.add("economy");
-              stars?.wake(false);
-              dropCanvas();
-            }
-            slow = 0;
-          }
+          renderer.draw(x, y, z, clock);
+          if (!pilot.classList.contains("rendering")) pilot.classList.add("rendering");
+        } else {
+          // Basic fallback for browsers without Web Animations.
+          bones.forEach((b, i) => {
+            nodes[i].style.transform =
+              "translate(" +
+              ((b.x - b.px) * 100) / b.width +
+              "%," +
+              ((b.y - b.py) * 100) / b.height +
+              "%) rotate(" +
+              b.angle +
+              "rad)";
+          });
         }
       }
-      // Watch a short sample on browsers using the layer renderer as well.
-      // A single slow image decode should not change the experience.
-      if (tracks.length && !limited && budget < 30) {
-        budget++;
-        slow = Math.max(0, slow + (dt > 42 ? 2 : -1));
-        if (slow >= 12) {
-          limited = true;
-          scene.classList.add("limited");
-          root?.classList.add("economy");
-        }
-      }
-      if (moving || (ready && (renderer || !tracks.length || (!limited && budget < 30)))) request();
+      // Native tracks interpolate on the compositor. Hardware rendering and
+      // direct manipulation share one display-synchronized frame request.
+      if (moving || (ready && (renderer || !tracks.length))) request();
       else last = 0;
     }
     function scroll() {
@@ -198,7 +170,6 @@ export function Orbit({ motion, launch }: { motion: boolean; launch: (index: num
     function point(e: PointerEvent) {
       if (
         !active ||
-        limited ||
         rig.classList.contains("dragging") ||
         e.pointerType === "touch" ||
         compact.matches
@@ -266,7 +237,7 @@ export function Orbit({ motion, launch }: { motion: boolean; launch: (index: num
           fetch("/orbit/pilot.bin", { signal }).then((r) => r.arrayBuffer()),
         ]);
         if (signal.aborted) return;
-        if (compact.matches || !active) {
+        if (!active) {
           startTracks();
           return;
         }
@@ -300,7 +271,21 @@ export function Orbit({ motion, launch }: { motion: boolean; launch: (index: num
       visibility();
     });
     observer.observe(scene);
-    const modalWatch = new MutationObserver(() => {
+    const modalWatch = new MutationObserver((records) => {
+      if (!visible || document.hidden) return;
+      // Ignore ordinary transcript, clock, and form text updates.
+      if (
+        !records.some(
+          (r) =>
+            r.target instanceof HTMLDialogElement ||
+            [...r.addedNodes, ...r.removedNodes].some(
+              (node) =>
+                node instanceof HTMLElement &&
+                (node.tagName === "DIALOG" || node.querySelector("dialog")),
+            ),
+        )
+      )
+        return;
       if (active !== (visible && !document.hidden && !document.querySelector("dialog[open]")))
         visibility();
     });
@@ -313,16 +298,15 @@ export function Orbit({ motion, launch }: { motion: boolean; launch: (index: num
     const resize = new ResizeObserver(() => {
       height = scene.clientHeight;
       stars?.resize();
-      if (innerWidth < 1024 && renderer) dropCanvas();
-      renderer?.resize(scale);
+      renderer?.resize();
       drawn = 0;
       scroll();
     });
     resize.observe(scene);
-    scene.classList.toggle("limited", limited);
-    root?.classList.toggle("economy", limited);
+
     trigger.addEventListener("click", greet, { signal });
-    canvas.addEventListener("webglcontextlost", dropCanvas, { signal });
+    canvas.addEventListener("webglcontextlost", contextLost, { signal });
+    canvas.addEventListener("webglcontextrestored", contextRestored, { signal });
     if (!nativeScroll) window.addEventListener("scroll", scroll, { signal, passive: true });
     window.addEventListener("pointermove", point, { signal, passive: true });
     document.addEventListener("pointerleave", center, { signal });
@@ -339,13 +323,13 @@ export function Orbit({ motion, launch }: { motion: boolean; launch: (index: num
       renderer?.dispose();
       for (const el of [planet, dust, plane, ...nodes]) el.style.transform = "";
       pilot.classList.remove("rendering", "ready");
-      scene.classList.remove("limited", "asleep");
-      root?.classList.remove("economy");
+      scene.classList.remove("asleep");
     };
   }, [motion, broken]);
 
   return (
     <div className="space" ref={stage}>
+      <i className="zenith" aria-hidden="true" />
       <picture className="planet">
         <source media="(max-width: 800px)" srcSet="/orbit/earth-small.webp" />
         <img src="/orbit/earth.webp" fetchPriority="high" alt="" />
@@ -367,6 +351,11 @@ export function Orbit({ motion, launch }: { motion: boolean; launch: (index: num
       <i className="meteor two" />
       <div className="rig">
         <div className="orbit-plane">
+          <div className="orbit-lines" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </div>
           <div className="rings" aria-hidden="true">
             <i />
             <i />
@@ -436,8 +425,8 @@ export function Orbit({ motion, launch }: { motion: boolean; launch: (index: num
                 y2="212"
               >
                 <stop stopColor="currentColor" stopOpacity="0" />
-                <stop offset=".36" stopColor="currentColor" stopOpacity=".65" />
-                <stop offset=".75" stopColor="white" stopOpacity=".94" />
+                <stop offset=".36" stopColor="currentColor" stopOpacity=".585" />
+                <stop offset=".75" stopColor="white" stopOpacity=".846" />
                 <stop offset="1" stopColor="currentColor" stopOpacity="0" />
               </linearGradient>
             </defs>

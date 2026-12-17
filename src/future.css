@@ -295,32 +295,47 @@ h4 {
   font: 0.88em var(--mono);
   color: #e0edff;
 }
+.orbit-lines,
 .rings {
   position: absolute;
   inset: 0;
   transform: rotate(-33deg) scale(1.11, 0.525);
-  opacity: 0.84;
 }
+.orbit-lines {
+  opacity: 0.9;
+  will-change: transform;
+}
+.orbit-lines i,
 .rings i {
   position: absolute;
   inset: 0;
   border-radius: 50%;
+}
+.orbit-lines i {
   border: 1px solid rgba(var(--glow), 0.5);
   box-shadow:
     0 0 12px rgba(var(--glow), 0.075),
     inset 0 0 12px rgba(var(--glow), 0.075);
+}
+.rings i {
   --duration: 22s;
   container-type: inline-size;
 }
-.rings i:nth-child(2) {
+.orbit-lines i:nth-child(2) {
   inset: -6%;
   border: 1px dashed #c6eaff40;
+}
+.rings i:nth-child(2) {
+  inset: -6%;
   --duration: 66s;
   --direction: reverse;
 }
-.rings i:nth-child(3) {
+.orbit-lines i:nth-child(3) {
   inset: 7%;
   border: 1px solid #ddf7ff56;
+}
+.rings i:nth-child(3) {
+  inset: 7%;
   --duration: 13s;
   --phase: -4s;
 }
@@ -331,6 +346,7 @@ h4 {
   left: 50%;
   top: 50%;
   translate: -50% -50%;
+  opacity: 0.9;
   animation: circuit var(--duration) linear var(--phase, 0s) infinite var(--direction, normal);
   width: 8px;
   height: 10px;
@@ -460,9 +476,6 @@ h4 {
     transform: translateY(7%);
   }
 }
-.space.limited .rings i::before,
-.space.limited .rings i::after,
-.space.limited .satellite,
 .space.asleep + .inside .waveform i {
   animation-play-state: paused;
 }
@@ -1428,7 +1441,16 @@ h4 {
     animation: flyby both linear;
     animation-timeline: --flyby;
   }
-  .eclipse i {
+  /* A solid circular path does not change when rotated. Only orbit its
+     marker. The dashed path still rotates as a complete layer. */
+  .eclipse i:not(:nth-child(2)) {
+    container-type: inline-size;
+  }
+  .eclipse i:not(:nth-child(2))::after {
+    transform-origin: calc(50% + 50cqi) center;
+  }
+  .eclipse i:not(:nth-child(2))::after,
+  .eclipse i:nth-child(2) {
     animation: circles both linear;
     animation-timeline: --flyby;
   }

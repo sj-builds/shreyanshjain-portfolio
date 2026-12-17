@@ -311,9 +311,6 @@ summary {
   height: 100%;
   display: block;
 }
-.dust {
-  opacity: 0.74;
-}
 .dust b {
   position: absolute;
   width: 2px;
@@ -321,7 +318,7 @@ summary {
   background: white;
   border-radius: 100%;
   box-shadow: 0 0 7px 1px #84bbff;
-  opacity: 0.5;
+  opacity: 0.37;
 }
 .dust b:nth-child(3n) {
   animation: twinkle 4s infinite alternate;
@@ -639,13 +636,13 @@ h2 span {
 }
 @keyframes twinkle {
   0% {
-    opacity: 0.13;
+    opacity: 0.0962;
   }
   75% {
-    opacity: 0.96;
+    opacity: 0.7104;
   }
   100% {
-    opacity: 0.62;
+    opacity: 0.4588;
   }
 }
 @keyframes enter {
@@ -1816,8 +1813,7 @@ footer > span {
   border-radius: 50%;
   animation: pulse-ring 2.8s ease-out infinite;
 }
-.space.asleep + .inside .availability i::before,
-.space.limited + .inside .availability i::before {
+.space.asleep + .inside .availability i::before {
   animation: none;
 }
 @keyframes orbit-around {
@@ -1951,10 +1947,6 @@ html[data-motion="off"] *::after {
   scroll-behavior: auto !important;
 }
 
-.space.limited .float,
-.space.limited .meteor,
-.space.limited .dust b,
-.space.limited + .inside .explore span::after,
 .space.asleep + .inside .explore span::after {
   animation: none;
 }

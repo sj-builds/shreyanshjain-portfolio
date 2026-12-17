@@ -26,15 +26,13 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
     let dragTime = 0,
       width = 1,
       height = 1,
-      scale = 1,
       px = 1,
       py = 1;
     let frame = 0,
       last = 0,
       velocity = 0,
       pinched = 0,
-      turning = false,
-      slow = 0;
+      turning = false;
     const request = () => {
       if (renderer && !frame && !document.hidden) frame = requestAnimationFrame(render);
     };
@@ -74,14 +72,6 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
       }
       view.wire = target.wire;
       renderer.draw(view, px, py);
-      slow = Math.max(0, slow + (elapsed > 36 ? 2 : -1));
-      if (slow >= 12) {
-        if (scale === 1) {
-          scale = 0.74;
-          resize();
-        } else if (turning) turn(false);
-        slow = 0;
-      }
       if (changing || turning || (!pointers.size && Math.abs(velocity) > 0.000035)) request();
       else last = 0;
     }
@@ -95,8 +85,11 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
         2,
         (renderer.gpu ? 1180 : 520) / Math.max(1, w, h),
       );
-      px = Math.max(1, Math.round(w * ratio * scale));
-      py = Math.max(1, Math.round(h * ratio * scale));
+      const nextX = Math.max(1, Math.round(w * ratio)),
+        nextY = Math.max(1, Math.round(h * ratio));
+      if (nextX === px && nextY === py && last) return;
+      px = nextX;
+      py = nextY;
       request();
     }
     const obs = new ResizeObserver(resize);
@@ -230,11 +223,16 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
         const model = await loadModel(work.art, signal);
         if (signal.aborted) return;
         function fallback() {
+          const start = !renderer;
           renderer?.free();
           renderer = bufferedModel(backup, model, software, () => {
             if (!signal.aborted) setState("software");
           });
-          turn(false);
+          if (motion && start) {
+            view.yaw = -0.36;
+            view.zoom = 0.25;
+            turn(true);
+          }
           resize();
         }
         try {

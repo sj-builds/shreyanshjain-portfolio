@@ -181,7 +181,7 @@ export function hardware(canvas: HTMLCanvasElement, m: Model) {
   };
 }
 // Software depth buffer for machines that cannot create an accelerated
-// context. It is only redrawn during direct manipulation.
+// context. The worker consumes only the latest requested pose.
 export function software(canvas: HTMLCanvasElement | OffscreenCanvas, m: Model) {
   const ctx = canvas.getContext("2d")!;
   const p = m.points,
@@ -204,8 +204,10 @@ export function software(canvas: HTMLCanvasElement | OffscreenCanvas, m: Model) 
         depth = new Float32Array(w * h);
       }
       const out = img.data;
-      out.fill(0);
-      depth.fill(-100);
+      if (!cam.wire) {
+        out.fill(0);
+        depth.fill(-100);
+      }
       const [a, b, c, d, e, f, , g, l] = basis(cam);
       for (let i = 0; i < n; i++) {
         const j = i * 10;
@@ -216,6 +218,7 @@ export function software(canvas: HTMLCanvasElement | OffscreenCanvas, m: Model) 
         const perspective = s / (1 - r * 0.1);
         X[i] = w * 0.5 + (x * a + y * d) * perspective;
         Y[i] = h * 0.5 - (x * b + y * e + z * g) * perspective;
+        if (cam.wire) continue;
         Z[i] = r;
         const A = p[j + 3],
           B = p[j + 4],
@@ -259,14 +262,22 @@ export function software(canvas: HTMLCanvasElement | OffscreenCanvas, m: Model) 
           maxX = Math.min(w - 1, Math.floor(Math.max(x, x1, x2))),
           minY = Math.max(0, Math.ceil(Math.min(y, y1, y2))),
           maxY = Math.min(h - 1, Math.floor(Math.max(y, y1, y2)));
+        if (minX > maxX || minY > maxY) continue;
+        // Barycentric coordinates vary linearly along a scan line.
+        // Hoist divisions and invariant edge slopes out of the pixel loop.
+        const inv = 1 / det,
+          dk = (y2 - y) * inv,
+          dq = (y - y1) * inv,
+          kx = (x - x2) * inv,
+          qx = (x1 - x) * inv;
         const R = p[ia * 10 + 6] * 255,
           G = p[ia * 10 + 7] * 255,
           B = p[ia * 10 + 8] * 255;
-        for (let v = minY; v <= maxY; v++)
-          for (let u = minX; u <= maxX; u++) {
-            const k = ((u - x) * (y2 - y) - (v - y) * (x2 - x)) / det,
-              q = ((v - y) * (x1 - x) - (u - x) * (y1 - y)) / det,
-              h0 = 1 - k - q;
+        for (let v = minY; v <= maxY; v++) {
+          let k = (minX - x) * dk + (v - y) * kx,
+            q = (minX - x) * dq + (v - y) * qx;
+          for (let u = minX; u <= maxX; u++, k += dk, q += dq) {
+            const h0 = 1 - k - q;
             if (k < -0.0001 || q < -0.0001 || h0 < -0.0001) continue;
             const idx = v * w + u;
             const z = h0 * Z[ia] + k * Z[ib] + q * Z[ic];
@@ -279,6 +290,7 @@ export function software(canvas: HTMLCanvasElement | OffscreenCanvas, m: Model) 
             out[px + 2] = B * light + 13;
             out[px + 3] = 255;
           }
+        }
       }
       ctx.putImageData(img, 0, 0);
     },
