@@ -1,4 +1,3 @@
-import { emailOnly } from "@/lib/contactMode";
 import { Github, Linkedin, Mail, Download } from "lucide-react";
 import data from "@/data/socials.json";
 import profile from "@/data/profile.json";
@@ -36,7 +35,7 @@ export function SocialLinks() {
         return (
           <a
             key={label}
-            href={label === "Email" && !emailOnly ? "#contact" : link.url}
+            href={link.url}
             target={label === "Email" ? undefined : "_blank"}
             rel="noreferrer"
             aria-label={label}

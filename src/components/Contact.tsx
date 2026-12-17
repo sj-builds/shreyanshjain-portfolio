@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Check, Copy, Mail, ShieldCheck, Send } from "lucide-react";
 import profile from "@/data/profile.json";
-import { emailOnly } from "@/lib/contactMode";
+import { contactEndpoint } from "@/lib/contactMode";
 
 type Challenge = { id: string; email: string; message: string; expires: number; resend: number };
 
@@ -34,10 +34,10 @@ export function Contact() {
     };
   }, [challenge]);
   async function preflight() {
-    if (emailOnly || checked.current) return;
+    if (checked.current) return;
     checked.current = true;
     try {
-      const response = await fetch("/api/contact", {
+      const response = await fetch(contactEndpoint, {
         cache: "no-store",
         signal: AbortSignal.timeout(13000),
       });
@@ -95,16 +95,12 @@ export function Contact() {
       setNotice("Enter at least two characters for your name and ten for your message.");
       return;
     }
-    if (emailOnly) {
-      email();
-      return;
-    }
     active.current = true;
     setBusy(step);
     setNotice("");
     setFailure(false);
     try {
-      const res = await fetch("/api/contact", {
+      const res = await fetch(contactEndpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
@@ -249,22 +245,16 @@ export function Contact() {
                 rows={4}
                 name="message"
                 minLength={10}
-                maxLength={emailOnly ? 1000 : 3000}
+                maxLength={3000}
                 placeholder="What are you working on?"
               />
             </label>
             <div className="submit-line">
               <button disabled={!!busy} className="btn primary" type="submit">
-                {emailOnly ? <Mail size={18} /> : <ShieldCheck size={18} />}
-                {emailOnly
-                  ? "Create email draft"
-                  : busy
-                    ? "Sending code…"
-                    : "Send verification code"}
+                <ShieldCheck size={18} />
+                {busy ? "Sending code…" : "Send verification code"}
               </button>
-              <small>
-                {emailOnly ? "Opens your email app." : "Verify your email before sending."}
-              </small>
+              <small>Verify your email with a six-digit code.</small>
             </div>
           </div>
           {challenge && (
@@ -339,7 +329,7 @@ export function Contact() {
                 ? "Verification is temporarily unavailable. You can still send your draft by email."
                 : "")}
           </p>
-          {(unavailable || failure) && !emailOnly && (
+          {(unavailable || failure) && (
             <button className="mail-backup" type="button" disabled={!!busy} onClick={email}>
               <Mail size={16} /> Open draft in email app
             </button>

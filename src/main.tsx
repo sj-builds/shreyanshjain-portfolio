@@ -1,4 +1,3 @@
-import { emailOnly } from "./lib/contactMode";
 import { StrictMode, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
@@ -15,15 +14,7 @@ const Verify = lazy(async () => {
 });
 
 const path = location.pathname.replace(/\/+$/, "");
-const page = emailOnly ? (
-  <App />
-) : path === "/admin" ? (
-  <Admin />
-) : path === "/verify-contact" ? (
-  <Verify />
-) : (
-  <App />
-);
+const page = path === "/admin" ? <Admin /> : path === "/verify-contact" ? <Verify /> : <App />;
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <Suspense

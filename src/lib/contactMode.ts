@@ -1,3 +1,3 @@
-export const emailOnly =
-  (import.meta.env.MODE === "standalone" && location.hostname !== "shreyanshjain.vercel.app") ||
-  (import.meta.env.DEV && import.meta.env.VITE_CONTACT_MODE !== "api");
+// All builds use the same-origin endpoint. Only a failed capability
+// check or delivery attempt should reveal the direct email fallback.
+export const contactEndpoint = "/api/contact";
