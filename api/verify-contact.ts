@@ -1,4 +1,4 @@
-import type { VercelRequest, VercelResponse } from "@vercel/node";
+import type { VercelRequest, VercelResponse } from "../src/lib/http.js";
 import {
   generateRegistrationOptions,
   generateAuthenticationOptions,
@@ -24,6 +24,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (
       typeof token !== "string" ||
       !/^[\da-f]{64}$/.test(token) ||
+      typeof step !== "string" ||
       !["review", "enroll", "confirm", "email"].includes(step)
     )
       return fail();
@@ -99,6 +100,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (
         !challenge ||
         !proof ||
+        typeof proof !== "object" ||
+        !("id" in proof) ||
         typeof proof.id !== "string" ||
         JSON.stringify(proof).length > 65536
       )
@@ -119,7 +122,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         if (saved) return fail(409);
         const registration = await verifyRegistrationResponse({
           ...expected,
-          response: proof,
+          response: proof as Parameters<typeof verifyRegistrationResponse>[0]["response"],
         }).catch(() => null);
         if (!registration?.verified || !registration.registrationInfo?.userVerified) return fail();
         const key = registration.registrationInfo.credential;
@@ -137,7 +140,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!saved || proof.id !== saved.credentialId) return fail();
       const auth = await verifyAuthenticationResponse({
         ...expected,
-        response: proof,
+        response: proof as Parameters<typeof verifyAuthenticationResponse>[0]["response"],
         credential: {
           id: saved.credentialId,
           publicKey: new Uint8Array(Buffer.from(saved.publicKey, "base64url")),

@@ -275,6 +275,7 @@ test("Preflight does not send. Reject bots, cross-site requests and incorrect co
   rejectRate = "";
   assert.equal(sent.length, before);
   const proof = await issue();
+  assert.equal((await request(contact, { ...proof, code: Number(proof.code) })).status, 400);
   const wrong = { ...proof, code: proof.code === "000000" ? "000001" : "000000" };
   for (let i = 1; i <= 4; i++) assert.equal((await request(contact, wrong)).data.remaining, 5 - i);
   assert.equal((await request(contact, wrong)).status, 410);

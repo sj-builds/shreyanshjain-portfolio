@@ -1,6 +1,6 @@
 import "dotenv/config";
 
-import type { VercelRequest, VercelResponse } from "@vercel/node";
+import type { VercelRequest, VercelResponse } from "../src/lib/http.js";
 
 import jwt from "jsonwebtoken";
 
