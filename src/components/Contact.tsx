@@ -19,6 +19,7 @@ export function Contact() {
   const input = useRef<HTMLInputElement>(null);
   const active = useRef(false);
   const checked = useRef(false);
+  const preflightRevision = useRef(0);
   const seconds = (end: number) => Math.max(0, Math.ceil((end - now) / 1000));
   const left = challenge ? seconds(challenge.expires) : 0;
   const wait = challenge ? seconds(challenge.resend) : 0;
@@ -36,15 +37,17 @@ export function Contact() {
   async function preflight() {
     if (checked.current) return;
     checked.current = true;
+    const revision = preflightRevision.current;
     try {
       const response = await fetch(contactEndpoint, {
         cache: "no-store",
         signal: AbortSignal.timeout(13000),
       });
       const status = await response.json();
-      if (!active.current) setUnavailable(!response.ok || status.ready !== true);
+      if (revision === preflightRevision.current)
+        setUnavailable(!response.ok || status.ready !== true);
     } catch {
-      if (!active.current) setUnavailable(true);
+      if (revision === preflightRevision.current) setUnavailable(true);
     }
   }
   async function copy() {
@@ -95,6 +98,8 @@ export function Contact() {
       setNotice("Enter at least two characters for your name and ten for your message.");
       return;
     }
+    // A late health check must never override an actual submission result.
+    preflightRevision.current++;
     active.current = true;
     setBusy(step);
     setNotice("");
@@ -206,6 +211,7 @@ export function Contact() {
           onSubmit={submit}
           className="reveal"
           onFocus={preflight}
+          aria-label={challenge ? "Verify your email" : "Send a message"}
           aria-busy={!!busy}
         >
           <div hidden={!!challenge}>
@@ -254,7 +260,7 @@ export function Contact() {
                 <ShieldCheck size={18} />
                 {busy ? "Sending code…" : "Send verification code"}
               </button>
-              <small>Verify your email with a six-digit code.</small>
+              <small>We’ll email you a six-digit code before sending your message.</small>
             </div>
           </div>
           {challenge && (
