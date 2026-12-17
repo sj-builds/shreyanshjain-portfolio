@@ -1,0 +1,423 @@
+/* Only the portfolio's contact form uses these styles. */
+#contact .signal-form {
+  --pad: clamp(18px, 2vw, 30px);
+  --rim: rgba(var(--glow), 0.28);
+  --well: color-mix(in srgb, var(--base) 80%, transparent);
+  position: relative;
+  isolation: isolate;
+  align-self: start;
+  container-type: inline-size;
+  padding: 0 var(--pad) var(--pad);
+  border: 1px solid transparent;
+  background:
+    linear-gradient(138deg, rgba(var(--glow), 0.09), #ffffff03 56%, rgba(var(--glow), 0.04))
+      padding-box,
+    linear-gradient(var(--base), var(--base)) padding-box,
+    linear-gradient(140deg, var(--rim), #ffffff21 47%, var(--rim)) border-box;
+  box-shadow:
+    inset 0 1px #ffffff0d,
+    0 20px 64px #0005;
+}
+#contact .signal-form:focus-within {
+  border-color: var(--rim);
+  box-shadow:
+    0 0 36px rgba(var(--glow), 0.08),
+    0 20px 64px #0005;
+}
+.signal-sky {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 27px 27px 0 0;
+  padding: 0 var(--pad);
+  min-height: 104px;
+  margin: 0 calc(-1 * var(--pad)) 21px;
+  background: radial-gradient(ellipse at 72% 75%, rgba(var(--glow), 0.14), transparent 66%);
+  border-bottom: 1px solid var(--line);
+}
+.signal-sky::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent 83%);
+  opacity: 0.45;
+}
+.contact-orbit {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  right: -15px;
+  width: clamp(224px, 75cqi, 355px);
+  mask-image: linear-gradient(90deg, transparent, black 28%);
+  animation: signal-drift 7s ease-in-out infinite alternate;
+  transition:
+    scale 0.8s var(--ease),
+    translate 0.8s var(--ease);
+}
+.signal-form:has(.code-entry) .contact-orbit {
+  scale: 1.07;
+  translate: -2% 0;
+}
+.signal-form:has(.signal-success) .contact-orbit {
+  scale: 1.14;
+  translate: -3% 2%;
+}
+.signal-stars {
+  animation: signal-glint 3.5s ease-in-out infinite alternate;
+}
+.signal-trace {
+  animation: signal-transmit 5s linear infinite;
+}
+.signal-form[aria-busy="true"] .signal-trace {
+  animation-duration: 1.2s;
+}
+#contact:not(.in-view) .contact-orbit,
+#contact:not(.in-view) .contact-orbit * {
+  animation-play-state: paused;
+}
+.signal-caption {
+  text-shadow: 0 2px 12px var(--base);
+}
+.signal-caption h3 {
+  font:
+    600 clamp(1.35rem, 6.3cqi, 1.85rem)/1.15 Space,
+    Inter,
+    sans-serif;
+  letter-spacing: -0.045em;
+}
+.signal-step {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--accent);
+  font: 0.68rem/1 var(--mono);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.signal-step span {
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  border-radius: 50%;
+  box-shadow: 0 0 10px currentColor;
+}
+.signal-audio {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--well);
+  border: 1px solid #ffffff38;
+  transition:
+    color 0.24s,
+    box-shadow 0.3s,
+    border-color 0.3s;
+}
+.signal-audio:hover,
+.signal-audio[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 18px var(--rim);
+}
+.signal-form .pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 14px;
+}
+.signal-form label {
+  margin: 0 0 18px;
+  min-width: 0;
+  font-size: 0.87rem;
+  line-height: 1.4;
+  color: var(--text);
+  transition: color 0.25s;
+}
+.signal-field {
+  display: flex;
+  position: relative;
+  align-items: center;
+  margin-top: 8px;
+}
+.signal-field svg {
+  position: absolute;
+  left: 13px;
+  pointer-events: none;
+  color: var(--ice);
+  transition:
+    color 0.2s,
+    transform 0.3s var(--ease);
+}
+#contact .signal-form :is(input, textarea) {
+  min-width: 0;
+  margin: 0;
+  border-radius: 13px;
+  padding: 12px 10px 12px 39px;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--well);
+  caret-color: var(--accent);
+  transition:
+    border-color 0.25s,
+    box-shadow 0.3s,
+    background-color 0.25s;
+}
+#contact .signal-form textarea {
+  margin-top: 8px;
+  padding: 13px 15px;
+  height: 110px;
+  min-height: 90px;
+}
+.signal-form ::placeholder {
+  color: var(--muted);
+  opacity: 0.79;
+  font:
+    400 0.9rem/1.45 Inter,
+    sans-serif;
+}
+.signal-count {
+  float: right;
+  font: 0.7rem/1.7 var(--mono);
+  color: var(--muted);
+}
+#contact .signal-form :is(input, textarea):hover {
+  border-color: #ffffff68;
+}
+.signal-form label:focus-within,
+.signal-field:focus-within svg {
+  color: var(--accent);
+}
+.signal-field:focus-within svg {
+  transform: translateY(-1px) scale(1.08);
+}
+#contact .signal-form :is(input, textarea):focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 3px rgba(var(--glow), 0.1),
+    inset 0 0 14px rgba(var(--glow), 0.045);
+}
+#contact .signal-form :user-invalid {
+  border-color: #ffacae;
+}
+.signal-form .submit-line {
+  display: grid;
+  gap: 12px;
+}
+.signal-form .btn {
+  width: 100%;
+  border-radius: 15px;
+  min-height: 50px;
+  padding: 10px;
+  white-space: normal;
+}
+.signal-form .btn svg {
+  transition: transform 0.4s var(--ease);
+}
+.signal-form .btn:enabled:hover svg:last-child:not(:only-child) {
+  transform: translateX(4px);
+}
+.signal-form small {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 0.79rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.signal-form small svg {
+  color: var(--accent);
+}
+.signal-form .code-entry p {
+  font-size: 0.95rem;
+  line-height: 1.6;
+  margin: 0 0 10px;
+}
+.signal-form .code-options button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.signal-form .code-options button:enabled:hover,
+.signal-form summary:hover,
+.signal-form .mail-backup:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.signal-form .response:not(:empty) {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  padding: 12px 14px;
+  border-radius: 12px;
+  color: var(--ice);
+  background: rgba(var(--glow), 0.07);
+  margin-top: 12px;
+}
+.signal-form .response.failed:not(:empty) {
+  color: #ffc2c2;
+  background: #ff888816;
+}
+.signal-success {
+  color: var(--accent);
+  margin: 42px auto 20px;
+}
+.signal-form .signal-success + .response {
+  text-align: center;
+  color: var(--text);
+  background: none;
+}
+.signal-again {
+  border: 1px solid var(--rim);
+  color: var(--accent);
+  margin: 18px 0;
+}
+.signal-again:hover {
+  background: var(--rim);
+}
+
+/* Keep one native input for selection, paste and one-time-code autofill. */
+.signal-digits {
+  display: block;
+  position: relative;
+  margin-top: 9px;
+  overflow: clip;
+  border-radius: 12px;
+}
+.signal-digits > span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  pointer-events: none;
+}
+.signal-digits i {
+  margin-inline: 3px;
+  border-radius: 11px;
+  background: var(--well);
+  border: 1px solid #ffffff35;
+  transition:
+    border-color 0.2s,
+    background 0.3s;
+}
+.signal-digits i[data-filled="true"] {
+  border-color: var(--accent);
+  background: rgba(var(--glow), 0.08);
+}
+#contact .signal-digits input {
+  position: relative;
+  /* Leave room for the spacing after digit six so typing never scrolls digit one away. */
+  box-sizing: content-box;
+  width: calc(100% + 2px);
+  height: 56px;
+  text-align: left;
+  font: 1.4rem/1 var(--mono);
+  letter-spacing: calc(100cqi / 6 - 1ch);
+  padding: 0 0 0 calc(100cqi / 12 - 0.5ch);
+  background: transparent;
+  border: 0;
+}
+#contact .signal-digits input::placeholder {
+  font: inherit;
+  letter-spacing: inherit;
+  opacity: 0.5;
+}
+#contact .signal-digits input:focus {
+  box-shadow: none;
+}
+.signal-digits:focus-within {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+.signal-stage:not([hidden]),
+.signal-caption,
+.signal-success,
+.signal-form .response:not(:empty),
+.signal-form details[open] p {
+  animation: signal-enter 0.45s var(--ease) both;
+}
+.signal-spin {
+  animation: signal-spin 0.9s linear infinite;
+}
+@keyframes signal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+}
+@keyframes signal-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes signal-transmit {
+  to {
+    stroke-dashoffset: -221;
+  }
+}
+@keyframes signal-drift {
+  from {
+    transform: translateY(-3px) rotate(-2deg);
+  }
+  to {
+    transform: translateY(3px) rotate(2deg);
+  }
+}
+@keyframes signal-glint {
+  from {
+    opacity: 0.28;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@container (max-width: 390px) {
+  .signal-form .pair {
+    grid-template-columns: 1fr;
+  }
+  .signal-sky {
+    min-height: 90px;
+    margin-bottom: 18px;
+  }
+  .signal-form label {
+    margin-bottom: 14px;
+  }
+  .signal-form small {
+    font-size: 0.78rem;
+  }
+  .signal-caption h3 {
+    max-width: 7em;
+  }
+  .signal-form .contact-orbit {
+    right: 1px;
+    width: 70cqi;
+  }
+  .signal-audio {
+    align-self: flex-start;
+    margin-top: 12px;
+    margin-right: -6px;
+  }
+}
+@container (max-width: 290px) {
+  .signal-form .contact-orbit {
+    right: -1px;
+    margin-top: 14px;
+    width: 69cqi;
+  }
+  .signal-caption h3 {
+    font-size: 1.17rem;
+    max-width: 7em;
+  }
+  .signal-form .btn {
+    font-size: 0.86rem;
+    gap: 7px;
+  }
+  .signal-form .btn svg:last-child:not(:only-child) {
+    display: none;
+  }
+}
