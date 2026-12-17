@@ -1,5 +1,5 @@
 import "dotenv/config";
-import type { VercelRequest, VercelResponse } from "@vercel/node";
+import type { VercelRequest, VercelResponse } from "../src/lib/http.js";
 import {
   generateSecureToken,
   generateOtp,
@@ -56,7 +56,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (req.headers.origin !== origin) return fail(403, "ORIGIN");
     if (req.headers["content-type"]?.split(";")[0].trim().toLowerCase() !== "application/json")
       return fail(415, "TYPE");
-    const { step, id, code } = req.body ?? {};
+    const { step, id } = req.body ?? {};
+    const code = typeof req.body?.code === "string" ? req.body.code : "";
     const ip =
       req.headers["x-vercel-forwarded-for"]?.toString().split(",")[0]?.trim() ||
       req.headers["x-forwarded-for"]?.toString().split(",")[0]?.trim() ||
@@ -148,7 +149,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       !/^[a-f0-9]{64}$/.test(id)
     )
       return invalid();
-    if (step === "verify" && (typeof code !== "string" || !/^\d{6}$/.test(code))) return invalid();
+    if (step === "verify" && !/^\d{6}$/.test(code)) return invalid();
     if (
       !(await checkRateLimit({
         identifier: "verify:" + hashToken(ip),

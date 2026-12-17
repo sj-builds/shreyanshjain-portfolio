@@ -6,7 +6,7 @@ import crypto from "crypto";
 
 import { authenticator } from "@otplib/preset-default";
 
-import type { VercelRequest, VercelResponse } from "@vercel/node";
+import type { VercelRequest, VercelResponse } from "../src/lib/http.js";
 
 import { logSecurityEvent, SECURITY_EVENTS } from "../src/lib/security.js";
 
