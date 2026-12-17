@@ -54,7 +54,10 @@ function dismissProject(
   // Reverse the original timelines, including the backdrop. An early Escape
   // turns around at the current frame instead of jumping to a full-size dialog.
   const flight = [
-    ...space.getAnimations({ subtree: true }),
+    ...space.getAnimations(),
+    ...Array.from(space.querySelectorAll(".satellite, .visor-image")).flatMap((node) =>
+      node.getAnimations(),
+    ),
     ...(space.nextElementSibling?.getAnimations() ?? []),
     ...dialog.getAnimations({ subtree: true }),
   ].filter(
@@ -130,7 +133,14 @@ function Art({ work }: { work: Work }) {
         <Box size={15} />
         Explore in 3D
       </span>
-      <img alt="" src={"/work/" + work.art + ".webp"} loading="lazy" width="900" height="545" />
+      <img
+        alt=""
+        src={"/work/" + work.art + ".webp"}
+        loading="lazy"
+        decoding="async"
+        width="900"
+        height="545"
+      />
     </div>
   );
 }
@@ -196,7 +206,7 @@ function Detail({
             <X size={21} />
           </button>
         </div>
-        <Viewer work={work} motion={motion} key={work.art} />
+        <Viewer work={work} motion={motion} />
         <div className="story" key={"story" + work.art} aria-live="polite">
           <div className="eyebrow">{work.role}</div>
           <h3 id="project-title">{work.title}</h3>
@@ -240,6 +250,8 @@ function useTilt() {
   function clear() {
     cancelAnimationFrame(frame.current);
     frame.current = 0;
+    current.current?.image.style.removeProperty("--tiltY");
+    current.current?.image.style.removeProperty("--tiltX");
     current.current = null;
   }
   useEffect(() => () => cancelAnimationFrame(frame.current), []);

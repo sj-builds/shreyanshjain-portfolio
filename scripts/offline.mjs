@@ -4,8 +4,9 @@ import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 
 const files = readdirSync("dist", { recursive: true })
+  .map((file) => file.replaceAll("\\", "/"))
   .filter((file) =>
-    /^(?:assets\/(?:index|scene|model|raster)-[^/]+\.(?:css|js)|orbit\/.+\.(?:webp|bin)|work\/.+\.(?:webp|mesh)|fonts\/.+\.woff2?|documents\/.+\.pdf|icons\/.+\.(?:png|svg)|favicon.ico|site.webmanifest)$/.test(
+    /^(?:assets\/(?:index|scene|model|meshWorker|raster)-[^/]+\.(?:css|js)|orbit\/.+\.(?:webp|bin)|work\/.+\.(?:webp|mesh)|fonts\/.+\.woff2?|documents\/.+\.pdf|icons\/.+\.(?:png|svg)|favicon\.ico|site\.webmanifest)$/.test(
       file,
     ),
   )
@@ -25,9 +26,14 @@ function offline() {
         const core = ["/", ...assets.filter((url) => /^(\/assets\/index-|\/fonts\/)/.test(url))];
         await cache.addAll(core.map((url) => new Request(url, { cache: "reload" })));
         const extra = assets.filter((url) => !core.includes(url));
-        // Keep simultaneous requests low, and allow individual art failures.
-        for (let i = 0; i < extra.length; i += 4) {
-          await Promise.allSettled(extra.slice(i, i + 4).map((url) => cache.add(url)));
+        // Yield bandwidth to the current page and to projects opened mid-install.
+        const batch = self.navigator.connection?.saveData ? 1 : 3;
+        for (let i = 0; i < extra.length; i += batch) {
+          await Promise.allSettled(
+            extra
+              .slice(i, i + batch)
+              .map((url) => cache.add(new Request(url, { priority: "low" }))),
+          );
         }
       })(),
     );
