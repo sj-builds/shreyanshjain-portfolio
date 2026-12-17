@@ -1,3 +1,5 @@
+@import "./contact.css";
+
 /* Lighting, orbital paths and viewport transitions */
 .starfield {
   position: absolute;

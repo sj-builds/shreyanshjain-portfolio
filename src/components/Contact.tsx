@@ -1,8 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { Check, Copy, Mail, ShieldCheck, Send } from "lucide-react";
+import {
+  Check,
+  Copy,
+  Mail,
+  ShieldCheck,
+  Send,
+  UserRound,
+  Volume2,
+  VolumeX,
+  ArrowRight,
+  LoaderCircle,
+  CircleCheck,
+  ArrowLeft,
+} from "lucide-react";
 import profile from "@/data/profile.json";
 import { contactEndpoint } from "@/lib/contactMode";
+import { useContactSound } from "@/lib/useContactSound";
+import { ContactOrbit } from "./ContactOrbit";
 
 type Challenge = { id: string; email: string; message: string; expires: number; resend: number };
 
@@ -15,6 +30,9 @@ export function Contact() {
   const [failure, setFailure] = useState(false);
   const [busy, setBusy] = useState("");
   const [unavailable, setUnavailable] = useState(false);
+  const [messageLength, setMessageLength] = useState(0);
+  const [delivered, setDelivered] = useState(false);
+  const sound = useContactSound();
   const form = useRef<HTMLFormElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const active = useRef(false);
@@ -82,6 +100,7 @@ export function Contact() {
     setFailure(false);
   }
   function edit() {
+    setDelivered(false);
     setChallenge(undefined);
     setCode("");
     setNotice("");
@@ -94,6 +113,7 @@ export function Contact() {
     if (active.current) return;
     const data = draft();
     if (data.name.length < 2 || data.message.length < 10) {
+      sound.play("retry");
       setFailure(true);
       setNotice("Enter at least two characters for your name and ten for your message.");
       return;
@@ -101,6 +121,7 @@ export function Contact() {
     // A late health check must never override an actual submission result.
     preflightRevision.current++;
     active.current = true;
+    sound.play("launch");
     setBusy(step);
     setNotice("");
     setFailure(false);
@@ -118,6 +139,7 @@ export function Contact() {
       const result = await res.json();
       if (!res.ok || !result.success) {
         setFailure(true);
+        sound.play("retry");
         if (result.error === "WRONG_CODE") {
           setCode("");
           input.current?.focus();
@@ -145,6 +167,7 @@ export function Contact() {
       }
       setUnavailable(false);
       if (result.step === "code" && result.id) {
+        sound.play("ready");
         const t = Date.now();
         setNow(t);
         setCode("");
@@ -166,10 +189,17 @@ export function Contact() {
         setChallenge(undefined);
         setCode("");
         form.current?.reset();
+        setMessageLength(0);
+        setDelivered(true);
+        sound.play("sent");
+        requestAnimationFrame(() =>
+          form.current?.querySelector<HTMLElement>(".signal-again")?.focus(),
+        );
         setNotice("Email verified. Your message is in my inbox. Thank you!");
       } else throw new Error("Unexpected reply");
     } catch {
       setFailure(true);
+      sound.play("retry");
       setUnavailable(true);
       setNotice(
         step === "verify"
@@ -209,34 +239,81 @@ export function Contact() {
         <form
           ref={form}
           onSubmit={submit}
-          className="reveal"
-          onFocus={preflight}
-          aria-label={challenge ? "Verify your email" : "Send a message"}
+          className="reveal signal-form"
+          onFocus={(event) => {
+            if (event.target.matches("input, textarea")) {
+              void preflight();
+              sound.play("focus");
+            }
+          }}
+          aria-label={
+            delivered ? "Message sent" : challenge ? "Verify your email" : "Send a message"
+          }
           aria-busy={!!busy}
         >
-          <div hidden={!!challenge}>
+          <div className="signal-sky">
+            <ContactOrbit />
+            <div
+              className="signal-caption"
+              key={delivered ? "sent" : challenge ? "verify" : "draft"}
+            >
+              <div className="signal-step">
+                <span aria-hidden="true" />
+                {delivered ? "Delivered" : challenge ? "Step 02 / 02" : "Step 01 / 02"}
+              </div>
+              <h3>
+                {delivered ? "Message sent" : challenge ? "Verify your email" : "New message"}
+              </h3>
+            </div>
+            <button
+              type="button"
+              className="signal-audio"
+              aria-pressed={sound.enabled}
+              aria-label={sound.unsupported ? "Form sounds unavailable" : "Form sound effects"}
+              disabled={sound.unsupported}
+              title={
+                sound.unsupported
+                  ? "Sound unavailable"
+                  : sound.enabled
+                    ? "Mute form sounds"
+                    : "Enable form sounds"
+              }
+              onClick={sound.toggle}
+            >
+              {sound.enabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
+            </button>
+          </div>
+          <div hidden={!!challenge || delivered} className="signal-stage">
             <div className="pair">
               <label>
                 Your name
-                <input
-                  required
-                  readOnly={!!busy}
-                  name="name"
-                  autoComplete="name"
-                  minLength={2}
-                  maxLength={80}
-                />
+                <span className="signal-field">
+                  <UserRound aria-hidden="true" size={17} />
+                  <input
+                    required
+                    readOnly={!!busy}
+                    name="name"
+                    placeholder="Alex Chen"
+                    autoComplete="name"
+                    minLength={2}
+                    maxLength={80}
+                  />
+                </span>
               </label>
               <label>
                 Your email
-                <input
-                  required
-                  readOnly={!!busy}
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  maxLength={120}
-                />
+                <span className="signal-field">
+                  <Mail aria-hidden="true" size={17} />
+                  <input
+                    required
+                    readOnly={!!busy}
+                    name="email"
+                    type="email"
+                    placeholder="you@email.com"
+                    autoComplete="email"
+                    maxLength={120}
+                  />
+                </span>
               </label>
             </div>
             <label className="trap" aria-hidden="true">
@@ -245,6 +322,9 @@ export function Contact() {
             </label>
             <label>
               Message
+              <span className="signal-count" aria-hidden="true">
+                {messageLength} / 3000
+              </span>
               <textarea
                 required
                 readOnly={!!busy}
@@ -252,22 +332,24 @@ export function Contact() {
                 name="message"
                 minLength={10}
                 maxLength={3000}
+                onInput={(event) => setMessageLength(event.currentTarget.value.length)}
                 placeholder="What are you working on?"
               />
             </label>
             <div className="submit-line">
               <button disabled={!!busy} className="btn primary" type="submit">
-                <ShieldCheck size={18} />
+                {busy ? <LoaderCircle className="signal-spin" size={18} /> : <Send size={17} />}
                 {busy ? "Sending code…" : "Send verification code"}
+                {!busy && <ArrowRight size={18} aria-hidden="true" />}
               </button>
-              <small>We’ll email you a six-digit code before sending your message.</small>
+              <small>
+                <ShieldCheck size={16} aria-hidden="true" />
+                Verify your email with a six-digit code before sending.
+              </small>
             </div>
           </div>
           {challenge && (
-            <div className="code-entry">
-              <div className="code-heading">
-                <ShieldCheck size={18} /> Verify your email
-              </div>
+            <div className="code-entry signal-stage">
               <p>
                 We sent a six-digit code to <strong>{challenge.email}</strong>.
               </p>
@@ -277,19 +359,26 @@ export function Contact() {
               </details>
               <label>
                 Verification code
-                <input
-                  ref={input}
-                  name="otp"
-                  autoComplete="one-time-code"
-                  inputMode="numeric"
-                  type="text"
-                  required
-                  pattern="[0-9]{6}"
-                  placeholder="000000"
-                  readOnly={!!busy}
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                />
+                <span className="signal-digits">
+                  <span aria-hidden="true">
+                    {Array.from({ length: 6 }, (_, i) => (
+                      <i key={i} data-filled={i < code.length} />
+                    ))}
+                  </span>
+                  <input
+                    ref={input}
+                    name="otp"
+                    autoComplete="one-time-code"
+                    inputMode="numeric"
+                    type="text"
+                    required
+                    pattern="[0-9]{6}"
+                    placeholder="000000"
+                    readOnly={!!busy}
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  />
+                </span>
               </label>
               <div className="submit-line">
                 <button
@@ -297,7 +386,11 @@ export function Contact() {
                   className="btn primary"
                   type="submit"
                 >
-                  <Send size={17} />
+                  {busy === "verify" ? (
+                    <LoaderCircle className="signal-spin" size={18} />
+                  ) : (
+                    <ShieldCheck size={18} />
+                  )}
                   {busy === "verify" ? "Verifying…" : "Verify and send"}
                 </button>
                 <small>
@@ -311,7 +404,7 @@ export function Contact() {
               </div>
               <div className="code-options">
                 <button type="button" disabled={!!busy} onClick={edit}>
-                  Edit draft
+                  <ArrowLeft size={15} aria-hidden="true" /> Edit draft
                 </button>
                 {left > 0 && (
                   <button
@@ -329,12 +422,25 @@ export function Contact() {
               </div>
             </div>
           )}
+          {delivered && (
+            <CircleCheck
+              className="signal-success"
+              aria-hidden="true"
+              size={56}
+              strokeWidth={1.4}
+            />
+          )}
           <p role="status" className={"response " + (failure ? "failed" : "")}>
             {notice ||
               (unavailable && !busy
                 ? "Verification is temporarily unavailable. You can still send your draft by email."
                 : "")}
           </p>
+          {delivered && (
+            <button className="signal-again btn" type="button" onClick={edit}>
+              Write another message
+            </button>
+          )}
           {(unavailable || failure) && (
             <button className="mail-backup" type="button" disabled={!!busy} onClick={email}>
               <Mail size={16} /> Open draft in email app
