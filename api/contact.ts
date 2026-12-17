@@ -1,183 +1,210 @@
 import "dotenv/config";
-
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-
-import { prisma } from "./lib/prisma.js";
-
-import { sendVerificationEmail } from "../src/lib/mail.js";
-
-import { generateSecureToken, hashToken, createExpiry } from "../src/lib/token.js";
-
 import {
-  checkRateLimit,
-  detectBot,
-  logSecurityEvent,
-  sanitizeInput,
-  SECURITY_EVENTS,
-} from "../src/lib/security.js";
-
+  generateSecureToken,
+  generateOtp,
+  hashOtp,
+  hashToken,
+  createExpiry,
+  secureCompare,
+} from "../src/lib/token.js";
 import { contactSchema } from "../src/lib/validation.js";
+import {
+  mailConfigured,
+  sendCode,
+  sendContactNotification,
+  verifyMailConnection,
+} from "../src/lib/mail.js";
+
+const site = process.env.SITE_URL || "https://shreyanshjain.vercel.app";
+let health: { until: number; result: Promise<boolean> } | undefined;
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  if (req.method !== "POST") {
-    return res.status(405).json({
-      success: false,
-
-      error: "METHOD_NOT_ALLOWED",
-    });
-  }
-
+  res.setHeader("Cache-Control", "no-store");
+  const fail = (status: number, error: string) =>
+    res.status(status).json({ success: false, error });
+  const ok = (data: Record<string, unknown>) => res.status(200).json({ success: true, ...data });
+  const unavailable = () => fail(503, "UNAVAILABLE");
+  if (req.method !== "POST" && req.method !== "GET") return fail(405, "METHOD");
   try {
-    const parsed = contactSchema.safeParse(req.body);
-
-    if (!parsed.success) {
-      return res.status(400).json({
-        success: false,
-
-        error: "INVALID_INPUT",
-      });
+    if (
+      !process.env.DATABASE_URL ||
+      !mailConfigured ||
+      (process.env.CONTACT_PASSKEYS === "on" && !process.env.SITE_URL)
+    )
+      return unavailable();
+    const { origin, hostname, protocol } = new URL(site);
+    if (protocol !== "https:" && hostname !== "localhost") return unavailable();
+    const { prisma } = await import("./lib/prisma.js");
+    if (req.method === "GET") {
+      // Cache a delivery preflight per warm instance. Never send mail on GET.
+      if (!health || Date.now() >= health.until) {
+        health = {
+          until: Date.now() + 120000,
+          result: Promise.all([
+            prisma.message.findFirst({ select: { id: true } }),
+            prisma.rateLimit.findFirst({ select: { id: true } }),
+            verifyMailConnection(),
+          ])
+            .then(([, , ready]) => ready)
+            .catch(() => false),
+        };
+      }
+      return (await health.result) ? ok({ ready: true }) : unavailable();
     }
-
-    const data = parsed.data;
-
-    /*
-    |--------------------------------------------------------------------------
-    | Bot Detection
-    |--------------------------------------------------------------------------
-    */
-
-    if (detectBot(data.honeypot)) {
-      await logSecurityEvent({
-        event: SECURITY_EVENTS.BOT_BLOCKED,
-      });
-
-      return res.status(403).json({
-        success: false,
-      });
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Client Metadata
-    |--------------------------------------------------------------------------
-    */
-
+    if (req.headers.origin !== origin) return fail(403, "ORIGIN");
+    if (req.headers["content-type"]?.split(";")[0].trim().toLowerCase() !== "application/json")
+      return fail(415, "TYPE");
+    const { step, id, code } = req.body ?? {};
     const ip =
-      req.headers["x-forwarded-for"]
-
-        ?.toString()
-
-        .split(",")[0] ?? "unknown";
-
-    const userAgent = req.headers["user-agent"];
-
-    /*
-    |--------------------------------------------------------------------------
-    | Rate Limit
-    |--------------------------------------------------------------------------
-    */
-
-    const allowed = await checkRateLimit({
-      identifier: ip,
-    });
-
-    if (!allowed) {
-      await logSecurityEvent({
-        event: SECURITY_EVENTS.RATE_LIMIT_BLOCKED,
-
-        ipAddress: ip,
-      });
-
-      return res.status(429).json({
-        success: false,
-
-        error: "TOO_MANY_REQUESTS",
+      req.headers["x-vercel-forwarded-for"]?.toString().split(",")[0]?.trim() ||
+      req.headers["x-forwarded-for"]?.toString().split(",")[0]?.trim() ||
+      "unknown";
+    const { checkRateLimit, detectBot, logSecurityEvent, SECURITY_EVENTS } =
+      await import("../src/lib/security.js");
+    const audit = (event: string, messageId: string) =>
+      logSecurityEvent({ event, metadata: { messageId } }).catch(() => undefined);
+    const expired = () => fail(410, "EXPIRED");
+    const limited = () => fail(429, "RATE_LIMIT");
+    const invalid = () => fail(400, "INVALID_INPUT");
+    const throttle = async (email: string) => {
+      const recipient = hashToken(email);
+      if (!(await checkRateLimit({ identifier: "send:" + hashToken(ip), limit: 8 })))
+        return "RATE_LIMIT";
+      if (
+        !(await checkRateLimit({ identifier: "cooldown:" + recipient, limit: 1, windowMinutes: 1 }))
+      )
+        return "COOLDOWN";
+      if (!(await checkRateLimit({ identifier: "recipient:" + recipient, limit: 3 })))
+        return "RATE_LIMIT";
+      return null;
+    };
+    async function issue(email: string, draftId: string, previous?: string, expires?: Date | null) {
+      const block = await throttle(email);
+      if (block) return fail(429, block);
+      let next = generateOtp();
+      while (previous?.endsWith(hashOtp(draftId, next))) next = generateOtp();
+      const verificationExpires = createExpiry(10);
+      const verificationTokenHash = "otp:0:" + hashOtp(draftId, next);
+      const data = { verificationTokenHash, verificationExpires };
+      if (previous) {
+        const changed = await prisma.message.updateMany({
+          where: {
+            id: draftId,
+            verified: false,
+            verificationTokenHash: previous,
+            verificationExpires: { gt: new Date() },
+          },
+          data,
+        });
+        if (changed.count !== 1) return expired();
+      } else {
+        const payload = contactSchema.parse(req.body);
+        await prisma.message.deleteMany({
+          where: { verified: false, verificationExpires: { lt: new Date() } },
+        });
+        await prisma.message.create({
+          data: {
+            ...data,
+            id: draftId,
+            name: payload.name,
+            email,
+            message: payload.message,
+            subject: "Portfolio enquiry",
+            verified: false,
+            ipAddress: ip,
+            userAgent: req.headers["user-agent"]?.slice(0, 256),
+          },
+        });
+      }
+      try {
+        await sendCode(email, next);
+      } catch {
+        await prisma.message.updateMany({
+          where: { id: draftId, verified: false, verificationTokenHash },
+          data: previous
+            ? { verificationTokenHash: previous, verificationExpires: expires }
+            : { verificationExpires: new Date(0), verificationTokenHash: null },
+        });
+        return unavailable();
+      }
+      await audit(SECURITY_EVENTS.CONTACT_CREATED, draftId);
+      return ok({
+        step: "code",
+        id: draftId,
+        expiresIn: Math.max(0, Math.floor((verificationExpires.getTime() - Date.now()) / 1000)),
+        resendIn: 60,
       });
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Verification Token
-    |--------------------------------------------------------------------------
-    */
-
-    if (!(await checkRateLimit({ identifier: "recipient:" + hashToken(data.email), limit: 3 }))) {
-      return res.status(429).json({ success: false, error: "TOO_MANY_REQUESTS" });
+    if (step === "request") {
+      const result = contactSchema.safeParse(req.body);
+      if (!result.success || detectBot(result.data.honeypot)) return invalid();
+      return await issue(result.data.email, generateSecureToken());
     }
-    // Expired drafts can never be approved. Clear them on the next submission.
-    await prisma.message.deleteMany({
-      where: { verified: false, verificationExpires: { lt: new Date() } },
+    if (
+      (step !== "verify" && step !== "resend") ||
+      typeof id !== "string" ||
+      !/^[a-f0-9]{64}$/.test(id)
+    )
+      return invalid();
+    if (step === "verify" && (typeof code !== "string" || !/^\d{6}$/.test(code))) return invalid();
+    if (
+      !(await checkRateLimit({
+        identifier: "verify:" + hashToken(ip),
+        limit: 40,
+        windowMinutes: 10,
+      }))
+    )
+      return limited();
+    const draft = await prisma.message.findFirst({
+      where: { id, verified: false, verificationExpires: { gt: new Date() } },
     });
-    const token = generateSecureToken();
-
-    const tokenHash = hashToken(token);
-
-    /*
-    |--------------------------------------------------------------------------
-    | Save Pending Message
-    |--------------------------------------------------------------------------
-    */
-
-    const message = await prisma.message.create({
-      data: {
-        name: sanitizeInput(data.name),
-
-        email: data.email,
-
-        subject: data.subject ? sanitizeInput(data.subject) : null,
-
-        message: sanitizeInput(data.message),
-
-        verified: false,
-
-        verificationTokenHash: tokenHash,
-
-        verificationExpires: createExpiry(30),
-
-        ipAddress: ip,
-
-        userAgent,
-      },
+    const previous = draft?.verificationTokenHash;
+    const match = previous?.match(/^otp:([0-4]):([a-f0-9]{64})$/);
+    if (!draft || !match || !previous) return expired();
+    if (step === "resend") return await issue(draft.email, id, previous, draft.verificationExpires);
+    // Only the first write for this exact code revision may count a guess or send.
+    const where = {
+      id,
+      verified: false,
+      verificationTokenHash: previous,
+      verificationExpires: { gt: new Date() },
+    };
+    if (!secureCompare(match[2], hashOtp(id, code))) {
+      const count = Number(match[1]) + 1;
+      const result = await prisma.message.updateMany({
+        where,
+        data:
+          count >= 5
+            ? { verificationExpires: new Date(0), verificationTokenHash: null }
+            : { verificationTokenHash: "otp:" + count + ":" + match[2] },
+      });
+      if (result.count !== 1 || count >= 5) return expired();
+      return res.status(400).json({ success: false, error: "WRONG_CODE", remaining: 5 - count });
+    }
+    const token = process.env.CONTACT_PASSKEYS === "on" ? generateSecureToken() : null;
+    const result = await prisma.message.updateMany({
+      where,
+      data: token
+        ? { verificationTokenHash: hashToken(token), verificationExpires: createExpiry(10) }
+        : {
+            verified: true,
+            verifiedAt: new Date(),
+            verificationExpires: null,
+            verificationTokenHash: null,
+          },
     });
-
-    /*
-    |--------------------------------------------------------------------------
-    | Send Verification
-    |--------------------------------------------------------------------------
-    */
-
-    await sendVerificationEmail({
-      email: data.email,
-
-      name: data.name,
-
-      token,
-    });
-
-    await logSecurityEvent({
-      event: SECURITY_EVENTS.CONTACT_CREATED,
-
-      email: data.email,
-
-      ipAddress: ip,
-
-      metadata: {
-        messageId: message.id,
-      },
-    });
-
-    return res.status(200).json({
-      success: true,
-
-      message: "VERIFY_EMAIL_SENT",
-    });
+    if (result.count !== 1) return expired();
+    if (token) return ok({ step: "passkey", token });
+    await audit(SECURITY_EVENTS.EMAIL_VERIFIED, id);
+    // Verification commits to the inbox first. An SMTP outage must never duplicate a message.
+    try {
+      await sendContactNotification(draft);
+    } catch {
+      await audit("CONTACT_NOTIFICATION_FAILED", id);
+    }
+    return ok({ step: "delivered" });
   } catch {
-    console.error("Contact submission failed");
-
-    return res.status(500).json({
-      success: false,
-
-      error: "SERVER_ERROR",
-    });
+    return unavailable();
   }
 }

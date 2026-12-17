@@ -26,9 +26,16 @@ function matches(where) {
     return draft[k] === v;
   });
 }
+let rejectRate = "";
 const db = {
+  $queryRaw: async (_sql, _uuid, identifier) =>
+    rejectRate && identifier.startsWith(rejectRate) ? [] : [{ attempts: 1 }],
   securityLog: { create: async () => ({}) },
-  rateLimit: { findUnique: async () => null, upsert: async () => ({}) },
+  rateLimit: {
+    findFirst: async () => null,
+    findUnique: async () => null,
+    upsert: async () => ({}),
+  },
   contactPasskey: {
     findUnique: async ({ where }) => (key?.emailHash === where.emailHash ? key : null),
     create: async ({ data }) => {
@@ -41,13 +48,13 @@ const db = {
     create: async ({ data }) =>
       (draft = {
         ...data,
-        id: "demo",
+        id: data.id ?? "demo",
         approvalAttempts: 0,
         approvalChallenge: null,
         approvalExpires: null,
       }),
     deleteMany: async () => ({ count: 0 }),
-    findFirst: async ({ where }) => (matches(where) ? { ...draft } : null),
+    findFirst: async ({ where }) => (!where || matches(where) ? { ...draft } : null),
     updateMany: async ({ where, data }) => {
       if (!matches(where)) return { count: 0 };
       for (const [k, v] of Object.entries(data))
@@ -59,7 +66,12 @@ const db = {
 };
 globalThis.prisma = db;
 const { transporter } = await import("../src/lib/mail.ts");
-transporter.sendMail = async (mail) => sent.push(mail);
+let failMail = false;
+transporter.verify = async () => true;
+transporter.sendMail = async (mail) => {
+  if (failMail) throw new Error("simulated");
+  sent.push(mail);
+};
 const { default: contact } = await import("../api/contact.ts");
 const { default: verify } = await import("../api/verify-contact.ts");
 const { prisma } = await import("../api/lib/prisma.ts");
@@ -83,17 +95,29 @@ async function request(handler, body, method = "POST", site = origin) {
   });
   return result;
 }
-async function submit() {
-  const response = await request(contact, {
-    name: "Test visitor",
-    email: "visitor@example.invalid",
-    message: "Sample message for local tests",
-    subject: "Fixture",
-    honeypot: "",
-  });
+const sample = {
+  step: "request",
+  name: "Test visitor",
+  email: "visitor@example.invalid",
+  message: "Sample message for local tests",
+  honeypot: "",
+};
+async function issue() {
+  const response = await request(contact, sample);
   assert.equal(response.status, 200);
-  const token = sent.at(-1).html.match(/#token=(\w{64})/)[1];
+  const code = sent.at(-1).text.match(/is (\d{6})/)[1];
+  assert.match(draft.verificationTokenHash, /^otp:0:[0-9a-f]{64}$/);
+  assert.equal(response.data.code, undefined);
+  assert.equal(response.data.id, draft.id);
+  return { id: draft.id, step: "verify", code };
+}
+async function submit() {
+  const proof = await issue();
+  const response = await request(contact, proof);
+  assert.equal(response.data.step, "passkey");
+  const token = response.data.token;
   assert.equal(draft.verificationTokenHash, sha(token).toString("hex"));
+  assert.equal(draft.verified, false);
   return token;
 }
 test("Review, register, then confirm a draft with a user-verified passkey", async () => {
@@ -203,7 +227,16 @@ test("Existing email inbox works before the migration and a review never sends",
   db.contactPasskey.findUnique = () => {
     throw Error("Passkey table absent");
   };
-  const token = await submit();
+  // Seed a link issued by the previous deployment.
+  const token = randomBytes(32).toString("hex");
+  await db.message.create({
+    data: {
+      ...sample,
+      verified: false,
+      verificationTokenHash: sha(token).toString("hex"),
+      verificationExpires: new Date(Date.now() + 30000),
+    },
+  });
   const before = sent.length;
   const review = await request(verify, { token, step: "review" });
   assert.equal(review.data.step, "email");
@@ -215,4 +248,52 @@ test("Existing email inbox works before the migration and a review never sends",
   assert.equal(results.filter((x) => x.status === 200).length, 1);
   assert.equal(sent.length, before + 2);
   assert.equal((await approve()).status, 410);
+});
+
+test("Preflight does not send. Reject bots, cross-site requests and incorrect codes", async () => {
+  const before = sent.length;
+  assert.equal((await request(contact, {}, "GET")).data.ready, true);
+  assert.equal((await request(contact, sample, "POST", "https://fake.example")).status, 403);
+  assert.equal((await request(contact, { ...sample, honeypot: "spam" })).status, 400);
+  rejectRate = "cooldown:";
+  assert.equal((await request(contact, sample)).status, 429);
+  rejectRate = "";
+  assert.equal(sent.length, before);
+  const proof = await issue();
+  const wrong = { ...proof, code: proof.code === "000000" ? "000001" : "000000" };
+  for (let i = 1; i <= 4; i++) assert.equal((await request(contact, wrong)).data.remaining, 5 - i);
+  assert.equal((await request(contact, wrong)).status, 410);
+  assert.equal((await request(contact, proof)).status, 410);
+  assert.equal(draft.verified, false);
+});
+test("Resend retires the old code, only one concurrent submission reaches the inbox", async () => {
+  const proof = await issue();
+  assert.equal((await request(contact, { step: "resend", id: proof.id })).status, 200);
+  const code = sent.at(-1).text.match(/is (\d{6})/)[1];
+  assert.notEqual(code, proof.code);
+  assert.equal((await request(contact, proof)).status, 400);
+  const before = sent.length;
+  const verify = () => request(contact, { ...proof, code, message: "altered" });
+  const results = await Promise.all([verify(), verify(), verify()]);
+  assert.equal(results.filter((x) => x.data.step === "delivered").length, 1);
+  assert.equal(sent.length, before + 1);
+  assert.equal(sent.at(-1).to, process.env.OWNER_EMAIL);
+  assert.equal(draft.message, sample.message);
+  assert.equal(draft.verified, true);
+  assert.equal(draft.verificationTokenHash, null);
+  assert.equal((await verify()).status, 410);
+});
+test("Expiry and SMTP failure never mark unsent drafts as delivered", async () => {
+  const proof = await issue();
+  draft.verificationExpires = new Date(0);
+  assert.equal((await request(contact, proof)).status, 410);
+  const next = await issue();
+  failMail = true;
+  assert.equal((await request(contact, { step: "resend", id: next.id })).status, 503);
+  assert.equal((await request(contact, next)).data.step, "delivered");
+  assert.equal(draft.verified, true);
+  assert.equal((await request(contact, sample)).status, 503);
+  assert.equal(draft.verified, false);
+  assert.equal(draft.verificationTokenHash, null);
+  failMail = false;
 });

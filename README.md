@@ -32,14 +32,14 @@ npm ci
 npm run dev
 ```
 
-| Command | Purpose |
-| --- | --- |
-| `npm run typecheck` | Check browser and API TypeScript |
-| `npm run lint` | Check code and formatting |
-| `npm test` | Test project matching, follow-ups, contact approval and database compatibility |
-| `npm run build` | Generate Prisma Client, build the production frontend and write the offline manifest |
-| `npm run build:static` | Build with email drafts and no private routes |
-| `npm run preview` | Serve the built frontend locally |
+| Command                | Purpose                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------ |
+| `npm run typecheck`    | Check browser and API TypeScript                                                     |
+| `npm run lint`         | Check code and formatting                                                            |
+| `npm test`             | Test project matching, follow-ups, contact approval and database compatibility       |
+| `npm run build`        | Generate Prisma Client, build the production frontend and write the offline manifest |
+| `npm run build:static` | Build with email drafts and no private routes                                        |
+| `npm run preview`      | Serve the built frontend locally                                                     |
 
 Vite does not run Vercel functions. The dev server and standalone build open email drafts. Preview the production contact flow in an environment that serves the API.
 
@@ -49,16 +49,19 @@ Edit roles, experience and the résumé path in `src/data/profile.json`. Project
 
 Vercel runs `npm run build` and serves `dist`. Keep the API, Prisma schema and migrations in the repository. Configure the following on the server. Leave secrets out of the browser bundle and version control.
 
-| Server environment | Purpose |
-| --- | --- |
-| `DATABASE_URL` | Existing Neon PostgreSQL inbox |
-| `SITE_URL` | Canonical HTTPS origin used for email links and approval |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_EMAIL`, `SMTP_PASSWORD` | SMTP delivery over implicit TLS |
-| `OWNER_EMAIL` | Recipient of verified contact notifications |
-| `ADMIN_PASSWORD_HASH`, `ADMIN_TOTP_SECRET`, `JWT_SECRET` | Existing admin credentials, second factor and session signing |
-| `CONTACT_PASSKEYS` | Optional server flag, off by default |
+| Server environment                                       | Purpose                                                                                           |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                           | Existing Neon PostgreSQL inbox                                                                    |
+| `SITE_URL`                                               | Canonical HTTPS origin used for email links and approval                                          |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_EMAIL`, `SMTP_PASSWORD`  | SMTP delivery over TLS (465) or mandatory STARTTLS (587)                                          |
+| `OWNER_EMAIL`                                            | Private notification inbox. Defaults to the published portfolio address.                          |
+| `CONTACT_OTP_SECRET`                                     | Random server-only HMAC key. Falls back to the existing JWT or SMTP secret for older deployments. |
+| `ADMIN_PASSWORD_HASH`, `ADMIN_TOTP_SECRET`, `JWT_SECRET` | Existing admin credentials, second factor and session signing                                     |
+| `CONTACT_PASSKEYS`                                       | Optional server flag, off by default                                                              |
 
 In the default mode, the visitor receives a 30-minute review link. Opening the link shows a pending message. A separate confirmation sends it to the verified inbox once. The API keeps existing rate limits. SMTP failure after approval leaves the verified record in the inbox.
+
+Visitors enter a six-digit email code that expires in ten minutes. Codes are bound to a server-side draft. Resending replaces the code after a 60-second cooldown. Five incorrect guesses invalidate a draft. Send and verification limits protect the shared mailbox. GET /api/contact checks database and SMTP readiness without sending a message. Direct email remains available during outages. Verified messages persist in the admin inbox even if notification mail fails. Previously issued review links remain valid until expiry.
 
 The default mode supports the original database schema. The build does not run migrations. To enable passkeys on an existing inbox, review and back up the database, apply the additive migration with `npx prisma migrate deploy`, then set `CONTACT_PASSKEYS=on` and redeploy. First-time visitors enroll a passkey before confirming a signed challenge. Later messages require that passkey. Review attempts are limited and each challenge expires after three minutes. Do not change domains without planning for passkey recovery.
 

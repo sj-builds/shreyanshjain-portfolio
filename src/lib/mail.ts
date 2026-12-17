@@ -1,31 +1,18 @@
 import nodemailer from "nodemailer";
 
-/*
-|--------------------------------------------------------------------------
-| Environment Validation
-|--------------------------------------------------------------------------
-*/
-
-const requiredEnv = [
-  "OWNER_EMAIL",
-  "SMTP_HOST",
-  "SMTP_PORT",
-  "SMTP_EMAIL",
-  "SMTP_PASSWORD",
-  "SITE_URL",
-];
-
-for (const key of requiredEnv) {
-  if (!process.env[key]) {
-    throw new Error(`Missing mail environment variable: ${key}`);
-  }
-}
-
-/*
-|--------------------------------------------------------------------------
-| HTML Sanitization
-|--------------------------------------------------------------------------
-*/
+const port = Number(process.env.SMTP_PORT || 465);
+const host =
+  process.env.SMTP_HOST ||
+  (process.env.SMTP_EMAIL?.endsWith("@gmail.com") ? "smtp.gmail.com" : undefined);
+export const mailConfigured = Boolean(
+  host &&
+  Number.isInteger(port) &&
+  port > 0 &&
+  port <= 65535 &&
+  process.env.SMTP_EMAIL &&
+  process.env.SMTP_PASSWORD,
+);
+const owner = process.env.OWNER_EMAIL || "shreyansh.security@gmail.com";
 
 function escapeHtml(value: string) {
   return value
@@ -43,11 +30,15 @@ function escapeHtml(value: string) {
 */
 
 export const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST,
+  host,
 
-  port: Number(process.env.SMTP_PORT),
+  port,
 
-  secure: true,
+  secure: port === 465,
+  requireTLS: true,
+  connectionTimeout: 7000,
+  greetingTimeout: 6000,
+  socketTimeout: 10000,
 
   auth: {
     user: process.env.SMTP_EMAIL,
@@ -73,99 +64,30 @@ export async function verifyMailConnection() {
     await transporter.verify();
 
     return true;
-  } catch (error) {
-    console.error("SMTP Connection Failed:", error);
-
+  } catch {
     return false;
   }
 }
 
-/*
-|--------------------------------------------------------------------------
-| Send Visitor Verification Link
-|--------------------------------------------------------------------------
-*/
-
-export async function sendVerificationEmail({
-  email,
-  name,
-  token,
-}: {
-  email: string;
-  name: string;
-  token: string;
-}) {
-  const safeName = escapeHtml(name);
-
-  const verifyUrl = `${new URL(process.env.SITE_URL!).origin}/verify-contact#token=${token}`;
-
+export async function sendCode(email: string, code: string) {
+  // Keep all visitor-controlled text out of verification mail.
   await transporter.sendMail({
-    from: `"Shreyansh Jain Security" <${process.env.SMTP_EMAIL}>`,
-
-    to: email,
-
-    subject: "Verify your email — Shreyansh Jain",
-
-    html: `
-
-<div style="
-background:#05070a;
-color:white;
-padding:32px;
-font-family:Arial,sans-serif;
-">
-
-<h1 style="color:#00e5ff">
-Shreyansh Jain
-</h1>
-
-
-<p>
-Hello <b>${safeName}</b>,
-</p>
-
-
-<p>
-Review and confirm your message. If you did not request this message, ignore this email.
-</p>
-
-
-<a href="${verifyUrl}"
-style="
-display:inline-block;
-background:#00e5ff;
-color:#000;
-padding:12px 20px;
-border-radius:8px;
-font-weight:bold;
-text-decoration:none;
-">
-
-Review message
-
-</a>
-
-
-<p style="color:#aaa">
-This link expires in 30 minutes.
-</p>
-
-
-</div>
-
-`,
-
-    headers: {
-      "X-Entity-Type": "Portfolio Verification",
-    },
+    from: { name: "Shreyansh Jain", address: process.env.SMTP_EMAIL! },
+    to: { name: "", address: email },
+    subject: "Your portfolio contact code",
+    text:
+      "Your code is " +
+      code +
+      ". It expires in 10 minutes. Enter it only on Shreyansh Jain’s portfolio to send your message. If you did not request this, ignore this email.",
+    html: `<div style="background:#07111e;color:#effaff;padding:32px;font-family:Arial,sans-serif">
+    <p style="color:#8ce6ff">SHREYANSH JAIN &nbsp; / &nbsp; CONTACT</p>
+    <h2>Confirm your email</h2>
+    <p>Enter this code on the portfolio to send your message.</p>
+    <p style="font-size:32px;letter-spacing:6px;font-weight:bold">${code}</p>
+    <p>It expires in 10 minutes. Please keep this code private.</p>
+    <p>If you didn’t request a code, ignore this email.</p></div>`,
   });
 }
-
-/*
-|--------------------------------------------------------------------------
-| Send Message To Owner
-|--------------------------------------------------------------------------
-*/
 
 export async function sendContactNotification({
   name,
@@ -187,7 +109,7 @@ export async function sendContactNotification({
   await transporter.sendMail({
     from: `"Shreyansh Jain Contact" <${process.env.SMTP_EMAIL}>`,
 
-    to: process.env.OWNER_EMAIL,
+    to: owner,
 
     replyTo: email,
 
