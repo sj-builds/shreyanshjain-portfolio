@@ -27,7 +27,11 @@ type Props = {
   theme: string;
   setTheme: (theme: string) => void;
   sound: boolean;
-  setSound: (v: boolean) => void;
+  setSound: () => void;
+  getVolume: () => number;
+  setVolume: (v: number) => void;
+  audioError: boolean;
+  track: ReturnType<typeof import("@/lib/music").useMusic>["track"];
   motion: boolean;
   toggle: () => void;
   haptics: boolean;
@@ -78,7 +82,7 @@ function Summary({ text }: { text: string }) {
     </button>
   );
 }
-function Guide({ choose, setTheme, close, motion }: Props) {
+function Guide({ choose, setTheme, close, motion, track }: Props) {
   const [query, setQuery] = useState("");
   const [match, setMatch] = useState(false);
   const [history, setHistory] = useState<Turn[]>([]);
@@ -89,6 +93,11 @@ function Guide({ choose, setTheme, close, motion }: Props) {
   const active = useRef<Speech | null>(null);
   const speaker = useRef<SpeechSynthesisUtterance | null>(null);
   const stream = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const playing = track.current;
+    playing?.duck(listening || speaking);
+    return () => playing?.duck(false);
+  }, [listening, speaking, track]);
   const last = history.at(-1)?.result;
   function cancel() {
     const mic = active.current;
@@ -183,7 +192,7 @@ function Guide({ choose, setTheme, close, motion }: Props) {
       const section = document.getElementById(id);
       if (section instanceof HTMLDetailsElement) section.open = true;
       if (!section) return;
-      location.hash = id;
+      if (location.hash !== "#" + id) window.history.pushState(null, "", "#" + id);
       section.scrollIntoView({ block: "start", behavior: motion ? "smooth" : "instant" });
       const focus = section.querySelector("summary") ?? section;
       if (!focus.hasAttribute("tabindex")) focus.setAttribute("tabindex", "-1");
@@ -362,6 +371,30 @@ function Guide({ choose, setTheme, close, motion }: Props) {
     </>
   );
 }
+// Keep frequent slider updates local so they never reconcile the 3D scene.
+function MusicLevel({ getVolume, setVolume }: Pick<Props, "getVolume" | "setVolume">) {
+  const [level, setLevel] = useState(getVolume);
+  return (
+    <label className="music-level">
+      Volume
+      <input
+        type="range"
+        min={1}
+        max={100}
+        aria-label="Music volume"
+        aria-valuetext={level + "%"}
+        value={level}
+        onChange={(e) => {
+          const next = e.currentTarget.valueAsNumber;
+          setLevel(next);
+          setVolume(next);
+        }}
+      />
+      <span>{level}%</span>
+    </label>
+  );
+}
+
 export function Controls(props: Props) {
   const { close, guide, motion, toggle, theme, setTheme, sound, setSound, haptics, setHaptics } =
     props;
@@ -418,10 +451,17 @@ export function Controls(props: Props) {
               className="setting"
               role="switch"
               aria-checked={sound}
-              onClick={() => setSound(!sound)}
+              aria-label="Background music"
+              onClick={setSound}
             >
-              {sound ? <Volume2 /> : <VolumeX />}Sound <i />
+              {sound ? <Volume2 /> : <VolumeX />}
+              <span className="track-title">
+                Music<small>Blue Hour in Orbit</small>
+              </span>
+              <i />
             </button>
+            {props.audioError && <p role="status">Music unavailable. Tap Music to retry.</p>}
+            <MusicLevel getVolume={props.getVolume} setVolume={props.setVolume} />
             {"vibrate" in navigator && (
               <button
                 className="setting"

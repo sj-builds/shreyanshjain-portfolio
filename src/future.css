@@ -126,12 +126,10 @@ h4 {
   border: var(--glass-line);
   box-shadow: var(--shine);
   background: var(--glass);
-  backdrop-filter: blur(20px) saturate(1.32);
 }
 .topbar.filled,
 .topbar.expanded {
-  background: color-mix(in srgb, var(--base) 79%, transparent);
-  backdrop-filter: blur(24px) saturate(1.4);
+  background: color-mix(in srgb, var(--base) 96%, transparent);
 }
 .topbar::after {
   background: linear-gradient(90deg, transparent, var(--accent), var(--ice));
@@ -161,7 +159,7 @@ h4 {
   .topbar nav {
     border: var(--glass-line);
     background: var(--glass);
-    backdrop-filter: blur(18px);
+
     border-radius: 55px;
     gap: 3px;
     box-shadow: var(--shine);
@@ -311,27 +309,29 @@ h4 {
   box-shadow:
     0 0 12px rgba(var(--glow), 0.075),
     inset 0 0 12px rgba(var(--glow), 0.075);
-  animation: circuit 22s linear infinite;
+  --duration: 22s;
+  container-type: inline-size;
 }
 .rings i:nth-child(2) {
   inset: -6%;
   border: 1px dashed #c6eaff40;
-  animation-duration: 66s;
-  animation-direction: reverse;
+  --duration: 66s;
+  --direction: reverse;
 }
 .rings i:nth-child(3) {
   inset: 7%;
   border: 1px solid #ddf7ff56;
-  animation-duration: 13s;
-  animation-delay: -4s;
+  --duration: 13s;
+  --phase: -4s;
 }
 .rings i::after,
 .rings i::before {
   content: "";
   position: absolute;
   left: 50%;
-  top: 0;
+  top: 50%;
   translate: -50% -50%;
+  animation: circuit var(--duration) linear var(--phase, 0s) infinite var(--direction, normal);
   width: 8px;
   height: 10px;
   background: var(--accent);
@@ -339,14 +339,17 @@ h4 {
   box-shadow: 0 0 15px 4px rgba(var(--glow), 0.86);
 }
 .rings i::before {
-  top: 100%;
+  --radius: 50cqi;
   width: 4px;
   height: 7px;
   background: #fff;
 }
 @keyframes circuit {
+  from {
+    transform: rotate(0) translateY(var(--radius, -50cqi));
+  }
   to {
-    transform: rotate(360deg);
+    transform: rotate(360deg) translateY(var(--radius, -50cqi));
   }
 }
 .satellite {
@@ -457,7 +460,8 @@ h4 {
     transform: translateY(7%);
   }
 }
-.space.limited .rings i,
+.space.limited .rings i::before,
+.space.limited .rings i::after,
 .space.limited .satellite,
 .space.asleep + .inside .waveform i {
   animation-play-state: paused;
@@ -485,7 +489,7 @@ h4 {
   --pad: clamp(18px, 2vw, 32px);
   padding: 10px 10px var(--pad);
 }
-.work > *:not(.art) {
+.work > *:not(.art, .glow) {
   margin-inline: calc(var(--pad) - 6px);
 }
 .work:hover,
@@ -517,7 +521,7 @@ h4 {
   align-items: center;
   gap: 6px;
   font-size: 0.75rem;
-  background: #060e236e;
+  background: #060e23dc;
 }
 .tech span,
 .suggestions button {
@@ -558,7 +562,6 @@ h4 {
   background: var(--base);
 }
 #contact form {
-  backdrop-filter: blur(16px);
 }
 #contact::before {
   opacity: 0.76;
@@ -583,20 +586,19 @@ h4 {
 }
 .detail::backdrop,
 .panel::backdrop {
-  background: #020613a1;
-  backdrop-filter: blur(9px);
+  background: #020613de;
 }
 .detail {
   width: min(1100px, 93vw);
 }
 .detail[open],
 .panel[open] {
-  animation: panel-in 0.46s var(--ease);
+  animation: panel-in 0.32s var(--ease);
 }
 @keyframes panel-in {
   from {
     opacity: 0.1;
-    transform: perspective(1100px) translateZ(-100px) translateY(23px) rotateX(6deg);
+    transform: translate3d(0, 14px, 0) scale(0.975);
   }
 }
 .detail article {
@@ -1344,22 +1346,28 @@ h4 {
     scale 0.45s;
   scale: 1.54;
 }
-.work::before {
-  content: "";
+.work > .glow {
   position: absolute;
   inset: 0;
   border-radius: inherit;
+  overflow: hidden;
   pointer-events: none;
-  background: radial-gradient(
-    circle 260px at var(--spot-x) var(--spot-y),
-    rgba(var(--glow), 0.12),
-    transparent
-  );
+  margin: 0;
   opacity: 0;
-  transition: opacity 0.3s;
+  transition: opacity 0.28s;
 }
-.work:hover::before {
-  opacity: 1;
+.glow i {
+  position: absolute;
+  top: -265px;
+  left: -265px;
+  width: 530px;
+  height: 530px;
+  background: radial-gradient(closest-side, rgba(var(--light), 0.19), transparent);
+}
+@media (hover: hover) {
+  [data-motion="on"] .work:hover .glow {
+    opacity: 1;
+  }
 }
 #about {
   position: relative;
@@ -1410,8 +1418,7 @@ h4 {
   translate: -50% -50%;
 }
 .skill-list {
-  background: var(--glass), color-mix(in srgb, var(--base), transparent 35%);
-  backdrop-filter: blur(16px);
+  background: var(--glass), color-mix(in srgb, var(--base), transparent 20%);
 }
 @supports (animation-timeline: view()) {
   #about {
@@ -1467,9 +1474,6 @@ h4 {
   45% {
     opacity: 1;
     scale: 1.22;
-    box-shadow:
-      0 0 0 6px rgba(var(--glow), 0.11),
-      0 0 18px var(--accent);
   }
 }
 @keyframes contact-rise {
@@ -1492,7 +1496,6 @@ h4 {
   .view-header .dismiss,
   .view-header .model-nav {
     background: #071123d9;
-    backdrop-filter: blur(18px);
   }
   .view-header .dismiss {
     right: 11px;
@@ -1570,7 +1573,7 @@ h4 {
 }
 [data-motion="on"] .satellite {
   cursor: grab;
-  touch-action: none;
+  touch-action: pan-y pinch-zoom;
 }
 .satellite.held {
   cursor: grabbing;

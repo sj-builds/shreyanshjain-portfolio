@@ -10,6 +10,8 @@ export function orbitPhysics(rig: HTMLElement, signal: AbortSignal) {
     vx: 0,
     vy: 0,
     r: 0,
+    paintedX: 0,
+    paintedY: 0,
   }));
   type Body = (typeof bodies)[number];
   let held: Body | undefined;
@@ -27,6 +29,9 @@ export function orbitPhysics(rig: HTMLElement, signal: AbortSignal) {
     top = 0,
     bottom = 0;
   function paint(b: Body) {
+    if (b.dx === b.paintedX && b.dy === b.paintedY) return;
+    b.paintedX = b.dx;
+    b.paintedY = b.dy;
     b.el.style.setProperty("--dx", b.dx + "px");
     b.el.style.setProperty("--dy", b.dy + "px");
   }
@@ -61,7 +66,8 @@ export function orbitPhysics(rig: HTMLElement, signal: AbortSignal) {
     let moving = false;
     for (let i = 0; i < bodies.length; i++) {
       const a = bodies[i];
-      for (const b of bodies.slice(i + 1)) {
+      for (let j = i + 1; j < bodies.length; j++) {
+        const b = bodies[j];
         const dx = b.x + b.dx - a.x - a.dx,
           dy = b.y + b.dy - a.y - a.dy;
         const d = Math.hypot(dx, dy) || 0.01;
@@ -84,7 +90,10 @@ export function orbitPhysics(rig: HTMLElement, signal: AbortSignal) {
           a.vy -= impulse * ny;
         }
       }
-      if (a === held) continue;
+      if (a === held) {
+        paint(a);
+        continue;
+      }
       if (Math.abs(a.dx) + Math.abs(a.dy) + (Math.abs(a.vx) + Math.abs(a.vy)) * 0.1 < 0.48) {
         a.dx = a.dy = a.vx = a.vy = 0;
       } else moving = true;
@@ -134,7 +143,6 @@ export function orbitPhysics(rig: HTMLElement, signal: AbortSignal) {
         lastMove = e.timeStamp;
         b.dx = nextX;
         b.dy = nextY;
-        paint(b);
         request();
       },
       { signal },
@@ -145,6 +153,7 @@ export function orbitPhysics(rig: HTMLElement, signal: AbortSignal) {
         if (held !== b || e.pointerId !== pointer) return;
         held = undefined;
         if (e.timeStamp - lastMove > 75) b.vx = b.vy = 0;
+        if (!dragged) return;
         rig.classList.remove("dragging");
         el.classList.remove("held");
         request();

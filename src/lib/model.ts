@@ -25,11 +25,19 @@ export function unpack(buffer: ArrayBuffer): Model {
     indices[i] = data.getUint16(k, true);
     if (indices[i] >= length) throw Error("Invalid index");
   }
+  // Adjacent triangles share a wire. Submit each edge only once in X-ray mode.
+  const seen = new Set<number>();
+  let used = 0;
   for (let i = 0; i < count; i++) {
-    edges[i * 2] = indices[i];
-    edges[i * 2 + 1] = indices[i % 3 === 2 ? i - 2 : i + 1];
+    const a = indices[i],
+      b = indices[i % 3 === 2 ? i - 2 : i + 1];
+    const key = Math.min(a, b) * 65536 + Math.max(a, b);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    edges[used++] = a;
+    edges[used++] = b;
   }
-  return { points, indices, edges };
+  return { points, indices, edges: edges.slice(0, used) };
 }
 export async function loadModel(name: string, signal: AbortSignal) {
   const read = async (lite: boolean) => {
@@ -80,6 +88,7 @@ varying vec3 n;
 varying vec4 paint;
 uniform float wire;
 void main(){
+ if(wire>.5){gl_FragColor=vec4(.36+paint.r*.4,.88,.97,.39);return;}
  vec3 N=normalize(n);
  vec3 v=vec3(0.,0.,1.);
  vec3 light=normalize(vec3(-.38,.68,.64));
@@ -90,8 +99,7 @@ void main(){
  vec3 color=paint.rgb*(.49+.42*d+.24*max(N.y,0.)+paint.a*.53);
  color+=paint.a*paint.rgb*.19+vec3(.45,.78,1.)*(.42*edge+.6*strip);
  color+=vec3(.12,.18,.38)*max(-N.x,0.);
- if(wire>.5)gl_FragColor=vec4(.36+paint.r*.4,.88,.97,.26);
- else gl_FragColor=vec4(color,1.);
+ gl_FragColor=vec4(color,1.);
 }`;
 export function hardware(canvas: HTMLCanvasElement, m: Model) {
   const gl = canvas.getContext("webgl", {
@@ -142,7 +150,9 @@ export function hardware(canvas: HTMLCanvasElement, m: Model) {
     wire = gl.getUniformLocation(program, "wire");
   return {
     gpu: true,
-    draw(cam: View) {
+    draw(cam: View, width = canvas.width, height = canvas.height) {
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
       const w = canvas.width,
         h = canvas.height,
         s = Math.min(w, h) * cam.zoom;
@@ -172,7 +182,7 @@ export function hardware(canvas: HTMLCanvasElement, m: Model) {
 }
 // Software depth buffer for machines that cannot create an accelerated
 // context. It is only redrawn during direct manipulation.
-export function software(canvas: HTMLCanvasElement, m: Model) {
+export function software(canvas: HTMLCanvasElement | OffscreenCanvas, m: Model) {
   const ctx = canvas.getContext("2d")!;
   const p = m.points,
     t = m.indices,
@@ -222,11 +232,11 @@ export function software(canvas: HTMLCanvasElement, m: Model) {
       if (cam.wire) {
         ctx.clearRect(0, 0, w, h);
         ctx.beginPath();
-        for (let i = 0; i < t.length; i += 3) {
-          ctx.moveTo(X[t[i]], Y[t[i]]);
-          ctx.lineTo(X[t[i + 1]], Y[t[i + 1]]);
-          ctx.lineTo(X[t[i + 2]], Y[t[i + 2]]);
-          ctx.closePath();
+        for (let i = 0; i < m.edges.length; i += 2) {
+          const a = m.edges[i],
+            b = m.edges[i + 1];
+          ctx.moveTo(X[a], Y[a]);
+          ctx.lineTo(X[b], Y[b]);
         }
         ctx.lineWidth = 0.65;
         ctx.strokeStyle = "rgba(108,239,255,.65)";

@@ -1,10 +1,11 @@
+import { bufferedModel } from "@/lib/modelWorker";
 import { useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2, Minus, Plus, RotateCcw, ScanLine, Orbit, Pause } from "lucide-react";
-import type { View, hardware, software } from "@/lib/model";
+import type { View, hardware } from "@/lib/model";
 import type projects from "@/data/projects.json";
 
 const initial: View = { yaw: 0.46, pitch: 0.43, zoom: 0.55, wire: false };
-type Renderer = ReturnType<typeof software> | NonNullable<ReturnType<typeof hardware>>;
+type Renderer = ReturnType<typeof bufferedModel> | NonNullable<ReturnType<typeof hardware>>;
 type Action = "zoom in" | "zoom out" | "reset" | "spin" | "wire";
 export function Viewer({ work, motion }: { work: (typeof projects)[number]; motion: boolean }) {
   const stage = useRef<HTMLDivElement>(null);
@@ -22,7 +23,12 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
     const target = { ...initial },
       view = { ...initial };
     const pointers = new Map<number, { x: number; y: number }>();
-    let dragTime = 0;
+    let dragTime = 0,
+      width = 1,
+      height = 1,
+      scale = 1,
+      px = 1,
+      py = 1;
     let frame = 0,
       last = 0,
       velocity = 0,
@@ -33,8 +39,8 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
       if (renderer && !frame && !document.hidden) frame = requestAnimationFrame(render);
     };
     const turn = (v: boolean) => {
+      if (turning !== v) setSpin(v);
       turning = v;
-      setSpin(v);
       velocity = 0;
       request();
     };
@@ -56,8 +62,8 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
       }
       let changing = false;
       const weight =
-        motion && (renderer.gpu || (!pointers.size && elapsed < 65))
-          ? 1 - Math.exp(-dt / (pointers.size ? 19 : 92))
+        motion && (renderer.gpu || !pointers.size)
+          ? 1 - Math.exp(-dt / (pointers.size ? 14 : 78))
           : 1;
       for (const k of ["yaw", "pitch", "zoom"] as const) {
         const d = target[k] - view[k];
@@ -67,9 +73,13 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
         } else view[k] = target[k];
       }
       view.wire = target.wire;
-      renderer.draw(view);
-      if (turning && elapsed > 52 && ++slow >= 8) {
-        turn(false);
+      renderer.draw(view, px, py);
+      slow = Math.max(0, slow + (elapsed > 36 ? 2 : -1));
+      if (slow >= 12) {
+        if (scale === 1) {
+          scale = 0.74;
+          resize();
+        } else if (turning) turn(false);
         slow = 0;
       }
       if (changing || turning || (!pointers.size && Math.abs(velocity) > 0.000035)) request();
@@ -77,15 +87,16 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
     }
     function resize() {
       if (!renderer) return;
-      const dest = renderer.gpu ? canvas : backup;
       const { clientWidth: w, clientHeight: h } = el;
+      width = Math.max(1, w);
+      height = Math.max(1, h);
       const ratio = Math.min(
         devicePixelRatio || 1,
         2,
-        (renderer.gpu ? 1050 : 470) / Math.max(1, w, h),
+        (renderer.gpu ? 1180 : 520) / Math.max(1, w, h),
       );
-      dest.width = Math.max(1, Math.round(w * ratio));
-      dest.height = Math.max(1, Math.round(h * ratio));
+      px = Math.max(1, Math.round(w * ratio * scale));
+      py = Math.max(1, Math.round(h * ratio * scale));
       request();
     }
     const obs = new ResizeObserver(resize);
@@ -108,7 +119,7 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
       setWire(target.wire);
       move();
     };
-    // Never capture document zoom or scroll over an embedded preview.
+    // Wheel zoom is confined to the immersive viewer.
     el.addEventListener(
       "wheel",
       (e) => {
@@ -141,6 +152,7 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
         if (!renderer || e.button !== 0) return;
         el.setPointerCapture(e.pointerId);
         pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        dragTime = e.timeStamp;
         pinched = distance();
         turn(false);
       },
@@ -151,6 +163,7 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
       (e) => {
         const prev = pointers.get(e.pointerId);
         if (!prev) return;
+        const sampleTime = Math.max(6, e.timeStamp - dragTime);
         dragTime = e.timeStamp;
         const dx = e.clientX - prev.x,
           dy = e.clientY - prev.y;
@@ -162,10 +175,11 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
           pinched = next;
           velocity = 0;
         } else {
-          const delta = (dx * 4.2) / el.clientWidth;
+          const delta = (dx * 4.2) / width;
           target.yaw += delta;
-          target.pitch += (dy * 3.5) / el.clientHeight;
-          if (motion && renderer?.gpu) velocity = Math.max(-0.004, Math.min(0.004, delta * 0.034));
+          target.pitch += (dy * 3.5) / height;
+          if (motion && renderer?.gpu)
+            velocity = 0.5 * velocity + 0.5 * Math.max(-0.004, Math.min(0.004, delta / sampleTime));
         }
         move();
       },
@@ -217,10 +231,11 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
         if (signal.aborted) return;
         function fallback() {
           renderer?.free();
-          renderer = software(backup, model);
+          renderer = bufferedModel(backup, model, software, () => {
+            if (!signal.aborted) setState("software");
+          });
           turn(false);
           resize();
-          setState("software");
         }
         try {
           renderer = hardware(canvas, model);

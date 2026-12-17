@@ -15,7 +15,7 @@ type Device = Navigator & { connection?: { saveData: boolean }; deviceMemory?: n
 function motionTracks(nodes: HTMLElement[], start: number, prior: number) {
   const pose = createPose();
   const frames: Keyframe[][] = nodes.map(() => []);
-  const n = 144;
+  const n = 84;
   for (let i = 0; i <= n; i++) {
     const t = (cycle * i) / n;
     pose.step(start + t, t);
@@ -44,8 +44,13 @@ export function Orbit({ motion, launch }: { motion: boolean; launch: (index: num
     if (!motion || broken) return;
     const scene = stage.current!,
       canvas = surface.current!;
+    const root = scene.closest(".portfolio");
     const planet = scene.querySelector<HTMLElement>(".planet")!;
     const rig = scene.querySelector<HTMLElement>(".rig")!;
+    const plane = scene.querySelector<HTMLElement>(".orbit-plane")!;
+    const nativeScroll =
+      CSS.supports("animation-timeline: view()") &&
+      CSS.supports("animation-range: exit-crossing 0% exit-crossing 100%");
     const dust = scene.querySelector<HTMLElement>(".dust")!;
     const pilot = scene.querySelector<HTMLElement>(".pilot")!;
     const trigger = scene.querySelector<HTMLButtonElement>(".greet")!;
@@ -92,7 +97,8 @@ export function Orbit({ motion, launch }: { motion: boolean; launch: (index: num
       slow = 0,
       scale = 1,
       clock = 0,
-      helloAt = 0;
+      helloAt = 0,
+      budget = 0;
     let pulse: Animation | undefined;
     const stopTracks = () => {
       tracks.forEach((t) => t.cancel());
@@ -116,30 +122,29 @@ export function Orbit({ motion, launch }: { motion: boolean; launch: (index: num
       frame = 0;
       const dt = last ? time - last : 16;
       last = time;
-      const blend = limited ? 1 : 1 - Math.exp(-Math.min(dt, 140) / 88);
+      const blend = 1 - Math.exp(-Math.min(dt, 80) / 68);
       const moving = Math.abs(tx - x) + Math.abs(ty - y) + Math.abs(tz - z) > 0.001;
       x = moving ? x + (tx - x) * blend : tx;
       y = moving ? y + (ty - y) * blend : ty;
       z = moving ? z + (tz - z) * blend : tz;
-      if (moving || !drawn || limited) {
-        stars?.move(x, y, z);
+      if (moving || (!drawn && !nativeScroll)) {
         planet.style.transform = `translate3d(${-x * 8}px,${-y * 6 + z * 114}px,0) scale(${1 + z * 0.17})`;
         dust.style.transform = `translate3d(${-x * 15}px,${-y * 11 + z * 156}px,0)`;
         const orbit = z * z * (3 - 2 * z);
         const ascent = y * 12 - orbit * (compact.matches ? 38 : 94);
         const zoom = 1 + orbit * (compact.matches ? 0.17 : 0.39);
-        rig.style.transform = `translate3d(${x * 17 - orbit * (compact.matches ? 12 : 64)}px,${ascent}px,0) rotate(${x * 2.1 + orbit * 13}deg) scale(${zoom})`;
+        plane.style.transform = `translate3d(${x * 17 - orbit * (compact.matches ? 12 : 64)}px,${ascent}px,0) rotate(${x * 2.1 + orbit * 13}deg) scale(${zoom})`;
       }
       if (ready && (renderer || !tracks.length)) {
         clock += Math.min(dt, 100) / 1000;
         const waveTime = (clock - helloAt) % cycle;
-        const interval = moving || waveTime < greeting ? 15 : 31;
+        const interval = moving || waveTime < greeting ? 0 : 30;
         if (time - drawn >= interval || !drawn) {
           step(clock, waveTime, x, y);
           drawn = time;
           if (renderer) {
             renderer.draw(x, y, z, clock);
-            pilot.classList.add("rendering");
+            if (!pilot.classList.contains("rendering")) pilot.classList.add("rendering");
           } else {
             // Basic fallback for browsers without Web Animations.
             bones.forEach((b, i) => {
@@ -164,6 +169,7 @@ export function Orbit({ motion, launch }: { motion: boolean; launch: (index: num
             } else {
               limited = true;
               scene.classList.add("limited");
+              root?.classList.add("economy");
               stars?.wake(false);
               dropCanvas();
             }
@@ -171,16 +177,28 @@ export function Orbit({ motion, launch }: { motion: boolean; launch: (index: num
           }
         }
       }
-      if ((moving && !limited) || (ready && (renderer || !tracks.length))) request();
+      // Watch a short sample on browsers using the layer renderer as well.
+      // A single slow image decode should not change the experience.
+      if (tracks.length && !limited && budget < 30) {
+        budget++;
+        slow = Math.max(0, slow + (dt > 42 ? 2 : -1));
+        if (slow >= 12) {
+          limited = true;
+          scene.classList.add("limited");
+          root?.classList.add("economy");
+        }
+      }
+      if (moving || (ready && (renderer || !tracks.length || (!limited && budget < 30)))) request();
       else last = 0;
     }
     function scroll() {
-      tz = Math.min(1, Math.max(0, scrollY / Math.max(height, 1)));
+      if (!nativeScroll) tz = Math.min(1, Math.max(0, scrollY / Math.max(height, 1)));
       request();
     }
     function point(e: PointerEvent) {
       if (
         !active ||
+        limited ||
         rig.classList.contains("dragging") ||
         e.pointerType === "touch" ||
         compact.matches
@@ -265,7 +283,7 @@ export function Orbit({ motion, launch }: { motion: boolean; launch: (index: num
     }
     function visibility() {
       active = visible && !document.hidden && !document.querySelector("dialog[open]");
-      stars?.wake(active && !limited);
+      stars?.wake(active);
       scene.classList.toggle("asleep", !active);
       if (!active) {
         cancelAnimationFrame(frame);
@@ -302,9 +320,10 @@ export function Orbit({ motion, launch }: { motion: boolean; launch: (index: num
     });
     resize.observe(scene);
     scene.classList.toggle("limited", limited);
+    root?.classList.toggle("economy", limited);
     trigger.addEventListener("click", greet, { signal });
     canvas.addEventListener("webglcontextlost", dropCanvas, { signal });
-    window.addEventListener("scroll", scroll, { signal, passive: true });
+    if (!nativeScroll) window.addEventListener("scroll", scroll, { signal, passive: true });
     window.addEventListener("pointermove", point, { signal, passive: true });
     document.addEventListener("pointerleave", center, { signal });
     document.addEventListener("visibilitychange", visibility, { signal });
@@ -318,9 +337,10 @@ export function Orbit({ motion, launch }: { motion: boolean; launch: (index: num
       pulse?.cancel();
       stopTracks();
       renderer?.dispose();
-      for (const el of [planet, dust, rig, ...nodes]) el.style.transform = "";
+      for (const el of [planet, dust, plane, ...nodes]) el.style.transform = "";
       pilot.classList.remove("rendering", "ready");
       scene.classList.remove("limited", "asleep");
+      root?.classList.remove("economy");
     };
   }, [motion, broken]);
 
@@ -346,126 +366,127 @@ export function Orbit({ motion, launch }: { motion: boolean; launch: (index: num
       <i className="meteor one" />
       <i className="meteor two" />
       <div className="rig">
-        <div className="rings" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </div>
-        <div className="float">
-          <div className="visor-image" aria-hidden="true" />
-          {motion && !broken ? (
-            <>
-              <div className="pilot" aria-hidden="true">
-                {layers.map(({ name, left, top, width, height, px, py }) => (
-                  <picture
-                    className="bone"
-                    key={name}
-                    style={{
-                      left: (left * 100) / frameSize + "%",
-                      top: (top * 100) / frameSize + "%",
-                      width: (width * 100) / frameSize + "%",
-                      height: (height * 100) / frameSize + "%",
-                      transformOrigin:
-                        ((px - left) * 100) / width + "% " + ((py - top) * 100) / height + "%",
-                    }}
-                  >
-                    <source media="(max-width:550px)" srcSet={"/orbit/compact/" + name + ".webp"} />
-                    <img
-                      fetchPriority="high"
-                      alt=""
-                      width={width}
-                      height={height}
-                      src={"/orbit/suit/" + name + ".webp"}
-                      onError={() => setBroken(true)}
-                    />
-                  </picture>
-                ))}
-                <canvas ref={surface} width={1} height={1} />
-              </div>
-              <button type="button" aria-label="Wave to the astronaut" className="greet">
-                <i aria-hidden="true" />
-                <span aria-hidden="true">
-                  <Hand size={15} />
-                  Say hi
-                </span>
-              </button>
-            </>
-          ) : (
-            <img
-              className="poster"
-              alt=""
-              fetchPriority="high"
-              width={1248}
-              height={1248}
-              src="/orbit/pilot.webp"
-            />
-          )}
-        </div>
-        <svg className="trajectory" viewBox="0 0 600 600" fill="none" aria-hidden="true">
-          <defs>
-            <linearGradient
-              id="trail"
-              gradientUnits="userSpaceOnUse"
-              x1="42"
-              y1="460"
-              x2="552"
-              y2="212"
-            >
-              <stop stopColor="currentColor" stopOpacity="0" />
-              <stop offset=".36" stopColor="currentColor" stopOpacity=".65" />
-              <stop offset=".75" stopColor="white" stopOpacity=".94" />
-              <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          <path
-            id="arc"
-            d="M26 417 C 21 616 508 418 590 146"
-            stroke="url(#trail)"
-            strokeWidth=".9"
-          />
-          <use href="#arc" stroke="url(#trail)" strokeWidth="3.2" opacity=".24" />
-          <use
-            href="#arc"
-            className="tracer"
-            stroke="currentColor"
-            strokeWidth="2.6"
-            strokeLinecap="round"
-          />
-          <use
-            href="#arc"
-            transform="translate(0 11)"
-            stroke="url(#trail)"
-            strokeDasharray="1 6"
-            opacity=".68"
-          />
-        </svg>
-        {projects.map((work, index) => (
-          <button
-            key={work.art}
-            type="button"
-            className={"satellite s" + index}
-            data-work={work.art}
-            aria-haspopup="dialog"
-            aria-label={"Explore " + work.title + " in 3D"}
-            aria-description={motion ? "Drag to move or activate to open the project." : undefined}
-            style={{ "--light": work.accent } as CSSProperties}
-            onClick={() => launch(index)}
-          >
-            <span>
+        <div className="orbit-plane">
+          <div className="rings" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </div>
+          <div className="float">
+            <div className="visor-image" aria-hidden="true" />
+            {motion && !broken ? (
+              <>
+                <div className="pilot" aria-hidden="true">
+                  {layers.map(({ name, left, top, width, height, px, py }) => (
+                    <picture
+                      className="bone"
+                      key={name}
+                      style={{
+                        left: (left * 100) / frameSize + "%",
+                        top: (top * 100) / frameSize + "%",
+                        width: (width * 100) / frameSize + "%",
+                        height: (height * 100) / frameSize + "%",
+                        transformOrigin:
+                          ((px - left) * 100) / width + "% " + ((py - top) * 100) / height + "%",
+                      }}
+                    >
+                      <source
+                        media="(max-width:550px)"
+                        srcSet={"/orbit/compact/" + name + ".webp"}
+                      />
+                      <img
+                        fetchPriority="high"
+                        alt=""
+                        width={width}
+                        height={height}
+                        src={"/orbit/suit/" + name + ".webp"}
+                        onError={() => setBroken(true)}
+                      />
+                    </picture>
+                  ))}
+                  <canvas ref={surface} width={1} height={1} />
+                </div>
+                <button type="button" aria-label="Wave to the astronaut" className="greet">
+                  <i aria-hidden="true" />
+                  <span aria-hidden="true">
+                    <Hand size={15} />
+                    Say hi
+                  </span>
+                </button>
+              </>
+            ) : (
               <img
-                src={"/work/" + work.art + ".webp"}
-                width="900"
-                height="545"
+                className="poster"
                 alt=""
-                draggable="false"
+                fetchPriority="high"
+                width={1248}
+                height={1248}
+                src="/orbit/pilot.webp"
               />
-            </span>
-            <b>
-              {work.title}
-              {motion && <small>Drag or click</small>}
-            </b>
-          </button>
-        ))}
+            )}
+          </div>
+          <svg className="trajectory" viewBox="0 0 600 600" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient
+                id="trail"
+                gradientUnits="userSpaceOnUse"
+                x1="42"
+                y1="460"
+                x2="552"
+                y2="212"
+              >
+                <stop stopColor="currentColor" stopOpacity="0" />
+                <stop offset=".36" stopColor="currentColor" stopOpacity=".65" />
+                <stop offset=".75" stopColor="white" stopOpacity=".94" />
+                <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <path
+              id="arc"
+              d="M26 417 C 21 616 508 418 590 146"
+              stroke="url(#trail)"
+              strokeWidth=".9"
+            />
+            <use href="#arc" stroke="url(#trail)" strokeWidth="3.2" opacity=".24" />
+            <use
+              href="#arc"
+              transform="translate(0 11)"
+              stroke="url(#trail)"
+              strokeDasharray="1 6"
+              opacity=".68"
+            />
+          </svg>
+          <i className="tracer" aria-hidden="true" />
+          {projects.map((work, index) => (
+            <button
+              key={work.art}
+              type="button"
+              className={"satellite s" + index}
+              data-work={work.art}
+              aria-haspopup="dialog"
+              aria-label={"Explore " + work.title + " in 3D"}
+              aria-description={
+                motion ? "Drag to move or activate to open the project." : undefined
+              }
+              style={{ "--light": work.accent } as CSSProperties}
+              onClick={() => launch(index)}
+            >
+              <span>
+                <img
+                  src={"/work/" + work.art + ".webp"}
+                  width="900"
+                  height="545"
+                  alt=""
+                  draggable="false"
+                />
+              </span>
+              <b>
+                {work.title}
+                {motion && <small>Drag or click</small>}
+              </b>
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );
