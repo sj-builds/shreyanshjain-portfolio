@@ -57,11 +57,11 @@ test("rapid gestures enqueue only the latest view and release late frames", () =
         };
       },
     };
-    const done = () =>
+    const done = (size = 200) =>
       worker.onmessage({
         data: {
-          width: 200,
-          height: 200,
+          width: size,
+          height: size,
           close() {
             closed++;
           },
@@ -79,11 +79,20 @@ test("rapid gestures enqueue only the latest view and release late frames", () =
     assert.deepEqual(frames, [1]);
     done();
     assert.deepEqual(frames, [1, 40]);
+    model.draw({ yaw: 41 }, 180, 180);
+    // An old response must not resize or erase the frame on screen.
+    done();
+    assert.equal(canvas.width, 200);
+    assert.equal(draws, 1);
+    done(180);
+    assert.equal(canvas.width, 180);
+    assert.equal(draws, 2);
+    model.draw({ yaw: 42 });
     model.free();
     done();
-    assert.equal(draws, 1);
+    assert.equal(draws, 2);
     assert.equal(ready, 1);
-    assert.equal(closed, 2);
+    assert.equal(closed, 4);
   } finally {
     for (const [k, v] of Object.entries(original)) {
       if (v === undefined) delete globalThis[k];

@@ -150,7 +150,9 @@ export function hardware(canvas: HTMLCanvasElement, m: Model) {
     wire = gl.getUniformLocation(program, "wire");
   return {
     gpu: true,
-    draw(cam: View) {
+    draw(cam: View, width = canvas.width, height = canvas.height) {
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
       const w = canvas.width,
         h = canvas.height,
         s = Math.min(w, h) * cam.zoom;

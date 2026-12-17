@@ -1,11 +1,11 @@
 import { bufferedModel } from "@/lib/modelWorker";
 import { useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2, Minus, Plus, RotateCcw, ScanLine, Orbit, Pause } from "lucide-react";
-import type { View, hardware, software } from "@/lib/model";
+import type { View, hardware } from "@/lib/model";
 import type projects from "@/data/projects.json";
 
 const initial: View = { yaw: 0.46, pitch: 0.43, zoom: 0.55, wire: false };
-type Renderer = ReturnType<typeof software> | NonNullable<ReturnType<typeof hardware>>;
+type Renderer = ReturnType<typeof bufferedModel> | NonNullable<ReturnType<typeof hardware>>;
 type Action = "zoom in" | "zoom out" | "reset" | "spin" | "wire";
 export function Viewer({ work, motion }: { work: (typeof projects)[number]; motion: boolean }) {
   const stage = useRef<HTMLDivElement>(null);
@@ -26,7 +26,9 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
     let dragTime = 0,
       width = 1,
       height = 1,
-      scale = 1;
+      scale = 1,
+      px = 1,
+      py = 1;
     let frame = 0,
       last = 0,
       velocity = 0,
@@ -71,7 +73,7 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
         } else view[k] = target[k];
       }
       view.wire = target.wire;
-      renderer.draw(view);
+      renderer.draw(view, px, py);
       slow = Math.max(0, slow + (elapsed > 36 ? 2 : -1));
       if (slow >= 12) {
         if (scale === 1) {
@@ -85,7 +87,6 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
     }
     function resize() {
       if (!renderer) return;
-      const dest = renderer.gpu ? canvas : backup;
       const { clientWidth: w, clientHeight: h } = el;
       width = Math.max(1, w);
       height = Math.max(1, h);
@@ -94,10 +95,8 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
         2,
         (renderer.gpu ? 1180 : 520) / Math.max(1, w, h),
       );
-      const px = Math.max(1, Math.round(w * ratio * scale)),
-        py = Math.max(1, Math.round(h * ratio * scale));
-      if (dest.width !== px) dest.width = px;
-      if (dest.height !== py) dest.height = py;
+      px = Math.max(1, Math.round(w * ratio * scale));
+      py = Math.max(1, Math.round(h * ratio * scale));
       request();
     }
     const obs = new ResizeObserver(resize);

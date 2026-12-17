@@ -12,6 +12,14 @@ export function bufferedModel(
   let worker: Worker | undefined;
   let local: ReturnType<typeof software> | undefined;
   let latest: View | undefined;
+  let width = canvas.width,
+    height = canvas.height;
+  // Setting either canvas dimension clears its pixels. Keep the last frame
+  // visible until a replacement of the requested size is ready to present.
+  function fit() {
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+  }
   let busy = false,
     pending = false,
     disposed = false,
@@ -21,10 +29,13 @@ export function bufferedModel(
     presented = true;
     ready();
   }
-  function draw(view: View) {
+  function draw(view: View, w = width, h = height) {
+    width = w;
+    height = h;
     if (disposed) return;
     latest = view;
     if (local) {
+      fit();
       local.draw(view);
       reveal();
       return;
@@ -34,7 +45,7 @@ export function bufferedModel(
       return;
     }
     busy = true;
-    worker!.postMessage({ width: canvas.width, height: canvas.height, view });
+    worker!.postMessage({ width, height, view });
   }
   function recover() {
     if (disposed || local) return;
@@ -57,7 +68,8 @@ export function bufferedModel(
           data.close();
           return;
         }
-        if (canvas.width === data.width && canvas.height === data.height) {
+        if (width === data.width && height === data.height) {
+          fit();
           ctx.clearRect(0, 0, canvas.width, canvas.height);
           ctx.drawImage(data, 0, 0);
           reveal();
