@@ -889,3 +889,60 @@ html:has(dialog[open]) .work .axis b {
 #contact {
   overflow: clip;
 }
+.address a,
+.code-entry {
+  overflow-wrap: anywhere;
+}
+.split > * {
+  min-width: 0;
+}
+.code-heading,
+.code-options,
+.mail-backup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ice);
+}
+.code-heading {
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+.code-entry p {
+  margin: 12px 0;
+  line-height: 1.55;
+}
+.code-entry summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.code-entry details {
+  margin-bottom: 20px;
+}
+.code-entry details p {
+  white-space: pre-wrap;
+  max-height: 10rem;
+  overflow: auto;
+}
+.code-entry input {
+  font: 600 1.45rem var(--mono);
+  letter-spacing: 0.38em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.code-options {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.code-options button,
+.mail-backup {
+  min-height: 44px;
+  font-size: 0.91rem;
+}
+.code-entry button:disabled {
+  cursor: default;
+}
+.mail-backup {
+  margin-top: 10px;
+}

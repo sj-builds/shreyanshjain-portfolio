@@ -35,7 +35,7 @@ export function hashToken(token: string) {
 */
 
 export function generateOtp() {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+  return crypto.randomInt(1_000_000).toString().padStart(6, "0");
 }
 
 /*
@@ -44,8 +44,13 @@ export function generateOtp() {
 |--------------------------------------------------------------------------
 */
 
-export function hashOtp(otp: string) {
-  return crypto.createHash("sha256").update(otp).digest("hex");
+export function hashOtp(id: string, otp: string) {
+  const key = process.env.CONTACT_OTP_SECRET || process.env.JWT_SECRET || process.env.SMTP_PASSWORD;
+  if (!key) throw new Error("OTP signing key unavailable");
+  return crypto
+    .createHmac("sha256", key)
+    .update("contact-v1:" + id + ":" + otp)
+    .digest("hex");
 }
 
 /*

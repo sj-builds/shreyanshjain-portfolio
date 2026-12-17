@@ -1,13 +1,52 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { Check, Copy, Mail } from "lucide-react";
+import { Check, Copy, Mail, ShieldCheck, Send } from "lucide-react";
 import profile from "@/data/profile.json";
-
 import { emailOnly } from "@/lib/contactMode";
+
+type Challenge = { id: string; email: string; message: string; expires: number; resend: number };
+
 export function Contact() {
   const [copied, setCopied] = useState("");
-  const [state, setState] = useState<"idle" | "pending" | "sent" | "failed">("idle");
-  const [message, setMessage] = useState("");
+  const [challenge, setChallenge] = useState<Challenge>();
+  const [code, setCode] = useState("");
+  const [now, setNow] = useState(Date.now);
+  const [notice, setNotice] = useState("");
+  const [failure, setFailure] = useState(false);
+  const [busy, setBusy] = useState("");
+  const [unavailable, setUnavailable] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const active = useRef(false);
+  const checked = useRef(false);
+  const seconds = (end: number) => Math.max(0, Math.ceil((end - now) / 1000));
+  const left = challenge ? seconds(challenge.expires) : 0;
+  const wait = challenge ? seconds(challenge.resend) : 0;
+  useEffect(() => {
+    if (!challenge) return;
+    input.current?.focus();
+    const tick = () => setNow(Date.now());
+    const timer = window.setInterval(tick, 1000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [challenge]);
+  async function preflight() {
+    if (emailOnly || checked.current) return;
+    checked.current = true;
+    try {
+      const response = await fetch("/api/contact", {
+        cache: "no-store",
+        signal: AbortSignal.timeout(13000),
+      });
+      const status = await response.json();
+      if (!active.current) setUnavailable(!response.ok || status.ready !== true);
+    } catch {
+      if (!active.current) setUnavailable(true);
+    }
+  }
   async function copy() {
     try {
       await navigator.clipboard.writeText(profile.email);
@@ -17,64 +56,133 @@ export function Contact() {
     }
     window.setTimeout(() => setCopied(""), 2600);
   }
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (state === "pending") return;
-    const form = event.currentTarget;
-    const fields = new FormData(form);
+  function draft() {
+    const fields = new FormData(form.current!);
     const field = (key: string) => String(fields.get(key) ?? "").trim();
-    const payload = {
+    return {
       name: field("name"),
       email: field("email").toLowerCase(),
-      subject: "Portfolio enquiry",
       message: field("message"),
       honeypot: field("website"),
     };
-    if (payload.name.length < 2 || payload.message.length < 10) {
-      setState("failed");
-      setMessage("Enter at least two characters for your name and ten for your message.");
+  }
+  function email() {
+    const data = draft();
+    location.href =
+      "mailto:" +
+      profile.email +
+      "?subject=Portfolio%20enquiry&body=" +
+      encodeURIComponent(data.message + "\n\n" + data.name + "\n" + data.email);
+    setNotice(
+      "Send the draft in your email app. If it didn’t open, copy my address to email me directly.",
+    );
+    setFailure(false);
+  }
+  function edit() {
+    setChallenge(undefined);
+    setCode("");
+    setNotice("");
+    setFailure(false);
+    requestAnimationFrame(() =>
+      form.current?.querySelector<HTMLInputElement>('[name="email"]')?.focus(),
+    );
+  }
+  async function send(step: "request" | "resend" | "verify") {
+    if (active.current) return;
+    const data = draft();
+    if (data.name.length < 2 || data.message.length < 10) {
+      setFailure(true);
+      setNotice("Enter at least two characters for your name and ten for your message.");
       return;
     }
     if (emailOnly) {
-      const body = payload.message + "\n\n" + payload.name + "\n" + payload.email;
-      location.href =
-        "mailto:" +
-        profile.email +
-        "?subject=" +
-        encodeURIComponent(payload.subject) +
-        "&body=" +
-        encodeURIComponent(body);
-      setMessage(
-        "Send the draft in your email app. If it didn’t open, copy my address and send your message directly.",
-      );
+      email();
       return;
     }
-    setState("pending");
-    setMessage("");
+    active.current = true;
+    setBusy(step);
+    setNotice("");
+    setFailure(false);
     try {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(18000),
+        body: JSON.stringify(
+          step === "request"
+            ? { step, ...data }
+            : { step, id: challenge?.id, code: step === "verify" ? code : undefined },
+        ),
+        signal: AbortSignal.timeout(27000),
       });
-      if (res.status === 429) {
-        setState("failed");
-        setMessage("Too many requests. Try again later.");
+      const result = await res.json();
+      if (!res.ok || !result.success) {
+        setFailure(true);
+        if (result.error === "WRONG_CODE") {
+          setCode("");
+          input.current?.focus();
+          setNotice(
+            "That code didn’t match. " +
+              result.remaining +
+              " " +
+              (result.remaining === 1 ? "try" : "tries") +
+              " left.",
+          );
+        } else if (res.status === 410) {
+          edit();
+          setFailure(true);
+          setNotice(
+            "That code has expired or was already used. Request a fresh code if you still need to send your message.",
+          );
+        } else if (result.error === "COOLDOWN")
+          setNotice("Please wait a minute before requesting another code.");
+        else if (res.status === 429)
+          setNotice("Too many attempts. Try again in 15 minutes or email me directly.");
+        else if (result.error === "INVALID_INPUT")
+          setNotice("Please check your name, email and message.");
+        else throw new Error("Unavailable");
         return;
       }
-      if (!res.ok || !(await res.json()).success) throw new Error("Delivery unavailable");
-      setState("sent");
-      setMessage(
-        "Open the link in your inbox within 30 minutes, then review and confirm your message.",
-      );
-      form.reset();
+      setUnavailable(false);
+      if (result.step === "code" && result.id) {
+        const t = Date.now();
+        setNow(t);
+        setCode("");
+        setChallenge({
+          id: result.id,
+          email: data.email,
+          message: data.message,
+          expires: t + result.expiresIn * 1000,
+          resend: t + result.resendIn * 1000,
+        });
+        setNotice(
+          step === "resend"
+            ? "A new code is on its way. Use only the latest one."
+            : "Check your inbox or spam folder for the code.",
+        );
+      } else if (result.step === "passkey" && /^[0-9a-f]{64}$/.test(result.token)) {
+        location.assign("/verify-contact#token=" + result.token);
+      } else if (result.step === "delivered") {
+        setChallenge(undefined);
+        setCode("");
+        form.current?.reset();
+        setNotice("Email verified. Your message is in my inbox. Thank you!");
+      } else throw new Error("Unexpected reply");
     } catch {
-      setState("failed");
-      setMessage(
-        "Your message couldn’t be submitted. Your draft is still here. Try again or email me directly.",
+      setFailure(true);
+      setUnavailable(true);
+      setNotice(
+        step === "verify"
+          ? "I couldn’t confirm delivery. Your draft is still here."
+          : "Code delivery is unavailable right now. Your draft is still here.",
       );
+    } finally {
+      active.current = false;
+      setBusy("");
     }
+  }
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void send(challenge ? "verify" : "request");
   }
   return (
     <section id="contact" className="band" aria-labelledby="contact-title">
@@ -87,11 +195,6 @@ export function Contact() {
             I’m open to software engineering internships and collaborations on web apps, AI tools
             and application security.
           </p>
-          {!emailOnly && (
-            <p>
-              Check your inbox for a link to review and send your message. Or email me directly.
-            </p>
-          )}
           <div className="address">
             <a href={"mailto:" + profile.email}>{profile.email}</a>
             <button onClick={copy} aria-label="Copy email address" title="Copy email">
@@ -102,44 +205,145 @@ export function Contact() {
             {copied}
           </span>
         </div>
-        <form onSubmit={submit} className="reveal">
-          <div className="pair">
-            <label>
-              Your name
-              <input required name="name" autoComplete="name" minLength={2} maxLength={80} />
+        <form
+          ref={form}
+          onSubmit={submit}
+          className="reveal"
+          onFocus={preflight}
+          aria-busy={!!busy}
+        >
+          <div hidden={!!challenge}>
+            <div className="pair">
+              <label>
+                Your name
+                <input
+                  required
+                  readOnly={!!busy}
+                  name="name"
+                  autoComplete="name"
+                  minLength={2}
+                  maxLength={80}
+                />
+              </label>
+              <label>
+                Your email
+                <input
+                  required
+                  readOnly={!!busy}
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  maxLength={120}
+                />
+              </label>
+            </div>
+            <label className="trap" aria-hidden="true">
+              Website
+              <input name="website" autoComplete="off" tabIndex={-1} />
             </label>
             <label>
-              Your email
-              <input required name="email" type="email" autoComplete="email" maxLength={120} />
+              Message
+              <textarea
+                required
+                readOnly={!!busy}
+                rows={4}
+                name="message"
+                minLength={10}
+                maxLength={emailOnly ? 1000 : 3000}
+                placeholder="What are you working on?"
+              />
             </label>
+            <div className="submit-line">
+              <button disabled={!!busy} className="btn primary" type="submit">
+                {emailOnly ? <Mail size={18} /> : <ShieldCheck size={18} />}
+                {emailOnly
+                  ? "Create email draft"
+                  : busy
+                    ? "Sending code…"
+                    : "Send verification code"}
+              </button>
+              <small>
+                {emailOnly ? "Opens your email app." : "Verify your email before sending."}
+              </small>
+            </div>
           </div>
-          <label className="trap" aria-hidden="true">
-            Website
-            <input name="website" autoComplete="off" tabIndex={-1} />
-          </label>
-          <label>
-            Message
-            <textarea
-              required
-              rows={4}
-              name="message"
-              minLength={10}
-              maxLength={emailOnly ? 1000 : 3000}
-              placeholder="What are you working on?"
-            />
-          </label>
-          <div className="submit-line">
-            <button disabled={state === "pending"} className="btn primary" type="submit">
-              <Mail size={18} />
-              {emailOnly ? "Create email draft" : state === "pending" ? "Sending…" : "Verify email"}
-            </button>
-            <small>
-              {emailOnly ? "Opens your email app." : "Confirm by email within 30 minutes."}
-            </small>
-          </div>
-          <p role="status" className={"response " + state}>
-            {message}
+          {challenge && (
+            <div className="code-entry">
+              <div className="code-heading">
+                <ShieldCheck size={18} /> Verify your email
+              </div>
+              <p>
+                We sent a six-digit code to <strong>{challenge.email}</strong>.
+              </p>
+              <details>
+                <summary>Review your message</summary>
+                <p>{challenge.message}</p>
+              </details>
+              <label>
+                Verification code
+                <input
+                  ref={input}
+                  name="otp"
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  type="text"
+                  required
+                  pattern="[0-9]{6}"
+                  placeholder="000000"
+                  readOnly={!!busy}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                />
+              </label>
+              <div className="submit-line">
+                <button
+                  disabled={!!busy || !left || code.length !== 6}
+                  className="btn primary"
+                  type="submit"
+                >
+                  <Send size={17} />
+                  {busy === "verify" ? "Verifying…" : "Verify and send"}
+                </button>
+                <small>
+                  {left
+                    ? "Expires in " +
+                      Math.floor(left / 60) +
+                      ":" +
+                      String(left % 60).padStart(2, "0")
+                    : "Code expired. Edit your draft to start again."}
+                </small>
+              </div>
+              <div className="code-options">
+                <button type="button" disabled={!!busy} onClick={edit}>
+                  Edit draft
+                </button>
+                {left > 0 && (
+                  <button
+                    type="button"
+                    disabled={!!busy || !!wait}
+                    onClick={() => void send("resend")}
+                  >
+                    {busy === "resend"
+                      ? "Sending…"
+                      : wait
+                        ? "Resend in " + wait + "s"
+                        : "Resend code"}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+          <p role="status" className={"response " + (failure ? "failed" : "")}>
+            {notice ||
+              (unavailable && !busy
+                ? "Verification is temporarily unavailable. You can still send your draft by email."
+                : "")}
           </p>
+          {(unavailable || failure) && !emailOnly && (
+            <button className="mail-backup" type="button" disabled={!!busy} onClick={email}>
+              <Mail size={16} /> Open draft in email app
+            </button>
+          )}
         </form>
       </div>
     </section>

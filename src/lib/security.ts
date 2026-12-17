@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { prisma } from "../../api/lib/prisma.js";
 
 /*
@@ -75,55 +76,20 @@ export async function checkRateLimit({
 
   windowMinutes?: number;
 }) {
-  const existing = await prisma.rateLimit.findUnique({
-    where: {
-      identifier,
-    },
-  });
-
+  // A single database operation also covers parallel serverless invocations.
   const now = new Date();
-
-  if (existing && existing.expiresAt > now) {
-    if (existing.attempts >= limit) {
-      return false;
-    }
-
-    await prisma.rateLimit.update({
-      where: {
-        identifier,
-      },
-
-      data: {
-        attempts: {
-          increment: 1,
-        },
-      },
-    });
-
-    return true;
-  }
-
-  await prisma.rateLimit.upsert({
-    where: {
-      identifier,
-    },
-
-    update: {
-      attempts: 1,
-
-      expiresAt: new Date(Date.now() + windowMinutes * 60 * 1000),
-    },
-
-    create: {
-      identifier,
-
-      attempts: 1,
-
-      expiresAt: new Date(Date.now() + windowMinutes * 60 * 1000),
-    },
-  });
-
-  return true;
+  const expires = new Date(now.getTime() + windowMinutes * 60000);
+  const rows = await prisma.$queryRaw<{ attempts: number }[]>`
+    INSERT INTO "RateLimit" ("id","identifier","attempts","expiresAt","updatedAt")
+    VALUES (${randomUUID()},${identifier},1,${expires},${now})
+    ON CONFLICT ("identifier") DO UPDATE SET
+      "attempts" = CASE WHEN "RateLimit"."expiresAt" <= ${now} THEN 1 ELSE "RateLimit"."attempts" + 1 END,
+      "expiresAt" = CASE WHEN "RateLimit"."expiresAt" <= ${now} THEN ${expires} ELSE "RateLimit"."expiresAt" END,
+      "updatedAt" = ${now}
+    WHERE "RateLimit"."expiresAt" <= ${now} OR "RateLimit"."attempts" < ${limit}
+    RETURNING "attempts"
+  `;
+  return rows.length === 1;
 }
 
 /*
