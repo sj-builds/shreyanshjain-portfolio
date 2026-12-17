@@ -39,7 +39,20 @@ export function unpack(buffer: ArrayBuffer): Model {
   }
   return { points, indices, edges: edges.slice(0, used) };
 }
-export async function loadModel(name: string, signal: AbortSignal) {
+// Four immutable project meshes. Share the same decode across hover, tap and
+// subsequent visits. A viewer that closes must not abort the next viewer's load.
+const meshes = new Map<string, Promise<Model>>();
+export function loadModel(name: string) {
+  const cached = meshes.get(name);
+  if (cached) return cached;
+  const pending = fetchModel(name, AbortSignal.timeout(15000)).catch((error) => {
+    meshes.delete(name);
+    throw error;
+  });
+  meshes.set(name, pending);
+  return pending;
+}
+async function fetchModel(name: string, signal: AbortSignal) {
   const read = async (lite: boolean) => {
     const r = await fetch("/work/" + name + (lite ? ".lite" : "") + ".mesh", { signal });
     if (!r.ok) throw Error("Model unavailable");

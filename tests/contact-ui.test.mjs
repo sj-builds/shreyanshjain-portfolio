@@ -16,6 +16,7 @@ test("Every build starts with verification and shares the portfolio address", ()
   assert.equal(contactEndpoint, "/api/contact");
   assert.match(form, /type="submit"[^>]*>[\s\S]*Send verification code/);
   assert.doesNotMatch(form, /Create email draft|Opens your email app/);
+  assert.doesNotMatch(form, /Form sound effects|signal-audio/);
   assert.ok(form.includes("mailto:" + profile.email));
   assert.ok(socials.includes("mailto:" + profile.email));
   assert.ok(answer("How do I contact him?").text.includes(profile.email));

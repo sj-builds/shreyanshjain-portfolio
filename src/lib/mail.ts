@@ -178,61 +178,25 @@ Stored securely inside Shreyansh Jain
 */
 
 export async function sendVisitorConfirmation({ email, name }: { email: string; name: string }) {
-  const safeName = escapeHtml(name);
+  const sender = "shreyansh.security@gmail.com";
+  const body =
+    "Thanks for reaching out through my portfolio. I’ve received your message and I’ll contact you shortly.";
 
   await transporter.sendMail({
-    from: `"Shreyansh Jain" <${process.env.SMTP_EMAIL}>`,
-
-    to: email,
-
-    subject: "Transmission Verified — Shreyansh Jain",
-
-    html: `
-
-<div style="
-background:#05070a;
-color:white;
-padding:32px;
-font-family:Arial;
-">
-
-
-<h2 style="color:#00e5ff">
-
-Transmission Verified
-
-</h2>
-
-
-<p>
-
-Hello <b>${safeName}</b>,
-
-</p>
-
-
-<p>
-
-Your message successfully reached my secure contact channel.
-
-</p>
-
-
-
-
-
-<br/>
-
-
-<small style="color:#aaa">
-
-Shreyansh Jain Secure Gateway
-
-</small>
-
-
-</div>
-
-`,
+    from: { name: "Shreyansh Jain", address: sender },
+    replyTo: sender,
+    to: { name: "", address: email },
+    subject: "I received your message — Shreyansh Jain",
+    text: `Hi ${name},\n\n${body}\n\nBest,\nShreyansh Jain\n${sender}`,
+    html: `<div style="background:#060c18;padding:24px 12px;font-family:Arial,sans-serif;color:#f6f9ff">
+      <div style="max-width:490px;margin:auto;padding:28px;background:#0d1929;border:1px solid #284158;border-radius:20px">
+        <div style="font-size:12px;letter-spacing:2px;color:#72fae5">SHREYANSH JAIN &nbsp; / &nbsp; CONTACT</div>
+        <h1 style="font-size:24px;line-height:1.3;margin:24px 0">Message received<span style="color:#72fae5">.</span></h1>
+        <p style="line-height:1.6">Hi ${escapeHtml(name)},</p>
+        <p style="line-height:1.6">${body}</p>
+        <p style="line-height:1.6;margin-bottom:0">Best,<br>Shreyansh Jain<br>
+          <a style="color:#8ad5ff" href="mailto:${sender}">${sender}</a></p>
+      </div>
+    </div>`,
   });
 }

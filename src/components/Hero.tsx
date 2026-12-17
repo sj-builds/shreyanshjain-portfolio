@@ -31,7 +31,7 @@ export function Hero({
   ask,
 }: {
   motion: boolean;
-  launch: (index: number) => void;
+  launch: (index: number, bubble: HTMLButtonElement) => void;
   ask: () => void;
 }) {
   return (

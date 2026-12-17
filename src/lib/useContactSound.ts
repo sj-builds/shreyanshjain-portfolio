@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 const notes = {
   focus: [659],
@@ -10,8 +10,6 @@ const notes = {
 
 export function useContactSound() {
   const context = useRef<AudioContext | null>(null);
-  const [enabled, setEnabled] = useState(false);
-  const [unsupported, setUnsupported] = useState(false);
 
   useEffect(
     () => () => {
@@ -21,11 +19,25 @@ export function useContactSound() {
     [],
   );
 
-  function play(cue: keyof typeof notes) {
+  // Browsers require a user gesture before audio can start. No page-load sound.
+  function unlock() {
+    try {
+      const audio = (context.current ??= new AudioContext());
+      if (audio.state === "suspended") void audio.resume().catch(() => {});
+    } catch {
+      // The form still works when Web Audio is unavailable.
+    }
+  }
+
+  async function play(cue: keyof typeof notes) {
+    if (document.hidden) return;
+    if (!context.current && navigator.userActivation?.isActive) unlock();
     const audio = context.current;
-    if (!audio || audio.state !== "running" || document.hidden) return;
+    if (!audio) return;
     // A device or audio policy failure must never interrupt a verification request.
     try {
+      if (audio.state === "suspended") await audio.resume();
+      if (context.current !== audio || audio.state !== "running" || document.hidden) return;
       const length = cue === "focus" ? 0.09 : 0.28;
       notes[cue].forEach((frequency, i) => {
         const start = audio.currentTime + i * 0.075;
@@ -40,34 +52,11 @@ export function useContactSound() {
         tone.stop(start + length);
       });
     } catch {
-      setUnsupported(true);
-      setEnabled(false);
+      if (context.current !== audio) return;
       context.current = null;
       void audio.close().catch(() => {});
     }
   }
 
-  async function toggle() {
-    if (context.current) {
-      void context.current.close().catch(() => {});
-      context.current = null;
-      setEnabled(false);
-      return;
-    }
-    try {
-      const audio = new AudioContext();
-      context.current = audio;
-      await audio.resume();
-      if (context.current !== audio) return;
-      setEnabled(true);
-      play("ready");
-    } catch {
-      void context.current?.close().catch(() => {});
-      context.current = null;
-      setEnabled(false);
-      setUnsupported(true);
-    }
-  }
-
-  return { enabled, unsupported, toggle, play };
+  return { unlock, play };
 }

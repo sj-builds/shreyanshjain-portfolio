@@ -390,6 +390,32 @@
 .viewer .turntable:active canvas {
   cursor: grabbing;
 }
+/* Reserve the controls' space and crossfade the existing poster only after the first draw. */
+.viewer[data-render="loading"]::after {
+  content: "";
+  flex: none;
+  height: 50px;
+}
+@media (max-width: 850px) {
+  .viewer[data-render="loading"]::after {
+    height: 47px;
+  }
+}
+.viewer .turntable img {
+  pointer-events: none;
+  transition: opacity 140ms ease-out;
+}
+.viewer:is([data-render="hardware"], [data-render="software"]) .turntable img {
+  opacity: 0;
+}
+.viewer .turntable canvas:not([hidden]) {
+  animation: model-reveal 140ms ease-out;
+}
+@keyframes model-reveal {
+  from {
+    opacity: 0;
+  }
+}
 .detail,
 .panel {
   background-color: color-mix(in srgb, var(--base) 91%, transparent);
@@ -691,13 +717,35 @@ dialog[data-leaving]::backdrop {
   [data-motion="on"] .detail[open]::backdrop {
     animation: backdrop-enter 0.32s ease-out;
   }
-  @keyframes backdrop-enter {
-    from {
-      opacity: 0;
-    }
-  }
   [data-motion="on"] dialog[open][data-leaving]::backdrop {
     animation: fade-back 0.18s ease-out both;
+  }
+}
+@keyframes backdrop-enter {
+  from {
+    opacity: 0;
+  }
+}
+/* Open from the chosen orbit in one pass. Keep the native dialog interactive throughout. */
+[data-motion="on"] .detail.from-bubble[open]:not([data-leaving]) {
+  animation: bubble-open 240ms cubic-bezier(0.18, 0.82, 0.22, 1);
+}
+[data-motion="on"] .detail.from-bubble[open]:not([data-leaving])::backdrop {
+  animation: backdrop-enter 185ms ease-out;
+}
+.from-bubble :is(.viewer, .story) {
+  animation: none;
+}
+@keyframes bubble-open {
+  from {
+    transform-origin: var(--bubble-origin);
+    transform: scale(0.86);
+    opacity: 0.28;
+  }
+  to {
+    transform-origin: var(--bubble-origin);
+    transform: scale(1);
+    opacity: 1;
   }
 }
 /* Keep the hit areas still while the artwork drifts inside them. */

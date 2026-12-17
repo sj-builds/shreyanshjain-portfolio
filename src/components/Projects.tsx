@@ -1,6 +1,6 @@
 import { dismissDialog } from "@/lib/dialog";
-import { useEffect, useRef } from "react";
-import type { CSSProperties } from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import type { CSSProperties, RefObject } from "react";
 import {
   Github,
   Globe,
@@ -19,6 +19,55 @@ import lab from "@/data/lab.json";
 import profile from "@/data/profile.json";
 import { Viewer } from "./Viewer";
 type Work = (typeof projects)[number];
+export type ProjectDialogHandle = { open: (work: Work, bubble?: HTMLButtonElement) => void };
+type ProjectProps = { motion: boolean; viewer: RefObject<ProjectDialogHandle | null> };
+
+// Isolate selection changes so opening the dialog doesn't re-render the astronaut,
+// project grid and every other section on the page.
+function ProjectDialog({ viewer, motion }: ProjectProps) {
+  const [work, select] = useState<Work | null>(null);
+  const [launch, setLaunch] = useState<{ origin: string; art: string }>();
+  useImperativeHandle(
+    viewer,
+    () => ({
+      open(project, bubble) {
+        if (motion && bubble) {
+          // Use the current position even after the bubble has been dragged.
+          const rect = bubble.getBoundingClientRect();
+          const x = rect.left + rect.width / 2 - innerWidth / 2;
+          const y = rect.top + rect.height / 2 - innerHeight / 2;
+          setLaunch({ origin: `calc(50% + ${x}px) calc(50% + ${y}px)`, art: project.art });
+        }
+        select(project);
+      },
+    }),
+    [motion],
+  );
+  useEffect(() => {
+    if (!launch) return;
+    const space = document.querySelector<HTMLElement>(".space");
+    if (!space) return;
+    space.dataset.flying = launch.art;
+    const frame = requestAnimationFrame(() => space.dispatchEvent(new Event("launch")));
+    return () => {
+      cancelAnimationFrame(frame);
+      delete space.dataset.flying;
+    };
+  }, [launch]);
+  if (!work) return null;
+  return (
+    <Detail
+      work={work}
+      motion={motion}
+      bubbleOrigin={launch?.origin}
+      choose={select}
+      close={() => {
+        setLaunch(undefined);
+        select(null);
+      }}
+    />
+  );
+}
 function Art({ work }: { work: Work }) {
   return (
     <div className="art" style={{ "--light": work.accent } as CSSProperties}>
@@ -38,14 +87,16 @@ function Detail({
   close,
   choose,
   motion,
+  bubbleOrigin,
 }: {
   work: Work;
+  bubbleOrigin?: string;
   close: () => void;
   choose: (work: Work) => void;
   motion: boolean;
 }) {
   const modal = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = modal.current!;
     dialog.showModal();
     return () => dialog.close();
@@ -56,8 +107,8 @@ function Detail({
   const dismiss = () => dismissDialog(modal.current, close);
   return (
     <dialog
-      style={{ "--light": work.accent } as CSSProperties}
-      className="detail"
+      style={{ "--light": work.accent, "--bubble-origin": bubbleOrigin } as CSSProperties}
+      className={bubbleOrigin ? "detail from-bubble" : "detail"}
       ref={modal}
       onCancel={(e) => {
         e.preventDefault();
@@ -170,15 +221,7 @@ function useTilt() {
   }
   return { onPointerMove: move, onPointerLeave: clear, onPointerCancel: clear };
 }
-export function Projects({
-  selected,
-  setSelected,
-  motion,
-}: {
-  selected: Work | null;
-  setSelected: (work: Work | null) => void;
-  motion: boolean;
-}) {
+export function Projects({ motion, viewer }: ProjectProps) {
   const tilt = useTilt();
   return (
     <section className="block-section wrap" aria-labelledby="projects-title" id="projects">
@@ -210,7 +253,7 @@ export function Projects({
             <Art work={work} />
             <div className="work-heading">
               <h3>
-                <button aria-haspopup="dialog" onClick={() => setSelected(work)}>
+                <button aria-haspopup="dialog" onClick={() => viewer.current?.open(work)}>
                   {work.title}
                   <span className="more">
                     <Box size={20} />
@@ -258,14 +301,7 @@ export function Projects({
           );
         })}
       </div>
-      {selected && (
-        <Detail
-          motion={motion}
-          work={selected}
-          choose={setSelected}
-          close={() => setSelected(null)}
-        />
-      )}
+      <ProjectDialog viewer={viewer} motion={motion} />
     </section>
   );
 }

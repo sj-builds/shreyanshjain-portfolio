@@ -1,9 +1,9 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMusic } from "./lib/music";
 import { cueFor, vibrate } from "./lib/feedback";
 import { NavBar } from "./components/NavBar";
 import { Hero } from "./components/Hero";
-import { Projects } from "./components/Projects";
+import { Projects, type ProjectDialogHandle } from "./components/Projects";
 import { About, Experience } from "./components/Profile";
 import { Contact } from "./components/Contact";
 import { Logo, SocialLinks } from "./components/Identity";
@@ -91,12 +91,11 @@ export function App() {
     }
     setMotion(!motion);
   };
-  const [selected, setSelected] = useState<(typeof projects)[number] | null>(null);
+  const viewer = useRef<ProjectDialogHandle>(null);
   const [panel, popup] = useState<"guide" | "settings" | null>(null);
   const [theme, setTheme] = useState<string>(savedTheme);
   const { sound, toggleSound, getVolume, setVolume, error, track } = useMusic();
   const [haptics, setHaptics] = useState(() => enabled("sj-touch", true));
-  const transition = useRef<Animation[]>([]);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     try {
@@ -114,7 +113,6 @@ export function App() {
         event.altKey ||
         event.repeat ||
         document.querySelector("dialog[open]") ||
-        transition.current.length ||
         (event.target as HTMLElement).closest("input,textarea,[contenteditable]")
       )
         return;
@@ -124,61 +122,11 @@ export function App() {
     document.addEventListener("keydown", key);
     return () => {
       document.removeEventListener("keydown", key);
-      transition.current.forEach((t) => t.cancel());
     };
   }, []);
   function choose(i: number) {
     popup(null);
-    setSelected(projects[i]);
-  }
-  function launch(i: number) {
-    if (transition.current.length) return;
-    const space = document.querySelector<HTMLElement>(".space");
-    const rig = space?.querySelector(".rig")?.getBoundingClientRect();
-    const copy = document.querySelector<HTMLElement>(".inside");
-    if (!motion || !space?.animate || !copy || !rig) {
-      choose(i);
-      return;
-    }
-    const rect = space.getBoundingClientRect();
-    space.setAttribute("data-flying", projects[i].art);
-    space.dispatchEvent(new Event("launch"));
-    void import("./lib/model").catch(() => undefined);
-    const x = rig.left + rig.width * 0.504 - rect.left;
-    const y = rig.top + rig.height * 0.294 - rect.top;
-    const origin = x + "px " + y + "px";
-    const dx = innerWidth * 0.5 - rect.left - x,
-      dy = innerHeight * 0.5 - rect.top - y;
-    const move = (d: number, s: number) =>
-      "translate3d(" + dx * d + "px," + dy * d + "px,0) scale(" + s + ")";
-    const flight = space.animate(
-      [
-        { transformOrigin: origin, transform: move(0, 1) },
-        {
-          transformOrigin: origin,
-          transform: move(0.54, 1.44),
-          offset: 0.54,
-          opacity: 1,
-        },
-        { transformOrigin: origin, transform: move(1, 2.8), opacity: 0.03 },
-      ],
-      { duration: 525, easing: "cubic-bezier(.54,0,.48,1)", fill: "forwards" },
-    );
-    transition.current = [
-      flight,
-      copy.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(-18px)" }], {
-        duration: 210,
-        fill: "forwards",
-      }),
-    ];
-    flight.onfinish = () => {
-      if (!document.querySelector("dialog[open]")) choose(i);
-      window.setTimeout(() => {
-        space.removeAttribute("data-flying");
-        transition.current.forEach((t) => t.cancel());
-        transition.current = [];
-      }, 180);
-    };
+    viewer.current?.open(projects[i]);
   }
   return (
     <div
@@ -215,8 +163,12 @@ export function App() {
         </span>
       )}
       <main>
-        <Hero motion={motion} launch={launch} ask={() => popup("guide")} />
-        <Projects motion={motion} selected={selected} setSelected={setSelected} />
+        <Hero
+          motion={motion}
+          launch={(i, bubble) => viewer.current?.open(projects[i], bubble)}
+          ask={() => popup("guide")}
+        />
+        <Projects motion={motion} viewer={viewer} />
         <About />
         <Experience />
         <Contact />
