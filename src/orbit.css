@@ -123,7 +123,7 @@
 }
 .space[data-flying] .satellite {
   opacity: 0;
-  transition: opacity 0.28s;
+  transition: opacity 95ms ease-out;
 }
 .orbit-lines i:first-child {
   border-width: 1.6px;
@@ -726,26 +726,97 @@ dialog[data-leaving]::backdrop {
     opacity: 0;
   }
 }
-/* Open from the chosen orbit in one pass. Keep the native dialog interactive throughout. */
+/* One continuous flight. The dialog and scene start on the same paint. */
+[data-motion="on"] .portfolio {
+  --visor-duration: 400ms;
+}
+/* A bubble can still be in view when the hero is partially scrolled away. */
+[data-motion="on"] #hero:has(.space[data-flying]) {
+  overflow: clip visible;
+  z-index: 1;
+}
+[data-motion="on"] .space[data-flying] {
+  transform-origin: var(--visor-origin);
+  will-change: transform;
+  animation: visor-flight var(--visor-duration) linear;
+  /* The idle scene pauses behind a native dialog. Only the camera should move. */
+  animation-play-state: running !important;
+}
+[data-motion="on"] .space[data-flying] + .inside {
+  animation: visor-copy var(--visor-duration) ease-out;
+}
+[data-motion="on"] .space[data-flying] .visor-image {
+  transition:
+    opacity 100ms ease-out,
+    scale 230ms var(--ease);
+}
 [data-motion="on"] .detail.from-bubble[open]:not([data-leaving]) {
-  animation: bubble-open 240ms cubic-bezier(0.18, 0.82, 0.22, 1);
+  animation: visor-reveal var(--visor-duration) linear;
 }
 [data-motion="on"] .detail.from-bubble[open]:not([data-leaving])::backdrop {
-  animation: backdrop-enter 185ms ease-out;
+  animation: visor-backdrop var(--visor-duration) linear;
 }
 .from-bubble :is(.viewer, .story) {
   animation: none;
 }
-@keyframes bubble-open {
-  from {
-    transform-origin: var(--bubble-origin);
-    transform: scale(0.86);
-    opacity: 0.28;
-  }
-  to {
-    transform-origin: var(--bubble-origin);
+@keyframes visor-flight {
+  0% {
+    translate: 0 0;
     transform: scale(1);
+    animation-timing-function: cubic-bezier(0.32, 0.1, 0.66, 0.48);
+  }
+  43%,
+  72% {
+    translate: var(--visor-center);
+  }
+  45% {
     opacity: 1;
+  }
+  72% {
+    transform: scale(var(--visor-zoom));
+    opacity: 0;
+  }
+  73% {
+    transform: none;
+    translate: none;
+    opacity: 0;
+  }
+}
+@keyframes visor-copy {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  25%,
+  78% {
+    opacity: 0;
+  }
+}
+@keyframes visor-reveal {
+  0%,
+  39% {
+    transform: scale(0.54);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.21, 0.76, 0.25, 1);
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes visor-backdrop {
+  0%,
+  35% {
+    opacity: 0;
+  }
+  70%,
+  79% {
+    opacity: 1;
+    background-color: #020613;
+  }
+  100% {
+    opacity: 1;
+    background-color: #020613de;
   }
 }
 /* Keep the hit areas still while the artwork drifts inside them. */
