@@ -5,29 +5,31 @@ import { frameSize, type Bone } from "./pose";
 const vertex = `
 attribute vec3 samplePoint;
 attribute vec2 texcoord;
-uniform mediump vec3 camera;
+uniform vec4 camera;
+uniform float advance;
 uniform vec4 joint;
 uniform vec4 rotation;
+uniform vec3 tilt;
 varying mediump vec2 uv;
 varying mediump vec2 screen;
-mat2 turn(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+mat2 turn(vec2 cs){return mat2(cs.x,cs.y,-cs.y,cs.x);}
 void main(){
   uv=texcoord;
   screen=samplePoint.xy;
   const float lens=68./36.;
   const float center=12.18;
   float d=9.5+samplePoint.z/48.;
-  vec2 xy=joint.zw+turn(rotation.x)*(screen-joint.xy);
+  vec2 xy=joint.zw+turn(rotation.xy)*(screen-joint.xy);
   vec3 point=vec3((xy-.5)*vec2(1.,-1.)*d/lens,d);
-  vec3 axis=vec3((joint.zw-.5)*vec2(1.,-1.)*rotation.w/lens,rotation.w);
+  vec3 axis=vec3((joint.zw-.5)*vec2(1.,-1.)*tilt.z/lens,tilt.z);
   point-=axis;
-  point.xz=turn(-rotation.y)*point.xz;
-  point.yz=turn(rotation.z)*point.yz;
+  point.xz=turn(rotation.zw)*point.xz;
+  point.yz=turn(tilt.xy)*point.yz;
   point+=axis;
   point.z-=center;
-  point.xz=turn(-camera.x)*point.xz;
-  point.yz=turn(-camera.y)*point.yz;
-  gl_Position=vec4(2.*lens*point.xy,point.z,center+point.z-camera.z);
+  point.xz=turn(camera.xy)*point.xz;
+  point.yz=turn(camera.zw)*point.yz;
+  gl_Position=vec4(2.*lens*point.xy,point.z,center+point.z-advance);
 }`;
 const fragment = `
 precision mediump float;
@@ -148,14 +150,13 @@ export function makeScene(
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, faces.subarray(0, count), gl.STATIC_DRAW);
   const location = (key: string) => gl.getUniformLocation(program, key);
   const camera = location("camera"),
+    tilt = location("tilt"),
+    advance = location("advance"),
     joint = location("joint"),
     rotation = location("rotation"),
     reflection = location("reflection");
-  const resize = (scale = 1) => {
-    const px = Math.min(
-      1056,
-      Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 1.65) * scale),
-    );
+  const resize = () => {
+    const px = Math.min(1056, Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 1.65)));
     if (px && canvas.width !== px) canvas.width = canvas.height = px;
     gl.viewport(0, 0, canvas.width, canvas.height);
   };
@@ -165,16 +166,28 @@ export function makeScene(
     draw(x: number, y: number, scroll: number, time: number) {
       const horizontal = x * 0.079 + scroll * 0.065 + 0.026 * Math.sin(time * 0.77);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.uniform3f(
+      // All vertices in one surface share the same pivot and camera.
+      // Calculate sine and cosine once per joint instead of per vertex.
+      const vertical = y * 0.056 - scroll * 0.06 + 0.015 * Math.cos(time * 0.88);
+      gl.uniform4f(
         camera,
-        horizontal,
-        y * 0.056 - scroll * 0.06 + 0.015 * Math.cos(time * 0.88),
-        scroll * 0.25,
+        Math.cos(horizontal),
+        -Math.sin(horizontal),
+        Math.cos(vertical),
+        -Math.sin(vertical),
       );
+      gl.uniform1f(advance, scroll * 0.25);
       gl.uniform1f(reflection, horizontal * 1.3 + 0.16 * Math.sin(time * 0.97));
       for (const { b, start, size, texture } of parts) {
         gl.uniform4f(joint, b.px / frameSize, b.py / frameSize, b.x / frameSize, b.y / frameSize);
-        gl.uniform4f(rotation, b.angle, b.yaw, b.pitch, b.depth);
+        gl.uniform4f(
+          rotation,
+          Math.cos(b.angle),
+          Math.sin(b.angle),
+          Math.cos(b.yaw),
+          -Math.sin(b.yaw),
+        );
+        gl.uniform3f(tilt, Math.cos(b.pitch), Math.sin(b.pitch), b.depth);
         gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.drawElements(gl.TRIANGLES, size, gl.UNSIGNED_SHORT, start);
       }

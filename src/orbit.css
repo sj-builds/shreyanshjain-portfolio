@@ -13,7 +13,6 @@
   color: var(--accent);
   width: 100%;
   overflow: visible;
-  opacity: 0.9;
 }
 /* Only the glint moves. The long SVG path is painted once. */
 .orbit-plane {
@@ -104,7 +103,6 @@
     opacity: 0;
   }
 }
-.space.limited .tracer,
 [data-motion="off"] .tracer {
   display: none;
 }
@@ -125,10 +123,7 @@
   opacity: 0;
   transition: opacity 0.28s;
 }
-.rings {
-  opacity: 0.9;
-}
-.rings i:first-child {
+.orbit-lines i:first-child {
   border-width: 1.6px;
 }
 
@@ -712,7 +707,6 @@ dialog[data-leaving]::backdrop {
   animation-delay: inherit;
 }
 .satellite:is(:hover, :focus-visible, .held) span,
-.limited .satellite span,
 .dragging .satellite span {
   animation-play-state: paused;
 }
@@ -862,30 +856,6 @@ html:has(dialog[open]) .work .axis b {
   font-size: 0.875rem;
 }
 
-/* Reserve capacity for the suit, touch input and the active viewer on
-   constrained devices. The section entrances and camera movement remain. */
-.economy .eclipse,
-.economy .eclipse i,
-.economy .position div:first-child::before,
-.economy #contact::before,
-.economy .space .planet,
-.economy .space .starfield,
-.economy .space .dust,
-.economy .work .axis b,
-[data-motion="on"] .economy .work .art img {
-  animation: none;
-}
-.economy .work .art img {
-  transform: translateZ(0);
-}
-.economy .work .glow {
-  display: none;
-}
-.economy .story,
-.economy .viewer,
-.economy .turntable canvas:not([hidden]) {
-  animation: none;
-}
 #contact {
   overflow: clip;
 }
@@ -945,4 +915,51 @@ html:has(dialog[open]) .work .axis b {
 }
 .mail-backup {
   margin-top: 10px;
+}
+
+/* Keep the transparent middle of the vignette out of the blending pass. */
+@media (min-width: 1025px) and (min-height: 650px) {
+  .space .zenith {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 18%;
+    pointer-events: none;
+    z-index: 1;
+    background: linear-gradient(rgba(2, 4, 10, 0.36), transparent);
+  }
+  .space::after {
+    top: 78%;
+    background: linear-gradient(transparent, var(--base));
+  }
+}
+.space {
+  contain: paint;
+}
+
+/* Keep timelines alive and ready to resume, with no animation work offscreen. */
+[data-motion="on"] #about:not(.in-view) .eclipse,
+[data-motion="on"] #about:not(.in-view) .eclipse i,
+[data-motion="on"] #about:not(.in-view) .eclipse i::after,
+[data-motion="on"] #experience:not(.in-view) .position div:first-child::before,
+[data-motion="on"] #contact:not(.in-view)::before,
+html:has(dialog[open]) :is(.eclipse, .eclipse i),
+html:has(dialog[open]) .eclipse i::after,
+html:has(dialog[open]) .position div:first-child::before,
+html:has(dialog[open]) #contact::before {
+  animation-play-state: paused;
+}
+.dust b {
+  will-change: opacity;
+}
+
+.assistant .references .evidence {
+  margin-top: 12px;
+  width: 100%;
+}
+.assistant .references .evidence p {
+  border-left: 2px solid var(--accent);
+  padding-left: 14px;
+  white-space: pre-line;
+  font-size: 0.89rem;
+  margin-top: 13px;
 }

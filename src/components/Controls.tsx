@@ -18,8 +18,8 @@ import {
   Box,
 } from "lucide-react";
 import projects from "@/data/projects.json";
-import { answer, compare, work, palettes, type Answer } from "@/lib/guide";
-import { available, summarize } from "@/lib/localModel";
+import { answer, compare, work, palettes, passages, citations, type Answer } from "@/lib/guide";
+import { available, summarize, selectEvidence } from "@/lib/localModel";
 import profile from "@/data/profile.json";
 
 type Props = {
@@ -53,7 +53,48 @@ type VoiceWindow = Window & {
 };
 const SpeechInput =
   (window as VoiceWindow).SpeechRecognition ?? (window as VoiceWindow).webkitSpeechRecognition;
-type Turn = { question: string; result: Answer };
+type Turn = { id: number; question: string; result: Answer };
+function Evidence({ question }: { question: string }) {
+  const [quotes, setQuotes] = useState<string[]>();
+  const [searching, search] = useState(false);
+  const job = useRef<AbortController | null>(null);
+  useEffect(
+    () => () => {
+      job.current?.abort();
+      job.current = null;
+    },
+    [],
+  );
+  async function find() {
+    search(true);
+    const run = (job.current = new AbortController());
+    const timeout = setTimeout(() => run.abort(), 18000);
+    const result = await selectEvidence(
+      question,
+      passages.map((p) => p.text),
+      run.signal,
+    );
+    clearTimeout(timeout);
+    if (job.current !== run) return;
+    setQuotes(citations(result).map((p) => p.text));
+    search(false);
+  }
+  return quotes ? (
+    <aside aria-live="polite" className="evidence">
+      <small>Portfolio excerpts selected on this device</small>
+      {quotes.length ? (
+        quotes.map((text) => <p key={text}>{text}</p>)
+      ) : (
+        <p>No additional passages found.</p>
+      )}
+    </aside>
+  ) : (
+    <button className="github-link" onClick={find} disabled={searching}>
+      <Sparkles size={16} />
+      {searching ? "Finding evidence…" : "Find evidence on device"}
+    </button>
+  );
+}
 function Summary({ text }: { text: string }) {
   const [value, set] = useState("");
   const [pending, setPending] = useState(false);
@@ -85,7 +126,11 @@ function Summary({ text }: { text: string }) {
 function Guide({ choose, setTheme, close, motion, track }: Props) {
   const [query, setQuery] = useState("");
   const [match, setMatch] = useState(false);
-  const [history, setHistory] = useState<Turn[]>([]);
+  const sequence = useRef(0);
+  const [questions, setQuestions] = useState<Turn[]>([]);
+  const [matches, setMatches] = useState<Turn[]>([]);
+  const history = match ? matches : questions;
+  const setHistory = match ? setMatches : setQuestions;
   const [listening, listen] = useState(false);
   const [native, setNative] = useState(false);
   const [notice, setNotice] = useState("");
@@ -142,11 +187,17 @@ function Guide({ choose, setTheme, close, motion, track }: Props) {
   function run(q: string) {
     if (!q.trim()) return;
     stop();
-    const result = match ? compare(q) : answer(q, last?.related);
+    const context = history
+      .slice()
+      .reverse()
+      .find((turn) => turn.result.related?.length)?.result.related;
+    const result = match ? compare(q) : answer(q, context);
     if (result.theme) setTheme(result.theme);
     const only = result.related?.length === 1 ? result.related[0] : undefined;
     if (
       !match &&
+      !result.links?.length &&
+      !/implementation|challenge|stack|questions|details/i.test(q) &&
       only !== undefined &&
       only < projects.length &&
       /^(show|open|view|explore|launch)\b/i.test(q.trim())
@@ -154,7 +205,11 @@ function Guide({ choose, setTheme, close, motion, track }: Props) {
       choose(only);
       return;
     }
-    setHistory((h) => [...h.slice(-11), { question: match ? "Job comparison" : q.trim(), result }]);
+    const id = ++sequence.current;
+    setHistory((h) => [
+      ...h.slice(-11),
+      { id, question: match ? "Job comparison" : q.trim(), result },
+    ]);
     if (!match) setQuery("");
   }
   function voice() {
@@ -211,7 +266,6 @@ function Guide({ choose, setTheme, close, motion, track }: Props) {
               stop();
               setMatch(!!i);
               setQuery("");
-              setHistory([]);
             }}
           >
             {label}
@@ -237,14 +291,14 @@ function Guide({ choose, setTheme, close, motion, track }: Props) {
             <p>
               {match
                 ? "Paste a role to see which skills are listed and which projects demonstrate them. The comparison stays on this device."
-                : "I’m Orbit. Ask about Shreyansh’s work, compare two projects or find a role that fits his skills."}
+                : "I’m Orbit. Compare projects, explore the code or ask what to cover in a technical interview."}
             </p>
           </div>
         )}
-        {history.map(({ question, result }, index) => {
+        {history.map(({ id, question, result }, index) => {
           const current = index === history.length - 1;
           return (
-            <div className="turn" key={question + index + result.text}>
+            <div className="turn" key={id}>
               <div className="question">{question}</div>
               <div className="reply">
                 <Orbit size={18} />
@@ -262,6 +316,18 @@ function Guide({ choose, setTheme, close, motion, track }: Props) {
                     {i < projects.length ? <Box size={16} /> : <FileText size={16} />}
                     {work[i].title}
                   </button>
+                ))}
+                {result.links?.map((link) => (
+                  <a
+                    className="github-link"
+                    key={link.url}
+                    href={link.url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <ArrowUpRight size={16} />
+                    {link.label}
+                  </a>
                 ))}
                 {result.resume && (
                   <a
@@ -289,6 +355,7 @@ function Guide({ choose, setTheme, close, motion, track }: Props) {
                     {speaking ? <Square size={15} /> : <Volume2 size={17} />}
                   </button>
                 )}
+                {native && current && !match && !result.theme && <Evidence question={question} />}
                 {native && current && !match && result.text.length > 160 && (
                   <Summary text={result.text} />
                 )}
@@ -303,7 +370,7 @@ function Guide({ choose, setTheme, close, motion, track }: Props) {
             last?.follow ??
             (last
               ? ["AI projects", "Résumé", "Switch to Mars"]
-              : ["Security work", "AI projects", "Internships"])
+              : ["Recruiter brief", "AI projects", "Live demos", "Internships"])
           ).map((item) => (
             <button key={item} onClick={() => run(item)}>
               {item}
@@ -323,6 +390,7 @@ function Guide({ choose, setTheme, close, motion, track }: Props) {
             rows={3}
             aria-label="Job description"
             placeholder="Paste a job description"
+            maxLength={24000}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -330,6 +398,7 @@ function Guide({ choose, setTheme, close, motion, track }: Props) {
           <input
             value={query}
             aria-label="Portfolio question"
+            maxLength={1200}
             autoComplete="off"
             placeholder={
               listening

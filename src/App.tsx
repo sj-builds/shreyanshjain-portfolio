@@ -69,7 +69,7 @@ export function App() {
     const reveals = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          const work = entry.target.classList.contains("work");
+          const work = entry.target.matches(".work, #about, #experience, #contact");
           if (work) entry.target.classList.toggle("in-view", entry.isIntersecting);
           if (!entry.isIntersecting) continue;
           entry.target.classList.add("arrived");
@@ -79,7 +79,7 @@ export function App() {
       { rootMargin: "0px 0px 56px 0px" },
     );
     document
-      .querySelectorAll(".reveal:not(.arrived), .work")
+      .querySelectorAll(".reveal:not(.arrived), .work, #about, #experience, #contact")
       .forEach((element) => reveals.observe(element));
     return () => reveals.disconnect();
   }, [motion]);
@@ -141,7 +141,6 @@ export function App() {
       return;
     }
     const rect = space.getBoundingClientRect();
-    const lite = space.classList.contains("limited");
     space.setAttribute("data-flying", projects[i].art);
     space.dispatchEvent(new Event("launch"));
     void import("./lib/model").catch(() => undefined);
@@ -157,13 +156,13 @@ export function App() {
         { transformOrigin: origin, transform: move(0, 1) },
         {
           transformOrigin: origin,
-          transform: move(0.54, lite ? 1.1 : 1.44),
+          transform: move(0.54, 1.44),
           offset: 0.54,
           opacity: 1,
         },
-        { transformOrigin: origin, transform: move(1, lite ? 1.45 : 2.8), opacity: 0.03 },
+        { transformOrigin: origin, transform: move(1, 2.8), opacity: 0.03 },
       ],
-      { duration: lite ? 330 : 525, easing: "cubic-bezier(.54,0,.48,1)", fill: "forwards" },
+      { duration: 525, easing: "cubic-bezier(.54,0,.48,1)", fill: "forwards" },
     );
     transition.current = [
       flight,
