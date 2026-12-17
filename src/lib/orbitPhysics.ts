@@ -108,7 +108,6 @@ export function orbitPhysics(rig: HTMLElement, signal: AbortSignal) {
       "pointerdown",
       (e) => {
         if (held || e.button !== 0 || rig.closest("[data-flying]")) return;
-        bounds();
         held = b;
         pointer = e.pointerId;
         dragged = false;
@@ -130,6 +129,9 @@ export function orbitPhysics(rig: HTMLElement, signal: AbortSignal) {
           dy = e.clientY - startY;
         if (!dragged && Math.hypot(dx, dy) < 7) return;
         if (!dragged) {
+          // Only dragging needs the rig and all four bubble rectangles.
+          // A normal tap can start its visor flight without a forced layout.
+          bounds();
           dragged = true;
           rig.classList.add("dragging");
           el.classList.add("held");
