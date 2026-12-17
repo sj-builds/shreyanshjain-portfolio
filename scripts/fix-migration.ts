@@ -8,7 +8,7 @@ async function main() {
     WHERE migration_name = '000_init'
   `);
 
-  console.log("Migration record removed");
+  process.stdout.write("Migration record removed\n");
 }
 
 main().finally(() => prisma.$disconnect());

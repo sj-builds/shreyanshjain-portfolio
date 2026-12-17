@@ -1,84 +1,227 @@
-import { motion } from "framer-motion";
-import { SectionHeader } from "./SectionHeader";
+import { dismissDialog } from "@/lib/dialog";
+import { useEffect, useRef } from "react";
+import type { CSSProperties } from "react";
+import {
+  Github,
+  Globe,
+  Box,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  ArrowUpRight,
+  Sparkles,
+  Gamepad2,
+  PackageOpen,
+} from "lucide-react";
 import projects from "@/data/projects.json";
-import { ArrowUpRight } from "lucide-react";
 
-export function Projects() {
+import lab from "@/data/lab.json";
+import profile from "@/data/profile.json";
+import { Viewer } from "./Viewer";
+type Work = (typeof projects)[number];
+function Art({ work }: { work: Work }) {
   return (
-    <section id="projects" className="relative py-28">
-      <div className="absolute inset-0 bg-grid mask-fade-b opacity-50" />
-      <div className="relative mx-auto max-w-7xl px-6">
-        <SectionHeader
-          index="04"
-          kicker="PROJECTS"
-          title={
-            <>
-              Selected <span className="text-gradient">builds &amp; experiments.</span>
-            </>
-          }
-          subtitle="Tools and systems engineered for security, data, and intelligent automation."
-        />
-
-        <div className="grid md:grid-cols-2 gap-5">
-          {projects.map((p, i) => (
-            <motion.a
-              key={p.title}
-              href="#"
-              data-cursor="hover"
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-80px" }}
-              transition={{ delay: i * 0.08, duration: 0.7 }}
-              whileHover={{ y: -6 }}
-              className="group relative overflow-hidden rounded-3xl glass-strong p-7 min-h-[300px] flex flex-col justify-between"
+    <div className="art" style={{ "--light": work.accent } as CSSProperties}>
+      <div className="axis" aria-hidden="true">
+        <b />
+      </div>
+      <span className="model-badge">
+        <Box size={15} />
+        Explore in 3D
+      </span>
+      <img alt="" src={"/work/" + work.art + ".webp"} loading="lazy" width="900" height="545" />
+    </div>
+  );
+}
+function Detail({
+  work,
+  close,
+  choose,
+  motion,
+}: {
+  work: Work;
+  close: () => void;
+  choose: (work: Work) => void;
+  motion: boolean;
+}) {
+  const modal = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = modal.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  useEffect(() => {
+    modal.current?.scrollTo(0, 0);
+  }, [work.art]);
+  const dismiss = () => dismissDialog(modal.current, close);
+  return (
+    <dialog
+      style={{ "--light": work.accent } as CSSProperties}
+      className="detail"
+      ref={modal}
+      onCancel={(e) => {
+        e.preventDefault();
+        dismiss();
+      }}
+      aria-labelledby="project-title"
+      onClick={(event) => {
+        if (event.target === modal.current) dismiss();
+      }}
+    >
+      <article>
+        <div className="view-header">
+          <div className="model-nav">
+            <button
+              onClick={() =>
+                choose(projects[(projects.indexOf(work) + projects.length - 1) % projects.length])
+              }
+              aria-label="Previous project"
             >
-              {/* animated glow */}
-              <div
-                className="absolute -inset-px rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"
-                style={{
-                  background:
-                    "conic-gradient(from 120deg, oklch(0.72 0.22 295 / 0.5), oklch(0.85 0.18 195 / 0.5), transparent 60%)",
-                  filter: "blur(24px)",
-                }}
-              />
-              <div className="absolute inset-0 bg-grid-sm opacity-30" />
-              <div
-                className="absolute top-0 right-0 w-48 h-48 rounded-full blur-3xl opacity-60 group-hover:opacity-100 transition"
-                style={{
-                  background:
-                    "radial-gradient(circle, oklch(0.72 0.22 295 / 0.45), transparent 60%)",
-                }}
-              />
-
-              <div className="relative">
-                <div className="flex items-center justify-between font-mono text-[10px] tracking-widest text-muted-foreground">
-                  <span>{p.tag}</span>
-                  <span className="px-2 py-0.5 rounded-full border border-[oklch(0.85_0.18_195/0.4)] text-[oklch(0.85_0.18_195)]">
-                    {p.status}
+              <ChevronLeft />
+            </button>
+            <span>
+              0{projects.indexOf(work) + 1} / 0{projects.length}
+            </span>
+            <button
+              onClick={() => choose(projects[(projects.indexOf(work) + 1) % projects.length])}
+              aria-label="Next project"
+            >
+              <ChevronRight />
+            </button>
+          </div>
+          <button className="dismiss" autoFocus onClick={dismiss} aria-label="Close project">
+            <X size={21} />
+          </button>
+        </div>
+        <Viewer work={work} motion={motion} key={work.art} />
+        <div className="story" key={"story" + work.art} aria-live="polite">
+          <div className="eyebrow">{work.role}</div>
+          <h3 id="project-title">{work.title}</h3>
+          <p>{work.detail}</p>
+          <p>{work.implementation}</p>
+          <div className="actions">
+            <a
+              className="btn primary"
+              target="_blank"
+              rel="noreferrer"
+              href={"https://github.com/sj-builds/" + work.repo}
+            >
+              <Github size={18} />
+              View code
+            </a>
+            {work.demo && (
+              <a className="btn glass-btn" target="_blank" rel="noreferrer" href={work.demo}>
+                <Globe size={17} />
+                Live demo
+              </a>
+            )}
+          </div>
+        </div>
+      </article>
+    </dialog>
+  );
+}
+function tilt(event: React.PointerEvent<HTMLElement>) {
+  if (event.pointerType !== "mouse" || document.documentElement.dataset.motion !== "on") return;
+  const card = event.currentTarget;
+  const rect = card.getBoundingClientRect();
+  card.style.setProperty("--spot-x", event.clientX - rect.left + "px");
+  card.style.setProperty("--spot-y", event.clientY - rect.top + "px");
+  card.style.setProperty("--tiltY", ((event.clientX - rect.left) / rect.width - 0.5) * 18 + "deg");
+  card.style.setProperty("--tiltX", (0.5 - (event.clientY - rect.top) / rect.height) * 14 + "deg");
+}
+export function Projects({
+  selected,
+  setSelected,
+  motion,
+}: {
+  selected: Work | null;
+  setSelected: (work: Work | null) => void;
+  motion: boolean;
+}) {
+  return (
+    <section className="block-section wrap" aria-labelledby="projects-title" id="projects">
+      <div className="section-title reveal">
+        <h2 id="projects-title">
+          Selected projects<span>.</span>
+        </h2>
+        <a
+          className="github-link"
+          href="https://github.com/sj-builds?tab=repositories"
+          target="_blank"
+          rel="noreferrer"
+        >
+          <Github size={19} />
+          All repositories
+        </a>
+      </div>
+      <div className="works">
+        {projects.map((work) => (
+          <article
+            className="work reveal"
+            onPointerMove={tilt}
+            key={work.art}
+            style={{ "--light": work.accent } as CSSProperties}
+          >
+            <Art work={work} />
+            <div className="work-heading">
+              <h3>
+                <button aria-haspopup="dialog" onClick={() => setSelected(work)}>
+                  {work.title}
+                  <span className="more">
+                    <Box size={20} />
                   </span>
-                </div>
-                <h3 className="mt-4 font-display text-3xl sm:text-4xl tracking-tight">{p.title}</h3>
-                <p className="mt-3 text-muted-foreground max-w-md">{p.summary}</p>
-              </div>
-              <div className="relative mt-8 flex items-center justify-between">
-                <div className="flex flex-wrap gap-2 font-mono text-[10px]">
-                  {p.tech.map((t) => (
-                    <span
-                      key={t}
-                      className="px-2.5 py-1 rounded-md bg-white/5 border border-border/60"
-                    >
-                      {t}
-                    </span>
+                </button>
+              </h3>
+            </div>
+            <p>{work.summary}</p>
+            <div className="tech">
+              {work.tech.map((item) => (
+                <span key={item}>{item}</span>
+              ))}
+            </div>
+          </article>
+        ))}
+      </div>
+      <div className="lab reveal">
+        <div className="section-title">
+          <h3>
+            More from the lab<span>.</span>
+          </h3>
+          <a className="github-link" href={profile.resume.url} target="_blank" rel="noreferrer">
+            View résumé <ArrowUpRight size={17} />
+          </a>
+        </div>
+        {lab.map(({ title, role, detail, tech }, i) => {
+          const Icon = [Sparkles, Gamepad2, PackageOpen][i];
+          return (
+            <details key={title} name="lab" id={"lab-" + i}>
+              <summary>
+                <Icon />
+                <b>{title}</b>
+                <span>{role}</span>
+                <i />
+              </summary>
+              <div>
+                <p>{detail}</p>
+                <div className="tech">
+                  {tech.map((t) => (
+                    <span key={t}>{t}</span>
                   ))}
                 </div>
-                <div className="w-10 h-10 rounded-full border border-border flex items-center justify-center group-hover:border-[oklch(0.85_0.18_195)] group-hover:text-[oklch(0.85_0.18_195)] transition">
-                  <ArrowUpRight className="w-4 h-4" />
-                </div>
               </div>
-            </motion.a>
-          ))}
-        </div>
+            </details>
+          );
+        })}
       </div>
+      {selected && (
+        <Detail
+          motion={motion}
+          work={selected}
+          choose={setSelected}
+          close={() => setSelected(null)}
+        />
+      )}
     </section>
   );
 }

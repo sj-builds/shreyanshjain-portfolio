@@ -1,0 +1,82 @@
+[
+  {
+    "name": "farBoot",
+    "left": 72,
+    "top": 624,
+    "width": 474,
+    "height": 366,
+    "px": 483.466,
+    "py": 714.615,
+    "depth": 13.0349
+  },
+  {
+    "name": "nearBoot",
+    "left": 390,
+    "top": 708,
+    "width": 288,
+    "height": 480,
+    "px": 585.956,
+    "py": 775.81,
+    "depth": 12.8146
+  },
+  {
+    "name": "reach",
+    "left": 102,
+    "top": 372,
+    "width": 504,
+    "height": 270,
+    "px": 503.768,
+    "py": 532.146,
+    "depth": 12.9632
+  },
+  {
+    "name": "torso",
+    "left": 360,
+    "top": 372,
+    "width": 564,
+    "height": 492,
+    "px": 593.78,
+    "py": 618.532,
+    "depth": 12.7555
+  },
+  {
+    "name": "sleeve",
+    "left": 612,
+    "top": 552,
+    "width": 252,
+    "height": 318,
+    "px": 716.449,
+    "py": 652.215,
+    "depth": 12.518
+  },
+  {
+    "name": "head",
+    "left": 432,
+    "top": 120,
+    "width": 558,
+    "height": 468,
+    "px": 645.395,
+    "py": 510.481,
+    "depth": 12.6244
+  },
+  {
+    "name": "forearm",
+    "left": 708,
+    "top": 630,
+    "width": 270,
+    "height": 234,
+    "px": 779.381,
+    "py": 782.247,
+    "depth": 12.2381
+  },
+  {
+    "name": "wave",
+    "left": 786,
+    "top": 528,
+    "width": 252,
+    "height": 240,
+    "px": 902.633,
+    "py": 712.867,
+    "depth": 11.6311
+  }
+]

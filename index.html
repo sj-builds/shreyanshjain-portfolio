@@ -4,6 +4,21 @@
     <!-- ================= CORE ================= -->
 
     <meta charset="UTF-8" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/display.woff2" />
+    <link
+      rel="preload"
+      as="image"
+      href="/orbit/suit/head.webp"
+      media="(min-width:551px) and (prefers-reduced-motion:no-preference)"
+    />
+    <link
+      rel="preload"
+      as="image"
+      href="/orbit/compact/head.webp"
+      media="(max-width:550px) and (prefers-reduced-motion:no-preference)"
+    />
+    <link rel="preload" as="image" href="/orbit/earth.webp" media="(min-width:801px)" />
+    <link rel="preload" as="image" href="/orbit/earth-small.webp" media="(max-width:800px)" />
 
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
 
@@ -11,15 +26,16 @@
 
     <meta name="format-detection" content="telephone=no" />
 
-    <title>Shreyansh Jain | Software Engineer • AI Developer • Cybersecurity Portfolio</title>
+    <title>Shreyansh Jain | Full-Stack Developer & Cybersecurity Enthusiast</title>
 
     <!-- ================= SEO ================= -->
 
     <meta
       name="description"
-      content="Portfolio of Shreyansh Jain — Software Engineer specializing in AI-powered full-stack applications, cybersecurity, secure software engineering, React, TypeScript, PostgreSQL, Prisma, and modern cloud-native web development."
+      content="Shreyansh Jain is a full-stack developer and BCA student in New Delhi. Explore his projects in software engineering, data analytics and cybersecurity."
     />
 
+    <meta name="application-version" content="2.0.0" />
     <meta name="author" content="Shreyansh Jain" />
 
     <meta
@@ -37,13 +53,13 @@
 
     <meta name="color-scheme" content="dark" />
 
-    <meta name="application-name" content="SHREYANSH.SYS" />
+    <meta name="application-name" content="Shreyansh Jain" />
 
     <meta name="mobile-web-app-capable" content="yes" />
 
     <meta name="apple-mobile-web-app-capable" content="yes" />
 
-    <meta name="apple-mobile-web-app-title" content="SHREYANSH.SYS" />
+    <meta name="apple-mobile-web-app-title" content="Shreyansh Jain" />
 
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
@@ -55,7 +71,7 @@
 
     <link rel="icon" href="/favicon.ico" sizes="any" />
 
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
 
     <link rel="icon" type="image/png" sizes="96x96" href="/icons/favicon-96x96.png" />
 
@@ -69,11 +85,11 @@
 
     <meta property="og:type" content="website" />
 
-    <meta property="og:site_name" content="SHREYANSH.SYS" />
+    <meta property="og:site_name" content="Shreyansh Jain" />
 
     <meta property="og:locale" content="en_US" />
 
-    <meta property="og:title" content="Shreyansh Jain — Software Engineer • AI Developer" />
+    <meta property="og:title" content="Shreyansh Jain — Full-Stack Developer" />
 
     <meta
       property="og:description"
@@ -82,9 +98,12 @@
 
     <meta property="og:url" content="https://shreyanshjain.vercel.app/" />
 
-    <meta property="og:image" content="https://shreyanshjain.vercel.app/og-image.png" />
+    <meta property="og:image" content="https://shreyanshjain.vercel.app/images/og-image.png" />
 
-    <meta property="og:image:secure_url" content="https://shreyanshjain.vercel.app/og-image.png" />
+    <meta
+      property="og:image:secure_url"
+      content="https://shreyanshjain.vercel.app/images/og-image.png"
+    />
 
     <meta property="og:image:type" content="image/png" />
 
@@ -92,7 +111,7 @@
 
     <meta property="og:image:height" content="630" />
 
-    <meta property="og:image:alt" content="SHREYANSH.SYS Software Engineering Portfolio" />
+    <meta property="og:image:alt" content="Shreyansh Jain Software Engineering Portfolio" />
 
     <!-- ================= TWITTER ================= -->
 
@@ -104,16 +123,16 @@
 
     <meta name="twitter:url" content="https://shreyanshjain.vercel.app/" />
 
-    <meta name="twitter:title" content="Shreyansh Jain — Software Engineer • AI Developer" />
+    <meta name="twitter:title" content="Shreyansh Jain — Full-Stack Developer" />
 
     <meta
       name="twitter:description"
       content="Portfolio showcasing AI-powered applications, cybersecurity projects, secure software engineering, and full-stack development."
     />
 
-    <meta name="twitter:image" content="https://shreyanshjain.vercel.app/og-image.png" />
+    <meta name="twitter:image" content="https://shreyanshjain.vercel.app/images/og-image.png" />
 
-    <meta name="twitter:image:alt" content="SHREYANSH.SYS Portfolio" />
+    <meta name="twitter:image:alt" content="Shreyansh Jain Portfolio" />
 
     <!-- ================= STRUCTURED DATA ================= -->
 
@@ -126,13 +145,13 @@
             "@id": "https://shreyanshjain.vercel.app/#person",
             "name": "Shreyansh Jain",
             "url": "https://shreyanshjain.vercel.app/",
-            "image": "https://shreyanshjain.vercel.app/og-image.png",
-            "description": "Software Engineer specializing in AI, cybersecurity, and secure software engineering.",
-            "jobTitle": "Software Engineer",
+            "image": "https://shreyanshjain.vercel.app/images/og-image.png",
+            "description": "BCA student building full-stack apps and AI tools in New Delhi.",
+            "jobTitle": "Full-stack developer",
             "mainEntityOfPage": {
               "@id": "https://shreyanshjain.vercel.app/#profile"
             },
-            "alumniOf": {
+            "affiliation": {
               "@type": "CollegeOrUniversity",
               "name": "Maharaja Agrasen Institute of Management Studies"
             },
@@ -160,7 +179,7 @@
           {
             "@type": "Organization",
             "@id": "https://shreyanshjain.vercel.app/#organization",
-            "name": "SHREYANSH.SYS",
+            "name": "Shreyansh Jain",
             "url": "https://shreyanshjain.vercel.app/",
             "logo": {
               "@type": "ImageObject",
@@ -171,7 +190,7 @@
             "@type": "WebSite",
             "@id": "https://shreyanshjain.vercel.app/#website",
             "url": "https://shreyanshjain.vercel.app/",
-            "name": "SHREYANSH.SYS",
+            "name": "Shreyansh Jain",
             "author": {
               "@id": "https://shreyanshjain.vercel.app/#person"
             },
@@ -189,8 +208,8 @@
           },
           {
             "@type": "SoftwareSourceCode",
-            "name": "SHREYANSH.SYS",
-            "codeRepository": "https://github.com/sj-builds",
+            "name": "Shreyansh Jain",
+            "codeRepository": "https://github.com/sj-builds/shreyanshjain-portfolio",
             "programmingLanguage": ["TypeScript", "React"],
             "runtimePlatform": "Web Browser",
             "author": {
@@ -207,7 +226,7 @@
 
     <noscript>
       <p style="font-family: sans-serif; text-align: center; padding: 2rem">
-        JavaScript is required to run SHREYANSH.SYS.
+        Shreyansh Jain · Full-stack developer in New Delhi. <a style="color:lightblue" href="/documents/Shreyansh_Jain_Resume.pdf">View résumé</a> or <a style="color:lightblue" href="https://github.com/sj-builds">browse GitHub</a>. Enable JavaScript for the interactive portfolio.
       </p>
     </noscript>
 

@@ -7,11 +7,11 @@ import nodemailer from "nodemailer";
 */
 
 const requiredEnv = [
+  "OWNER_EMAIL",
   "SMTP_HOST",
   "SMTP_PORT",
   "SMTP_EMAIL",
   "SMTP_PASSWORD",
-  "OWNER_EMAIL",
   "SITE_URL",
 ];
 
@@ -97,14 +97,14 @@ export async function sendVerificationEmail({
 }) {
   const safeName = escapeHtml(name);
 
-  const verifyUrl = `${process.env.SITE_URL}/verify-contact?token=${token}`;
+  const verifyUrl = `${new URL(process.env.SITE_URL!).origin}/verify-contact#token=${token}`;
 
   await transporter.sendMail({
-    from: `"SHREYANSH.SYS Security" <${process.env.SMTP_EMAIL}>`,
+    from: `"Shreyansh Jain Security" <${process.env.SMTP_EMAIL}>`,
 
     to: email,
 
-    subject: "Verify your email — SHREYANSH.SYS",
+    subject: "Verify your email — Shreyansh Jain",
 
     html: `
 
@@ -116,7 +116,7 @@ font-family:Arial,sans-serif;
 ">
 
 <h1 style="color:#00e5ff">
-SHREYANSH.SYS
+Shreyansh Jain
 </h1>
 
 
@@ -126,7 +126,7 @@ Hello <b>${safeName}</b>,
 
 
 <p>
-Confirm your email address to securely deliver your message.
+Review and confirm your message. If you did not request this message, ignore this email.
 </p>
 
 
@@ -141,13 +141,13 @@ font-weight:bold;
 text-decoration:none;
 ">
 
-Verify Email
+Review message
 
 </a>
 
 
 <p style="color:#aaa">
-This verification link expires automatically.
+This link expires in 30 minutes.
 </p>
 
 
@@ -185,7 +185,7 @@ export async function sendContactNotification({
   const safeMessage = escapeHtml(message);
 
   await transporter.sendMail({
-    from: `"SHREYANSH.SYS Contact" <${process.env.SMTP_EMAIL}>`,
+    from: `"Shreyansh Jain Contact" <${process.env.SMTP_EMAIL}>`,
 
     to: process.env.OWNER_EMAIL,
 
@@ -238,7 +238,7 @@ ${safeMessage}
 
 <small style="color:#aaa">
 
-Stored securely inside SHREYANSH.SYS
+Stored securely inside Shreyansh Jain
 
 </small>
 
@@ -259,11 +259,11 @@ export async function sendVisitorConfirmation({ email, name }: { email: string; 
   const safeName = escapeHtml(name);
 
   await transporter.sendMail({
-    from: `"SHREYANSH.SYS" <${process.env.SMTP_EMAIL}>`,
+    from: `"Shreyansh Jain" <${process.env.SMTP_EMAIL}>`,
 
     to: email,
 
-    subject: "Transmission Verified — SHREYANSH.SYS",
+    subject: "Transmission Verified — Shreyansh Jain",
 
     html: `
 
@@ -296,11 +296,7 @@ Your message successfully reached my secure contact channel.
 </p>
 
 
-<p>
 
-Response window: usually within 24 hours.
-
-</p>
 
 
 <br/>
@@ -308,7 +304,7 @@ Response window: usually within 24 hours.
 
 <small style="color:#aaa">
 
-SHREYANSH.SYS Secure Gateway
+Shreyansh Jain Secure Gateway
 
 </small>
 

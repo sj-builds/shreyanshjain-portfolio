@@ -1,183 +1,180 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-
+import {
+  generateRegistrationOptions,
+  generateAuthenticationOptions,
+  verifyRegistrationResponse,
+  verifyAuthenticationResponse,
+} from "@simplewebauthn/server";
 import { prisma } from "./lib/prisma.js";
-
-import { hashToken, secureCompare, isExpired } from "../src/lib/token.js";
-
+import { hashToken } from "../src/lib/token.js";
 import { sendContactNotification, sendVisitorConfirmation } from "../src/lib/mail.js";
+import { logSecurityEvent, SECURITY_EVENTS, checkRateLimit } from "../src/lib/security.js";
 
-import { logSecurityEvent, SECURITY_EVENTS } from "../src/lib/security.js";
-
-export default async function handler(
-  req: VercelRequest,
-
-  res: VercelResponse,
-) {
-  if (req.method !== "GET") {
-    return res.status(405).json({
-      success: false,
-
-      error: "METHOD_NOT_ALLOWED",
-    });
-  }
-
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  res.setHeader("Cache-Control", "no-store");
+  const fail = (code = 400) => res.status(code).json({ success: false });
+  if (req.method !== "POST") return fail(405);
   try {
-    const token = req.query.token;
-
-    if (!token || typeof token !== "string") {
-      return res.status(400).json({
-        success: false,
-
-        error: "TOKEN_REQUIRED",
-      });
-    }
-
-    const tokenHash = hashToken(token);
-
-    const message = await prisma.message.findFirst({
-      where: {
-        verificationTokenHash: tokenHash,
-
-        verified: false,
-      },
-    });
-
-    if (!message) {
-      await logSecurityEvent({
-        event: SECURITY_EVENTS.INVALID_TOKEN,
-      });
-
-      return res.status(400).json({
-        success: false,
-
-        error: "INVALID_TOKEN",
-      });
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Timing Safe Check
-    |--------------------------------------------------------------------------
-    */
-
+    const { origin, hostname: rpID, protocol } = new URL(process.env.SITE_URL!);
+    if ((protocol !== "https:" && rpID !== "localhost") || req.headers.origin !== origin)
+      return fail(403);
+    if (!req.headers["content-type"]?.toLowerCase().startsWith("application/json"))
+      return fail(415);
+    const { token, step, proof } = req.body ?? {};
     if (
-      !message.verificationTokenHash ||
-      !secureCompare(
-        tokenHash,
+      typeof token !== "string" ||
+      !/^[\da-f]{64}$/.test(token) ||
+      !["review", "enroll", "confirm", "email"].includes(step)
+    )
+      return fail();
+    const ip = req.headers["x-forwarded-for"]?.toString().split(",")[0]?.trim() || "unknown";
+    if (!(await checkRateLimit({ identifier: "approval:" + ip, limit: 36, windowMinutes: 10 })))
+      return fail(429);
+    const verificationTokenHash = hashToken(token);
+    const find = {
+      verificationTokenHash,
+      verified: false,
+      verificationExpires: { gt: new Date() },
+    };
+    const draft = await prisma.message.findFirst({ where: find });
+    if (!draft) return fail(410);
+    const id = draft.id;
+    // The server controls the mode. A client cannot downgrade a passkey request.
+    if (process.env.CONTACT_PASSKEYS !== "on") {
+      if (step === "review")
+        return res.status(200).json({
+          success: true,
+          step: "email",
+          draft: { name: draft.name, email: draft.email, message: draft.message },
+        });
+      if (step !== "email") return fail();
+      const result = await prisma.message.updateMany({
+        where: { ...find, id },
+        data: {
+          verified: true,
+          verifiedAt: new Date(),
+          verificationTokenHash: null,
+          verificationExpires: null,
+        },
+      });
+      if (result.count !== 1) return fail(409);
+    } else {
+      if (step === "email") return fail();
+      const emailHash = hashToken(draft.email);
+      const saved = await prisma.contactPasskey.findUnique({ where: { emailHash } });
 
-        message.verificationTokenHash,
+      if (step === "review") {
+        const options = saved
+          ? await generateAuthenticationOptions({
+              rpID,
+              timeout: 90000,
+              userVerification: "required",
+              allowCredentials: [{ id: saved.credentialId }],
+            })
+          : await generateRegistrationOptions({
+              rpID,
+              rpName: "Shreyansh Jain",
+              userName: draft.email,
+              timeout: 90000,
+              attestationType: "none",
+              authenticatorSelection: { userVerification: "required", residentKey: "preferred" },
+            });
+        const result = await prisma.message.updateMany({
+          where: { ...find, id, approvalAttempts: { lt: 8 } },
+          data: {
+            approvalChallenge: options.challenge,
+            approvalExpires: new Date(Date.now() + 180000),
+            approvalAttempts: { increment: 1 },
+          },
+        });
+        if (!result.count) return fail(429);
+        return res.status(200).json({
+          success: true,
+          step: saved ? "confirm" : "enroll",
+          options,
+          draft: { name: draft.name, message: draft.message, email: draft.email },
+        });
+      }
+      const challenge = draft.approvalChallenge;
+      if (
+        !challenge ||
+        !proof ||
+        typeof proof.id !== "string" ||
+        JSON.stringify(proof).length > 65536
       )
-    ) {
-      return res.status(400).json({
-        success: false,
-
-        error: "TOKEN_MISMATCH",
+        return fail();
+      // Claim this challenge once, even when the browser returns an invalid proof.
+      const claimed = await prisma.message.updateMany({
+        where: { ...find, id, approvalChallenge: challenge, approvalExpires: { gt: new Date() } },
+        data: { approvalChallenge: null, approvalExpires: null },
       });
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Expiry Check
-    |--------------------------------------------------------------------------
-    */
-
-    if (!message.verificationExpires || isExpired(message.verificationExpires)) {
-      await logSecurityEvent({
-        event: SECURITY_EVENTS.INVALID_TOKEN,
-
-        email: message.email,
+      if (claimed.count !== 1) return fail(409);
+      const expected = {
+        expectedOrigin: origin,
+        expectedRPID: rpID,
+        expectedChallenge: challenge,
+        requireUserVerification: true,
+      };
+      if (step === "enroll") {
+        if (saved) return fail(409);
+        const registration = await verifyRegistrationResponse({
+          ...expected,
+          response: proof,
+        }).catch(() => null);
+        if (!registration?.verified || !registration.registrationInfo?.userVerified) return fail();
+        const key = registration.registrationInfo.credential;
+        // Registration alone never authorizes delivery. Require a separate signed assertion.
+        await prisma.contactPasskey.create({
+          data: {
+            emailHash,
+            credentialId: key.id,
+            publicKey: Buffer.from(key.publicKey).toString("base64url"),
+            counter: BigInt(key.counter),
+          },
+        });
+        return res.status(200).json({ success: true, step: "registered" });
+      }
+      if (!saved || proof.id !== saved.credentialId) return fail();
+      const auth = await verifyAuthenticationResponse({
+        ...expected,
+        response: proof,
+        credential: {
+          id: saved.credentialId,
+          publicKey: new Uint8Array(Buffer.from(saved.publicKey, "base64url")),
+          counter: Number(saved.counter),
+        },
+      }).catch(() => null);
+      if (!auth?.verified || !auth.authenticationInfo.userVerified) return fail();
+      const verified = await prisma.$transaction(async (tx) => {
+        const updated = await tx.message.updateMany({
+          where: { ...find, id, approvalChallenge: null, verificationExpires: { gt: new Date() } },
+          data: {
+            verified: true,
+            verifiedAt: new Date(),
+            verificationTokenHash: null,
+            verificationExpires: null,
+          },
+        });
+        if (updated.count !== 1) return false;
+        await tx.contactPasskey.update({
+          where: { emailHash, credentialId: saved.credentialId, counter: saved.counter },
+          data: { counter: BigInt(auth.authenticationInfo.newCounter) },
+        });
+        return true;
       });
-
-      return res.status(410).json({
-        success: false,
-
-        error: "TOKEN_EXPIRED",
-      });
+      if (!verified) return fail(409);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Database Verification
-    |--------------------------------------------------------------------------
-    */
-
-    const verifiedMessage = await prisma.message.update({
-      where: {
-        id: message.id,
-      },
-
-      data: {
-        verified: true,
-
-        verifiedAt: new Date(),
-
-        verificationTokenHash: null,
-
-        verificationExpires: null,
-      },
-    });
-
-    /*
-    |--------------------------------------------------------------------------
-    | Post Verification Emails
-    |
-    | IMPORTANT:
-    | Email failure should NOT undo verification
-    |--------------------------------------------------------------------------
-    */
-
-    try {
-      await Promise.all([
-        sendContactNotification({
-          name: verifiedMessage.name,
-
-          email: verifiedMessage.email,
-
-          subject: verifiedMessage.subject,
-
-          message: verifiedMessage.message,
-        }),
-
-        sendVisitorConfirmation({
-          name: verifiedMessage.name,
-
-          email: verifiedMessage.email,
-        }),
-      ]);
-    } catch (emailError) {
-      console.error(
-        "POST VERIFY EMAIL FAILED:",
-
-        emailError,
-      );
-    }
-
-    await logSecurityEvent({
-      event: SECURITY_EVENTS.EMAIL_VERIFIED,
-
-      email: verifiedMessage.email,
-
-      metadata: {
-        messageId: verifiedMessage.id,
-      },
-    });
-
-    return res.status(200).json({
-      success: true,
-
-      message: "EMAIL_VERIFIED",
-    });
-  } catch (error) {
-    console.error(
-      "VERIFY ERROR:",
-
-      error,
-    );
-
-    return res.status(500).json({
-      success: false,
-
-      error: "SERVER_ERROR",
-    });
+    const { name, email, subject, message } = draft;
+    const results = await Promise.allSettled([
+      sendContactNotification({ name, email, subject, message }),
+      sendVisitorConfirmation({ name, email }),
+      logSecurityEvent({ event: SECURITY_EVENTS.EMAIL_VERIFIED, metadata: { messageId: id } }),
+    ]);
+    if (results.some((r) => r.status === "rejected"))
+      console.error("Verified contact follow-up failed", id);
+    return res.status(200).json({ success: true, step: "delivered" });
+  } catch {
+    console.error("Contact approval failed");
+    return fail(500);
   }
 }

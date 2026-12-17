@@ -49,6 +49,14 @@ export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
     adapter,
+    // The existing inbox predates the additive passkey migration. Do not
+    // read its new columns on any route until the server flag is enabled.
+    omit:
+      process.env.CONTACT_PASSKEYS === "on"
+        ? {}
+        : {
+            message: { approvalAttempts: true, approvalChallenge: true, approvalExpires: true },
+          },
 
     log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
   });

@@ -1,6 +1,6 @@
 {
   "id": "/",
-  "name": "SHREYANSH.SYS",
+  "name": "Shreyansh Jain",
   "short_name": "SJ",
   "description": "Official software engineering, AI, and cybersecurity portfolio of Shreyansh Jain.",
 
@@ -13,8 +13,8 @@
 
   "orientation": "portrait-primary",
 
-  "background_color": "#05070a",
-  "theme_color": "#05070a",
+  "background_color": "#04070e",
+  "theme_color": "#04070e",
 
   "categories": ["portfolio", "developer", "technology", "productivity"],
 

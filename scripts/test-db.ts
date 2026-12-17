@@ -21,8 +21,7 @@ async function main() {
     },
   });
 
-  console.log("Message saved:");
-  console.log(message);
+  process.stdout.write("Test message saved " + message.id + "\n");
 }
 
 main()

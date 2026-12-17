@@ -56,3 +56,7 @@ Thumbs.db
 
 # Misc
 *.local
+# Local renderer files
+artwork/*.blend[0-9]*
+artwork/orbit
+__pycache__/

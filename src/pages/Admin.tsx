@@ -1,10 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { motion } from "framer-motion";
 
 import { Archive, Eye, EyeOff, LogOut, Search, RefreshCcw, ShieldCheck } from "lucide-react";
-
-import { CustomCursor } from "@/components/CustomCursor";
 
 const TOKEN_KEY = "admin-token";
 
@@ -64,15 +62,15 @@ export function Admin() {
 
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  function clearTimer() {
+  const clearTimer = useCallback(() => {
     if (timer.current) {
       clearTimeout(timer.current);
 
       timer.current = null;
     }
-  }
+  }, []);
 
-  function logout() {
+  const logout = useCallback(() => {
     clearTimer();
 
     sessionStorage.removeItem(TOKEN_KEY);
@@ -91,25 +89,28 @@ export function Admin() {
     setPassword("");
 
     setOtp("");
-  }
+  }, [clearTimer]);
 
-  function startSession(duration = DEFAULT_SESSION_MS) {
-    clearTimer();
+  const startSession = useCallback(
+    (duration = DEFAULT_SESSION_MS) => {
+      clearTimer();
 
-    sessionStorage.setItem(
-      EXPIRY_KEY,
+      sessionStorage.setItem(
+        EXPIRY_KEY,
 
-      String(Date.now() + duration),
-    );
+        String(Date.now() + duration),
+      );
 
-    timer.current = setTimeout(
-      logout,
+      timer.current = setTimeout(
+        logout,
 
-      duration,
-    );
-  }
+        duration,
+      );
+    },
+    [clearTimer, logout],
+  );
 
-  async function loadMessages() {
+  const loadMessages = useCallback(async () => {
     setLoading(true);
 
     try {
@@ -163,7 +164,7 @@ export function Admin() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [logout]);
 
   useEffect(() => {
     async function restore() {
@@ -201,7 +202,7 @@ export function Admin() {
     restore();
 
     return () => clearTimer();
-  }, []);
+  }, [clearTimer, logout, loadMessages, startSession]);
 
   async function login() {
     if (processing) return;
@@ -383,8 +384,6 @@ font-mono
   if (!authenticated) {
     return (
       <>
-        <CustomCursor />
-
         <main
           className="
 min-h-screen
@@ -538,8 +537,6 @@ disabled:opacity-50
 
   return (
     <>
-      <CustomCursor />
-
       <main
         className="
 min-h-screen

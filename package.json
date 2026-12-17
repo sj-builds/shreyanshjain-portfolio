@@ -1,18 +1,21 @@
 {
   "name": "shreyansh-portfolio",
-  "version": "1.0.0",
-  "description": "Premium cybersecurity portfolio website for Shreyansh Jain.",
+  "version": "2.0.0",
+  "description": "Shreyansh Jain’s interactive portfolio, project gallery and verified contact inbox.",
   "private": true,
   "license": "UNLICENSED",
   "sideEffects": false,
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "prisma generate && vite build",
+    "build": "prisma generate && vite build && node scripts/offline.mjs",
     "postinstall": "prisma generate",
     "preview": "vite preview",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "build:static": "vite build --mode standalone && node scripts/offline.mjs",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.api.json",
+    "test": "node --import tsx --test tests/*.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/space-grotesk": "^5.2.10",
@@ -21,6 +24,8 @@
     "@otplib/preset-default": "^12.0.1",
     "@prisma/adapter-neon": "^7.8.0",
     "@prisma/client": "^7.8.0",
+    "@simplewebauthn/browser": "^13.3.0",
+    "@simplewebauthn/server": "^13.3.3",
     "@tailwindcss/vite": "^4.2.1",
     "@vercel/analytics": "^2.0.1",
     "@vercel/functions": "^3.7.5",

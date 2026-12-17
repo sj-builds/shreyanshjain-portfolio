@@ -1,0 +1,323 @@
+import { useEffect, useRef, useState } from "react";
+import { Maximize2, Minimize2, Minus, Plus, RotateCcw, ScanLine, Orbit, Pause } from "lucide-react";
+import type { View, hardware, software } from "@/lib/model";
+import type projects from "@/data/projects.json";
+
+const initial: View = { yaw: 0.46, pitch: 0.43, zoom: 0.55, wire: false };
+type Renderer = ReturnType<typeof software> | NonNullable<ReturnType<typeof hardware>>;
+type Action = "zoom in" | "zoom out" | "reset" | "spin" | "wire";
+export function Viewer({ work, motion }: { work: (typeof projects)[number]; motion: boolean }) {
+  const stage = useRef<HTMLDivElement>(null);
+  const action = useRef<(name: Action) => void>(() => {});
+  const [state, setState] = useState("loading");
+  const [expanded, setExpanded] = useState(false);
+  const [spin, setSpin] = useState(false);
+  const [wire, setWire] = useState(false);
+  useEffect(() => {
+    const el = stage.current!;
+    const [canvas, backup] = el.querySelectorAll("canvas");
+    const controller = new AbortController(),
+      { signal } = controller;
+    let renderer: Renderer | undefined;
+    const target = { ...initial },
+      view = { ...initial };
+    const pointers = new Map<number, { x: number; y: number }>();
+    let dragTime = 0;
+    let frame = 0,
+      last = 0,
+      velocity = 0,
+      pinched = 0,
+      turning = false,
+      slow = 0;
+    const request = () => {
+      if (renderer && !frame && !document.hidden) frame = requestAnimationFrame(render);
+    };
+    const turn = (v: boolean) => {
+      turning = v;
+      setSpin(v);
+      velocity = 0;
+      request();
+    };
+    const move = () => {
+      target.zoom = Math.max(0.26, Math.min(0.92, target.zoom));
+      target.pitch = Math.max(-1.36, Math.min(1.36, target.pitch));
+      request();
+    };
+    function render(now: number) {
+      frame = 0;
+      if (!renderer || signal.aborted) return;
+      const elapsed = last ? now - last : 16;
+      const dt = Math.min(48, elapsed);
+      last = now;
+      if (turning) target.yaw += dt * 0.00028;
+      if (!pointers.size && Math.abs(velocity) > 0.000035) {
+        target.yaw += velocity * dt;
+        velocity *= Math.exp(-dt / 230);
+      }
+      let changing = false;
+      const weight =
+        motion && (renderer.gpu || (!pointers.size && elapsed < 65))
+          ? 1 - Math.exp(-dt / (pointers.size ? 19 : 92))
+          : 1;
+      for (const k of ["yaw", "pitch", "zoom"] as const) {
+        const d = target[k] - view[k];
+        if (Math.abs(d) > 0.00035 && weight < 1) {
+          view[k] += d * weight;
+          changing = true;
+        } else view[k] = target[k];
+      }
+      view.wire = target.wire;
+      renderer.draw(view);
+      if (turning && elapsed > 52 && ++slow >= 8) {
+        turn(false);
+        slow = 0;
+      }
+      if (changing || turning || (!pointers.size && Math.abs(velocity) > 0.000035)) request();
+      else last = 0;
+    }
+    function resize() {
+      if (!renderer) return;
+      const dest = renderer.gpu ? canvas : backup;
+      const { clientWidth: w, clientHeight: h } = el;
+      const ratio = Math.min(
+        devicePixelRatio || 1,
+        2,
+        (renderer.gpu ? 1050 : 470) / Math.max(1, w, h),
+      );
+      dest.width = Math.max(1, Math.round(w * ratio));
+      dest.height = Math.max(1, Math.round(h * ratio));
+      request();
+    }
+    const obs = new ResizeObserver(resize);
+    obs.observe(el);
+    action.current = (name) => {
+      if (name === "spin") {
+        turn(!turning);
+        return;
+      }
+      if (name !== "wire") turn(false);
+      if (name === "reset") {
+        // Return via the nearest equivalent angle, even after many full turns.
+        const arc = Math.atan2(Math.sin(view.yaw - initial.yaw), Math.cos(view.yaw - initial.yaw));
+        view.yaw = initial.yaw + arc;
+        Object.assign(target, initial);
+      }
+      if (name === "zoom in") target.zoom *= 1.2;
+      if (name === "zoom out") target.zoom /= 1.2;
+      if (name === "wire") target.wire = !target.wire;
+      setWire(target.wire);
+      move();
+    };
+    // Never capture document zoom or scroll over an embedded preview.
+    el.addEventListener(
+      "wheel",
+      (e) => {
+        if (!renderer || e.ctrlKey || e.metaKey || !el.closest(".expanded-view")) return;
+        e.preventDefault();
+        turn(false);
+        const dy = e.deltaY * (e.deltaMode === 1 ? 16 : 1);
+        target.zoom *= Math.exp(-Math.max(-180, Math.min(180, dy)) * 0.0016);
+        move();
+      },
+      { passive: false, signal },
+    );
+    el.addEventListener(
+      "dblclick",
+      () => {
+        if (!renderer) return;
+        turn(false);
+        target.zoom = target.zoom > initial.zoom * 1.2 ? initial.zoom : 0.78;
+        move();
+      },
+      { signal },
+    );
+    const distance = () => {
+      const [a, b] = pointers.values();
+      return b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+    };
+    el.addEventListener(
+      "pointerdown",
+      (e) => {
+        if (!renderer || e.button !== 0) return;
+        el.setPointerCapture(e.pointerId);
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        pinched = distance();
+        turn(false);
+      },
+      { signal },
+    );
+    el.addEventListener(
+      "pointermove",
+      (e) => {
+        const prev = pointers.get(e.pointerId);
+        if (!prev) return;
+        dragTime = e.timeStamp;
+        const dx = e.clientX - prev.x,
+          dy = e.clientY - prev.y;
+        prev.x = e.clientX;
+        prev.y = e.clientY;
+        if (pointers.size > 1) {
+          const next = distance();
+          if (pinched > 10) target.zoom *= next / pinched;
+          pinched = next;
+          velocity = 0;
+        } else {
+          const delta = (dx * 4.2) / el.clientWidth;
+          target.yaw += delta;
+          target.pitch += (dy * 3.5) / el.clientHeight;
+          if (motion && renderer?.gpu) velocity = Math.max(-0.004, Math.min(0.004, delta * 0.034));
+        }
+        move();
+      },
+      { signal },
+    );
+    el.addEventListener(
+      "lostpointercapture",
+      (e) => {
+        pointers.delete(e.pointerId);
+        if (e.timeStamp - dragTime > 100) velocity = 0;
+        request();
+      },
+      { signal },
+    );
+    el.addEventListener(
+      "keydown",
+      (e) => {
+        if (
+          !["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown", "Home", "+", "=", "-"].includes(
+            e.key,
+          )
+        )
+          return;
+        e.preventDefault();
+        turn(false);
+        if (e.key === "Home") action.current("reset");
+        if (e.key === "ArrowRight") target.yaw += 0.22;
+        if (e.key === "ArrowLeft") target.yaw -= 0.22;
+        if (e.key === "ArrowUp") target.pitch -= 0.16;
+        if (e.key === "ArrowDown") target.pitch += 0.16;
+        if (e.key === "+" || e.key === "=") target.zoom *= 1.2;
+        if (e.key === "-") target.zoom /= 1.2;
+        move();
+      },
+      { signal },
+    );
+    document.addEventListener(
+      "visibilitychange",
+      () => {
+        last = 0;
+        request();
+      },
+      { signal },
+    );
+    async function open() {
+      try {
+        const { loadModel, software, hardware } = await import("@/lib/model");
+        const model = await loadModel(work.art, signal);
+        if (signal.aborted) return;
+        function fallback() {
+          renderer?.free();
+          renderer = software(backup, model);
+          turn(false);
+          resize();
+          setState("software");
+        }
+        try {
+          renderer = hardware(canvas, model);
+        } catch {
+          renderer = undefined;
+        }
+        if (!renderer) {
+          fallback();
+          return;
+        }
+        canvas.addEventListener("webglcontextlost", fallback, { once: true, signal });
+        resize();
+        setState("hardware");
+        if (motion) {
+          view.yaw = -0.36;
+          view.zoom = 0.25;
+          turn(true);
+        }
+      } catch {
+        if (!signal.aborted) setState("poster");
+      }
+    }
+    void open();
+    return () => {
+      controller.abort();
+      obs.disconnect();
+      cancelAnimationFrame(frame);
+      renderer?.free();
+    };
+  }, [work.art, motion]);
+  const live = state === "hardware" || state === "software";
+  return (
+    <div className={"viewer" + (expanded ? " expanded-view" : "")} data-render={state}>
+      <div
+        className="turntable"
+        ref={stage}
+        tabIndex={live ? 0 : -1}
+        role="group"
+        aria-label={
+          work.title +
+          " model. Drag or press the arrow keys to rotate. Pinch or use plus and minus to zoom."
+        }
+      >
+        <canvas hidden={state !== "hardware"} />
+        <canvas hidden={state !== "software"} />
+        {!live && <img src={"/work/" + work.art + ".webp"} alt={work.title} />}
+      </div>
+      <div className="model-help">
+        {live
+          ? expanded
+            ? "Drag to rotate · Pinch or scroll to zoom"
+            : "Drag to rotate · Pinch or use + / − to zoom"
+          : state === "poster"
+            ? "Project illustration"
+            : "Loading model…"}
+      </div>
+      {live && (
+        <div className="model-tools" aria-label="3D view controls">
+          <button aria-label="Zoom out" onClick={() => action.current("zoom out")}>
+            <Minus />
+          </button>
+          <button aria-label="Zoom in" onClick={() => action.current("zoom in")}>
+            <Plus />
+          </button>
+          <button
+            aria-label="Reset view"
+            title="Reset view"
+            onClick={() => action.current("reset")}
+          >
+            <RotateCcw />
+          </button>
+          {motion && (
+            <button
+              aria-label={spin ? "Pause rotation" : "Rotate automatically"}
+              title={spin ? "Pause rotation" : "Rotate automatically"}
+              onClick={() => action.current("spin")}
+            >
+              {spin ? <Pause /> : <Orbit />}
+            </button>
+          )}
+          <button
+            aria-pressed={expanded}
+            aria-label={expanded ? "Exit immersive view" : "Immersive view"}
+            title={expanded ? "Exit immersive view" : "Immersive view"}
+            onClick={() => {
+              stage.current?.closest("dialog")?.scrollTo(0, 0);
+              setExpanded(!expanded);
+            }}
+          >
+            {expanded ? <Minimize2 /> : <Maximize2 />}
+          </button>
+          <button className="xray" aria-pressed={wire} onClick={() => action.current("wire")}>
+            <ScanLine />
+            X-ray
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

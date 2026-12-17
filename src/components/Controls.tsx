@@ -1,0 +1,441 @@
+import { dismissDialog } from "@/lib/dialog";
+import { useEffect, useRef, useState } from "react";
+import {
+  X,
+  Mic,
+  Volume2,
+  VolumeX,
+  Activity,
+  Check,
+  Orbit,
+  Smartphone,
+  Sparkles,
+  ArrowUp,
+  ArrowUpRight,
+  FileText,
+  RotateCcw,
+  Square,
+  Box,
+} from "lucide-react";
+import projects from "@/data/projects.json";
+import { answer, compare, work, palettes, type Answer } from "@/lib/guide";
+import { available, summarize } from "@/lib/localModel";
+import profile from "@/data/profile.json";
+
+type Props = {
+  close: () => void;
+  theme: string;
+  setTheme: (theme: string) => void;
+  sound: boolean;
+  setSound: (v: boolean) => void;
+  motion: boolean;
+  toggle: () => void;
+  haptics: boolean;
+  setHaptics: (v: boolean) => void;
+  guide: boolean;
+  choose: (i: number) => void;
+};
+type Speech = {
+  start: () => void;
+  abort: () => void;
+  lang: string;
+  onerror: () => void;
+  onend: () => void;
+  onresult: (event: { results: { transcript: string }[][] }) => void;
+};
+type VoiceWindow = Window & {
+  SpeechRecognition?: new () => Speech;
+  webkitSpeechRecognition?: new () => Speech;
+};
+const SpeechInput =
+  (window as VoiceWindow).SpeechRecognition ?? (window as VoiceWindow).webkitSpeechRecognition;
+type Turn = { question: string; result: Answer };
+function Summary({ text }: { text: string }) {
+  const [value, set] = useState("");
+  const [pending, setPending] = useState(false);
+  const job = useRef<AbortController | null>(null);
+  useEffect(() => () => job.current?.abort(), []);
+  async function start() {
+    setPending(true);
+    const controller = (job.current = new AbortController());
+    const timer = setTimeout(() => controller.abort(), 12000);
+    const response = await summarize(text, controller.signal);
+    clearTimeout(timer);
+    if (job.current === controller) {
+      set(response ?? "The local model was unavailable. The full answer is above.");
+      setPending(false);
+    }
+  }
+  return value ? (
+    <aside aria-live="polite">
+      <small>On-device AI summary</small>
+      {value}
+    </aside>
+  ) : (
+    <button className="github-link" onClick={start} disabled={pending}>
+      <Sparkles size={16} />
+      {pending ? "Summarizing…" : "Summarize on device"}
+    </button>
+  );
+}
+function Guide({ choose, setTheme, close, motion }: Props) {
+  const [query, setQuery] = useState("");
+  const [match, setMatch] = useState(false);
+  const [history, setHistory] = useState<Turn[]>([]);
+  const [listening, listen] = useState(false);
+  const [native, setNative] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [speaking, speak] = useState(false);
+  const active = useRef<Speech | null>(null);
+  const speaker = useRef<SpeechSynthesisUtterance | null>(null);
+  const stream = useRef<HTMLDivElement>(null);
+  const last = history.at(-1)?.result;
+  function cancel() {
+    const mic = active.current;
+    active.current = null;
+    mic?.abort();
+    if (speaker.current) window.speechSynthesis?.cancel();
+    speaker.current = null;
+  }
+  useEffect(() => {
+    let live = true;
+    void available().then((ok) => {
+      if (live) setNative(ok);
+    });
+    return () => {
+      live = false;
+      cancel();
+    };
+  }, []);
+  useEffect(() => {
+    const area = stream.current;
+    const message = area?.lastElementChild as HTMLElement | null;
+    if (area && message)
+      area.scrollTo({ top: message.offsetTop - 5, behavior: motion ? "smooth" : "instant" });
+  }, [history, motion]);
+  function stop() {
+    cancel();
+    speak(false);
+    listen(false);
+    setNotice("");
+  }
+  function read(text: string) {
+    stop();
+    if (speaking || !window.speechSynthesis) return;
+    const line = (speaker.current = new SpeechSynthesisUtterance(text));
+    line.lang = "en-IN";
+    line.onend = line.onerror = () => {
+      if (line === speaker.current) speak(false);
+    };
+    speak(true);
+    speechSynthesis.speak(line);
+  }
+  function run(q: string) {
+    if (!q.trim()) return;
+    stop();
+    const result = match ? compare(q) : answer(q, last?.related);
+    if (result.theme) setTheme(result.theme);
+    const only = result.related?.length === 1 ? result.related[0] : undefined;
+    if (
+      !match &&
+      only !== undefined &&
+      only < projects.length &&
+      /^(show|open|view|explore|launch)\b/i.test(q.trim())
+    ) {
+      choose(only);
+      return;
+    }
+    setHistory((h) => [...h.slice(-11), { question: match ? "Job comparison" : q.trim(), result }]);
+    if (!match) setQuery("");
+  }
+  function voice() {
+    if (!SpeechInput) return;
+    if (listening) {
+      stop();
+      return;
+    }
+    stop();
+    const mic = new SpeechInput();
+    active.current = mic;
+    mic.lang = "en-IN";
+    listen(true);
+    mic.onresult = (e) => {
+      if (active.current === mic) run(e.results[0][0].transcript);
+    };
+    mic.onerror = () => {
+      if (active.current === mic) {
+        setNotice("Voice input is unavailable. Type your question instead.");
+        listen(false);
+      }
+    };
+    mic.onend = () => {
+      if (active.current === mic) listen(false);
+    };
+    try {
+      mic.start();
+    } catch {
+      mic.onerror();
+    }
+  }
+  function go(id: string) {
+    close();
+    requestAnimationFrame(() => {
+      const section = document.getElementById(id);
+      if (section instanceof HTMLDetailsElement) section.open = true;
+      if (!section) return;
+      location.hash = id;
+      section.scrollIntoView({ block: "start", behavior: motion ? "smooth" : "instant" });
+      const focus = section.querySelector("summary") ?? section;
+      if (!focus.hasAttribute("tabindex")) focus.setAttribute("tabindex", "-1");
+      focus.focus({ preventScroll: true });
+    });
+  }
+  return (
+    <>
+      <div className="switcher">
+        {["Ask a question", "Match a job"].map((label, i) => (
+          <button
+            key={label}
+            aria-pressed={match === !!i}
+            onClick={() => {
+              if (match === !!i) return;
+              stop();
+              setMatch(!!i);
+              setQuery("");
+              setHistory([]);
+            }}
+          >
+            {label}
+          </button>
+        ))}
+        {!!history.length && (
+          <button
+            aria-label="Clear conversation"
+            title="Clear conversation"
+            onClick={() => {
+              stop();
+              setHistory([]);
+              setQuery("");
+            }}
+          >
+            <RotateCcw size={16} />
+          </button>
+        )}
+      </div>
+      <div className="transcript" ref={stream} role="log" aria-label="Conversation">
+        {!history.length && (
+          <div className="welcome">
+            <p>
+              {match
+                ? "Paste a role to see which skills are listed and which projects demonstrate them. The comparison stays on this device."
+                : "I’m Orbit. Ask about Shreyansh’s work, compare two projects or find a role that fits his skills."}
+            </p>
+          </div>
+        )}
+        {history.map(({ question, result }, index) => {
+          const current = index === history.length - 1;
+          return (
+            <div className="turn" key={question + index + result.text}>
+              <div className="question">{question}</div>
+              <div className="reply">
+                <Orbit size={18} />
+                <p>{result.text}</p>
+              </div>
+              <div className="references">
+                {result.related?.map((i) => (
+                  <button
+                    className="github-link"
+                    key={i}
+                    onClick={() =>
+                      i < projects.length ? choose(i) : go("lab-" + (i - projects.length))
+                    }
+                  >
+                    {i < projects.length ? <Box size={16} /> : <FileText size={16} />}
+                    {work[i].title}
+                  </button>
+                ))}
+                {result.resume && (
+                  <a
+                    className="github-link"
+                    href={profile.resume.url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <FileText size={16} />
+                    View résumé
+                  </a>
+                )}
+                {result.section && (
+                  <button className="github-link" onClick={() => go(result.section!)}>
+                    <ArrowUpRight size={16} />
+                    {result.section === "certs" ? "Certifications" : "Go to " + result.section}
+                  </button>
+                )}
+                {current && window.speechSynthesis && !match && (
+                  <button
+                    className="speak"
+                    aria-label={speaking ? "Stop reading" : "Read answer aloud"}
+                    onClick={() => read(result.text)}
+                  >
+                    {speaking ? <Square size={15} /> : <Volume2 size={17} />}
+                  </button>
+                )}
+                {native && current && !match && result.text.length > 160 && (
+                  <Summary text={result.text} />
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {!match && (
+        <div className="suggestions">
+          {(
+            last?.follow ??
+            (last
+              ? ["AI projects", "Résumé", "Switch to Mars"]
+              : ["Security work", "AI projects", "Internships"])
+          ).map((item) => (
+            <button key={item} onClick={() => run(item)}>
+              {item}
+            </button>
+          ))}
+        </div>
+      )}
+      <form
+        className="prompt"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(query);
+        }}
+      >
+        {match ? (
+          <textarea
+            rows={3}
+            aria-label="Job description"
+            placeholder="Paste a job description"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        ) : (
+          <input
+            value={query}
+            aria-label="Portfolio question"
+            autoComplete="off"
+            placeholder={
+              listening
+                ? "Listening…"
+                : history.length
+                  ? "Ask a follow-up…"
+                  : "Ask about a project or skill…"
+            }
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        )}
+        {!match && SpeechInput && (
+          <button
+            type="button"
+            title="Use voice input"
+            aria-label={listening ? "Stop listening" : "Use voice input"}
+            aria-pressed={listening}
+            onClick={voice}
+          >
+            <Mic size={19} />
+          </button>
+        )}
+        <button
+          type="submit"
+          aria-label={match ? "Compare skills" : "Ask question"}
+          disabled={!query.trim()}
+        >
+          <ArrowUp size={20} />
+        </button>
+      </form>
+      <small role="status">
+        {notice ||
+          (match
+            ? "Matches listed skills and common technology names."
+            : SpeechInput
+              ? "Text stays on this device. Voice may use your browser’s online service."
+              : "Answers come from this portfolio and stay on this device.")}
+      </small>
+    </>
+  );
+}
+export function Controls(props: Props) {
+  const { close, guide, motion, toggle, theme, setTheme, sound, setSound, haptics, setHaptics } =
+    props;
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    if (matchMedia("(pointer:fine)").matches)
+      dialog.querySelector("input")?.focus({ preventScroll: true });
+    return () => dialog.close();
+  }, []);
+  const dismiss = () => dismissDialog(ref.current, close);
+  return (
+    <dialog
+      ref={ref}
+      className={guide ? "panel assistant" : "panel"}
+      aria-labelledby="controls-label"
+      onCancel={(e) => {
+        e.preventDefault();
+        dismiss();
+      }}
+      onClick={(e) => {
+        if (e.target === ref.current) dismiss();
+      }}
+    >
+      <div className="panel-inner">
+        <button className="dismiss" aria-label="Close" onClick={dismiss}>
+          <X size={20} />
+        </button>
+        <h3 id="controls-label">
+          <Orbit size={25} />
+          {guide ? "Orbit AI" : "Settings"}
+          {guide && <span className="local-label">On device</span>}
+        </h3>
+        {guide ? (
+          <Guide {...props} />
+        ) : (
+          <>
+            <p>Choose a theme</p>
+            <div className="palettes">
+              {palettes.map((t) => (
+                <button key={t} aria-pressed={theme === t} onClick={() => setTheme(t)}>
+                  <i />
+                  {t}
+                  {theme === t && <Check size={16} />}
+                </button>
+              ))}
+            </div>
+            <button className="setting" role="switch" aria-checked={motion} onClick={toggle}>
+              <Activity />
+              Motion <i />
+            </button>
+            <button
+              className="setting"
+              role="switch"
+              aria-checked={sound}
+              onClick={() => setSound(!sound)}
+            >
+              {sound ? <Volume2 /> : <VolumeX />}Sound <i />
+            </button>
+            {"vibrate" in navigator && (
+              <button
+                className="setting"
+                role="switch"
+                aria-checked={haptics}
+                onClick={() => setHaptics(!haptics)}
+              >
+                <Smartphone />
+                Touch feedback <i />
+              </button>
+            )}
+          </>
+        )}
+      </div>
+    </dialog>
+  );
+}

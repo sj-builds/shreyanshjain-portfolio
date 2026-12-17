@@ -44,7 +44,10 @@ model Message {
 
   verificationExpires DateTime?
 
-  verifiedAt DateTime?
+  verifiedAt        DateTime?
+  approvalChallenge String?
+  approvalExpires   DateTime?
+  approvalAttempts  Int       @default(dbgenerated("0"))
 
   /**
    * |--------------------------------------------------------------------------
@@ -82,6 +85,7 @@ model Message {
    * |--------------------------------------------------------------------------
    */
 
+  @@index([verificationExpires])
   @@index([email])
   @@index([verified])
   @@index([createdAt])
@@ -175,4 +179,12 @@ model RateLimit {
 
   @@index([identifier])
   @@index([expiresAt])
+}
+
+model ContactPasskey {
+  emailHash    String   @id
+  credentialId String   @unique
+  publicKey    String
+  counter      BigInt
+  createdAt    DateTime @default(now())
 }

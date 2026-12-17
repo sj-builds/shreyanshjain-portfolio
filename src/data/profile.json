@@ -2,42 +2,46 @@
   "name": "Shreyansh Jain",
   "handle": "shreyansh.sys",
   "roles": ["BCA Student", "Full Stack Developer", "Cybersecurity Enthusiast"],
-  "typing": ["React", "TypeScript", "Python", "Cybersecurity", "AI Applications"],
-  "bio": "Computer applications student building full-stack software, AI-powered applications, and secure systems. Focused on practical engineering, cybersecurity fundamentals, and solving real-world problems through technology.",
-  "about": "My interest in cybersecurity comes from understanding how software, networks, and operating systems work—and how they can fail. I enjoy learning offensive security techniques, building secure applications, and solving practical security challenges. Currently pursuing a Bachelor of Computer Applications, I am continuously improving my skills through hands-on projects, ethical hacking training, and real-world experimentation. My goal is to become a security engineer who builds software that is secure by design.",
+  "bio": "I build full-stack applications, AI tools and software that keeps your data private.",
+  "about": "What could someone learn just by opening the file? That question shaped my first Java password vault. It came up again when I built ResumeIQ, where I process uploaded résumés in memory and discard the files after analysis.",
   "location": "New Delhi, India",
   "email": "jshreyansh962@gmail.com",
   "resume": {
     "url": "/documents/Shreyansh_Jain_Resume.pdf",
     "fileName": "Shreyansh_Jain_Resume.pdf",
-    "lastUpdated": "December 2026",
-    "title": "Software Engineering Resume",
-    "description": "ATS optimized resume focused on software engineering, AI-powered full-stack projects, cybersecurity, certifications, and technical experience."
+    "lastUpdated": "December 2026"
   },
   "experience": [
     {
-      "period": "Jun 2026 - Present",
+      "title": "Java Programming Intern",
+      "org": "VaultofCodes",
+      "period": "Jul 2026",
+      "summary": "Built a password vault and a command-line task manager using Java collections, file handling and exception handling."
+    },
+    {
       "title": "Ethical Hacking Intern",
       "org": "EduSkills Academy",
-      "summary": "Developing practical offensive security skills through hands-on training in Linux, networking, web application security, penetration testing, and cybersecurity fundamentals."
+      "period": "Jul – Sep 2026",
+      "summary": "Practised network and web application security testing in guided labs using Kali Linux."
     },
     {
-      "period": "Mar 2026 - Present",
-      "title": "Member",
-      "org": "Training & Placement Cell · MAIMS",
-      "summary": "Supporting campus recruitment initiatives by coordinating placement activities, student engagement, and career development programs."
+      "title": "Executive Member",
+      "org": "BCA Training & Placement Cell · MAIMS",
+      "period": "Mar 2026 – Present",
+      "summary": "Help coordinate campus recruitment activities and career development programmes for BCA students."
     },
     {
-      "period": "Aug 2025 - Present",
+      "period": "Aug 2025 – Present",
       "title": "Bachelor of Computer Applications",
       "org": "MAIMS · GGSIPU",
-      "summary": "Building a strong foundation in computer science with a focus on cybersecurity, Python, databases, networking, operating systems, and software development."
+      "summary": "Studying software engineering, operating systems and databases. My CGPA is 9.0 and I expect to graduate in 2028."
     },
     {
-      "period": "May 2025 - Jun 2025",
+      "period": "May – Jun 2025",
       "title": "Data Analytics Intern",
       "org": "K G S V & Co.",
-      "summary": "Applied Excel and analytical techniques to manage financial documentation, organize business data, and support professional accounting workflows."
+      "summary": "Organised financial documentation and business data in Excel for a chartered accountancy firm."
     }
-  ]
+  ],
+  "leadership": "I founded CYPHEX, a cybersecurity learning community for students at MAIMS and MAIT. I also help coordinate campus recruitment for the BCA Training & Placement Cell."
 }
