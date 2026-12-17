@@ -1,0 +1,93 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { unpack } from "../src/lib/model.ts";
+import { bufferedModel } from "../src/lib/modelWorker.ts";
+
+test("all eight meshes keep their complete wireframe without duplicate edges", () => {
+  for (const name of ["vault", "city", "air", "eco"]) {
+    for (const suffix of [".mesh", ".lite.mesh"]) {
+      const bytes = readFileSync(new URL("../public/work/" + name + suffix, import.meta.url));
+      const src = suffix === ".mesh" ? gunzipSync(bytes) : bytes;
+      const { indices, edges } = unpack(Uint8Array.from(src).buffer);
+      const expected = new Set();
+      const key = (x, y) => [Math.min(x, y), Math.max(x, y)].join(",");
+      for (let i = 0; i < indices.length; i += 3) {
+        const [a, b, c] = indices.subarray(i, i + 3);
+        expected.add(key(a, b)).add(key(b, c)).add(key(c, a));
+      }
+      assert.ok(edges.length < indices.length * 2);
+      assert.equal(edges.length, expected.size * 2);
+      for (let i = 0; i < edges.length; i += 2)
+        assert.ok(expected.delete(key(edges[i], edges[i + 1])));
+      assert.equal(expected.size, 0);
+    }
+  }
+});
+test("rapid gestures enqueue only the latest view and release late frames", () => {
+  const original = { Worker: globalThis.Worker, OffscreenCanvas: globalThis.OffscreenCanvas };
+  let worker;
+  const frames = [];
+  let closed = 0,
+    ready = 0,
+    draws = 0;
+  try {
+    globalThis.OffscreenCanvas = class {
+      transferToImageBitmap() {}
+    };
+    globalThis.Worker = class {
+      constructor() {
+        worker = this;
+      }
+      postMessage(data) {
+        if (data.view) frames.push(data.view.yaw);
+      }
+      terminate() {}
+    };
+    const canvas = {
+      width: 200,
+      height: 200,
+      getContext() {
+        return {
+          clearRect() {},
+          drawImage() {
+            draws++;
+          },
+        };
+      },
+    };
+    const done = () =>
+      worker.onmessage({
+        data: {
+          width: 200,
+          height: 200,
+          close() {
+            closed++;
+          },
+        },
+      });
+    const model = bufferedModel(
+      canvas,
+      {},
+      () => {
+        throw Error("unexpected fallback");
+      },
+      () => ready++,
+    );
+    for (let i = 1; i <= 40; i++) model.draw({ yaw: i });
+    assert.deepEqual(frames, [1]);
+    done();
+    assert.deepEqual(frames, [1, 40]);
+    model.free();
+    done();
+    assert.equal(draws, 1);
+    assert.equal(ready, 1);
+    assert.equal(closed, 2);
+  } finally {
+    for (const [k, v] of Object.entries(original)) {
+      if (v === undefined) delete globalThis[k];
+      else globalThis[k] = v;
+    }
+  }
+});

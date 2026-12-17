@@ -165,16 +165,29 @@ summary {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  transition: height 0.4s var(--ease);
 }
 .topbar.filled,
 .topbar.expanded {
   background: #050812f0;
-  backdrop-filter: blur(14px);
+
   border-color: #d6e4ff18;
 }
-.filled .bar-inner {
-  height: 74px;
+@media (min-width: 801px) and (min-height: 701px) {
+  .topbar {
+    transition:
+      transform 0.32s var(--ease),
+      background-color 0.24s,
+      border-color 0.24s;
+  }
+  .topbar.filled {
+    transform: translateY(-22px);
+  }
+  .bar-inner {
+    transition: transform 0.32s var(--ease);
+  }
+  .filled .bar-inner {
+    transform: translateY(11px);
+  }
 }
 .brand {
   width: max-content;
@@ -647,8 +660,8 @@ h2 span {
 }
 @keyframes arrive {
   from {
-    opacity: 0.15;
-    transform: translateY(32px) scale(0.985);
+    opacity: 0.36;
+    transform: translateY(18px);
   }
   to {
     opacity: 1;
@@ -687,7 +700,7 @@ h2 span {
   animation: approach 0.94s var(--ease) both;
 }
 [data-motion="on"] .reveal.arrived {
-  animation: arrive 0.6s var(--ease) both;
+  animation: arrive 0.49s var(--ease) backwards;
 }
 .block-section {
   padding-block: clamp(74px, 8.5vw, 145px);
@@ -862,7 +875,6 @@ footer {
 }
 .detail::backdrop {
   background: #01050ede;
-  backdrop-filter: blur(6px);
 }
 .detail .art {
   border-radius: 0;
@@ -1214,9 +1226,7 @@ footer > span {
   .brand svg {
     width: 45px;
   }
-  .filled .bar-inner {
-    height: 66px;
-  }
+
   .bar-controls {
     gap: 11px;
   }
@@ -1714,9 +1724,7 @@ footer > span {
   .filled .bar-inner {
     padding-top: env(safe-area-inset-top);
   }
-  .filled .bar-inner {
-    height: calc(66px + env(safe-area-inset-top));
-  }
+
   .topbar nav {
     overflow-y: auto;
     max-height: calc(100dvh - var(--nav));
@@ -1890,7 +1898,7 @@ footer > span {
   animation-delay: 0.142s;
 }
 [data-motion="on"] .skill-list.arrived .skill {
-  animation: enter 0.55s var(--ease) both;
+  animation: enter 0.46s var(--ease) backwards;
 }
 [data-motion="on"] .skill-list.arrived .skill:nth-child(3) {
   animation-delay: 0.075s;

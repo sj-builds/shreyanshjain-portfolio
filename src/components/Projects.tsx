@@ -121,14 +121,54 @@ function Detail({
     </dialog>
   );
 }
-function tilt(event: React.PointerEvent<HTMLElement>) {
-  if (event.pointerType !== "mouse" || document.documentElement.dataset.motion !== "on") return;
-  const card = event.currentTarget;
-  const rect = card.getBoundingClientRect();
-  card.style.setProperty("--spot-x", event.clientX - rect.left + "px");
-  card.style.setProperty("--spot-y", event.clientY - rect.top + "px");
-  card.style.setProperty("--tiltY", ((event.clientX - rect.left) / rect.width - 0.5) * 18 + "deg");
-  card.style.setProperty("--tiltX", (0.5 - (event.clientY - rect.top) / rect.height) * 14 + "deg");
+// Sample the card once on entry. Only move the glow and the artwork,
+// with one style update per frame even for high-frequency mouse input.
+function useTilt() {
+  const frame = useRef(0);
+  const current = useRef<{
+    node: HTMLElement;
+    image: HTMLImageElement;
+    glow: HTMLElement;
+    rect: DOMRect;
+    top: number;
+    x: number;
+    y: number;
+  } | null>(null);
+  function clear() {
+    cancelAnimationFrame(frame.current);
+    frame.current = 0;
+    current.current = null;
+  }
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  function move(event: React.PointerEvent<HTMLElement>) {
+    if (event.pointerType !== "mouse" || document.documentElement.dataset.motion !== "on") return;
+    const node = event.currentTarget;
+    if (node !== current.current?.node) {
+      clear();
+      const rect = node.getBoundingClientRect();
+      current.current = {
+        node,
+        image: node.querySelector("img")!,
+        glow: node.querySelector<HTMLElement>(".glow i")!,
+        rect,
+        top: rect.top + scrollY,
+        x: 0,
+        y: 0,
+      };
+    }
+    const point = current.current;
+    point.x = event.clientX - point.rect.left;
+    point.y = event.clientY + scrollY - point.top;
+    if (!frame.current)
+      frame.current = requestAnimationFrame(() => {
+        frame.current = 0;
+        const { image, glow, rect, x, y } = point;
+        glow.style.transform = "translate3d(" + x + "px," + y + "px,0)";
+        image.style.setProperty("--tiltY", (x / rect.width - 0.5) * 15 + "deg");
+        image.style.setProperty("--tiltX", (0.5 - y / rect.height) * 12 + "deg");
+      });
+  }
+  return { onPointerMove: move, onPointerLeave: clear, onPointerCancel: clear };
 }
 export function Projects({
   selected,
@@ -139,6 +179,7 @@ export function Projects({
   setSelected: (work: Work | null) => void;
   motion: boolean;
 }) {
+  const tilt = useTilt();
   return (
     <section className="block-section wrap" aria-labelledby="projects-title" id="projects">
       <div className="section-title reveal">
@@ -159,10 +200,13 @@ export function Projects({
         {projects.map((work) => (
           <article
             className="work reveal"
-            onPointerMove={tilt}
+            {...tilt}
             key={work.art}
             style={{ "--light": work.accent } as CSSProperties}
           >
+            <span className="glow" aria-hidden="true">
+              <i />
+            </span>
             <Art work={work} />
             <div className="work-heading">
               <h3>

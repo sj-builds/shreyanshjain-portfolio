@@ -5,7 +5,7 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 
 const files = readdirSync("dist", { recursive: true })
   .filter((file) =>
-    /^(?:assets\/(?:index|scene|model)-[^/]+\.(?:css|js)|orbit\/.+\.(?:webp|bin)|work\/.+\.(?:webp|mesh)|fonts\/.+\.woff2?|documents\/.+\.pdf|icons\/.+\.(?:png|svg)|favicon.ico|site.webmanifest)$/.test(
+    /^(?:assets\/(?:index|scene|model|raster)-[^/]+\.(?:css|js)|orbit\/.+\.(?:webp|bin)|work\/.+\.(?:webp|mesh)|fonts\/.+\.woff2?|documents\/.+\.pdf|icons\/.+\.(?:png|svg)|favicon.ico|site.webmanifest)$/.test(
       file,
     ),
   )

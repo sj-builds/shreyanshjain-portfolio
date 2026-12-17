@@ -18,29 +18,59 @@ export function NavBar({
   toggleSound: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [solid, setSolid] = useState(false);
   const [active, setActive] = useState("hero");
   const bar = useRef<HTMLElement>(null);
   const menu = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const sections = [...document.querySelectorAll("main > section")];
     const header = bar.current!;
-    let frame = 0;
-    function mark() {
-      frame = 0;
-      header.classList.toggle("filled", window.scrollY > 32);
-      let current = "hero";
-      for (const section of sections) {
-        if (section.getBoundingClientRect().top <= innerHeight * 0.29) current = section.id;
-      }
-      if (scrollY + innerHeight >= document.documentElement.scrollHeight - 2) current = "contact";
-      setActive(current);
+    const nav = header.querySelector("nav")!;
+    const links = Array.from(nav.querySelectorAll("a"));
+    const tabs = new Map<string, { x: number; scale: number }>();
+    function moveTab(id: string) {
+      const tab = tabs.get(id);
+      if (tab) nav.style.setProperty("--tab-x", tab.x + "px");
+      nav.style.setProperty("--tab-scale", String(tab?.scale ?? 0));
     }
-    const scroll = () => {
-      if (!frame) frame = requestAnimationFrame(mark);
-    };
-    window.addEventListener("scroll", scroll, { passive: true });
-    window.addEventListener("resize", scroll);
-    mark();
+    let starts: number[] = [];
+    let bottom = Infinity;
+    let current = "";
+    let filled = false;
+    function mark() {
+      const y = window.scrollY;
+      const nextFilled = y > 32;
+      if (filled !== nextFilled) {
+        filled = nextFilled;
+        setSolid(filled);
+      }
+      let section = "hero";
+      for (let i = 0; i < starts.length; i++) {
+        if (y >= starts[i]) section = sections[i].id;
+      }
+      if (y >= bottom) section = "contact";
+      if (section !== current) {
+        current = section;
+        moveTab(section);
+        setActive(section);
+      }
+    }
+    // Cache section boundaries. No layout reads on the scrolling path.
+    function measure() {
+      const line = innerHeight * 0.29;
+      starts = sections.map((section) => section.getBoundingClientRect().top + scrollY - line);
+      bottom = document.documentElement.scrollHeight - innerHeight - 2;
+      for (const link of links) {
+        tabs.set(link.hash.slice(1), { x: link.offsetLeft, scale: link.offsetWidth / 100 });
+      }
+      mark();
+      moveTab(current);
+    }
+    const layout = new ResizeObserver(measure);
+    for (const element of [...sections, document.body, nav, ...links]) layout.observe(element);
+    window.addEventListener("scroll", mark, { passive: true });
+    window.addEventListener("resize", measure);
+    measure();
     function close(e: KeyboardEvent) {
       if (e.key === "Escape" && header.contains(document.activeElement)) {
         setOpen(false);
@@ -54,31 +84,19 @@ export function NavBar({
     document.addEventListener("pointerdown", outside);
     document.addEventListener("focusin", outside);
     return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("resize", scroll);
-      window.removeEventListener("scroll", scroll);
+      layout.disconnect();
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", mark);
       document.removeEventListener("keydown", close);
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("focusin", outside);
     };
   }, []);
-  useEffect(() => {
-    const nav = bar.current!.querySelector("nav")!;
-    const update = () => {
-      const current = nav.querySelector<HTMLElement>("[aria-current]");
-      nav.style.setProperty("--tab-x", (current?.offsetLeft ?? 0) + "px");
-      nav.style.setProperty("--tab-w", (current?.offsetWidth ?? 0) + "px");
-    };
-    const sizes = new ResizeObserver(update);
-    sizes.observe(nav);
-    update();
-    return () => sizes.disconnect();
-  }, [active]);
-  const label = "Display and sound settings";
+  const label = "Display and music settings";
   return (
     <header
       ref={bar}
-      className={"topbar" + (open ? " expanded" : "")}
+      className={"topbar" + (solid ? " filled" : "") + (open ? " expanded" : "")}
       onClick={(e) => {
         if ((e.target as Element).closest("a")) setOpen(false);
       }}
@@ -96,8 +114,8 @@ export function NavBar({
           <button
             type="button"
             className="motion-switch sound-toggle"
-            aria-label="Sound effects"
-            title={sound ? "Mute sound effects" : "Enable sound effects"}
+            aria-label="Background music"
+            title={sound ? "Mute music · Blue Hour in Orbit" : "Play music · Blue Hour in Orbit"}
             aria-pressed={sound}
             onClick={toggleSound}
           >

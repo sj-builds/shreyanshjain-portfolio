@@ -15,17 +15,93 @@
   overflow: visible;
   opacity: 0.9;
 }
+/* Only the glint moves. The long SVG path is painted once. */
+.orbit-plane {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+}
 .tracer {
-  stroke-dasharray: 32 840;
-  animation: trace 6.2s cubic-bezier(0.39, 0.24, 0.49, 0.94) infinite;
-  filter: drop-shadow(0 0 5px currentColor);
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  color: var(--accent);
+  background: white;
+  box-shadow:
+    0 0 6px 2px currentColor,
+    0 0 14px currentColor;
+  translate: -50% -50%;
+  animation: trace 5.8s ease-in-out infinite;
 }
 @keyframes trace {
-  from {
-    stroke-dashoffset: 55;
+  0% {
+    transform: translate3d(4.33cqi, 69.5cqi, 0);
+    opacity: 0;
   }
-  to {
-    stroke-dashoffset: -817;
+  5% {
+    transform: translate3d(4.8cqi, 73.99cqi, 0);
+  }
+  10% {
+    transform: translate3d(6.39cqi, 77.52cqi, 0);
+  }
+  15% {
+    transform: translate3d(8.99cqi, 80.14cqi, 0);
+    opacity: 1;
+  }
+  20% {
+    transform: translate3d(12.48cqi, 81.89cqi, 0);
+  }
+  25% {
+    transform: translate3d(16.75cqi, 82.81cqi, 0);
+  }
+  30% {
+    transform: translate3d(21.69cqi, 82.94cqi, 0);
+  }
+  35% {
+    transform: translate3d(27.18cqi, 82.32cqi, 0);
+  }
+  40% {
+    transform: translate3d(33.13cqi, 80.99cqi, 0);
+  }
+  45% {
+    transform: translate3d(39.4cqi, 78.98cqi, 0);
+  }
+  50% {
+    transform: translate3d(45.9cqi, 76.35cqi, 0);
+  }
+  55% {
+    transform: translate3d(52.5cqi, 73.14cqi, 0);
+  }
+  60% {
+    transform: translate3d(59.1cqi, 69.37cqi, 0);
+  }
+  65% {
+    transform: translate3d(65.59cqi, 65.09cqi, 0);
+  }
+  70% {
+    transform: translate3d(71.84cqi, 60.35cqi, 0);
+  }
+  75% {
+    transform: translate3d(77.76cqi, 55.18cqi, 0);
+  }
+  80% {
+    transform: translate3d(83.23cqi, 49.62cqi, 0);
+  }
+  85% {
+    transform: translate3d(88.13cqi, 43.72cqi, 0);
+    opacity: 1;
+  }
+  90% {
+    transform: translate3d(92.36cqi, 37.51cqi, 0);
+  }
+  95% {
+    transform: translate3d(95.8cqi, 31.03cqi, 0);
+  }
+  100% {
+    transform: translate3d(98.33cqi, 24.33cqi, 0);
+    opacity: 0;
   }
 }
 .space.limited .tracer,
@@ -55,9 +131,7 @@
 .rings i:first-child {
   border-width: 1.6px;
 }
-.satellite span {
-  backdrop-filter: blur(6px);
-}
+
 .satellite:is(:hover, :focus-visible) span {
   box-shadow:
     0 0 32px rgba(var(--light), 0.48),
@@ -73,7 +147,6 @@
   background:
     radial-gradient(ellipse 43% 75% at 97% 8%, #6839ed38, transparent),
     linear-gradient(115deg, #01040817 30%, transparent 70%);
-  mix-blend-mode: screen;
 }
 .intro p {
   width: 21em;
@@ -150,14 +223,13 @@
     position: absolute;
     left: 0;
     height: 37px;
-    transform: translateX(var(--tab-x, 5px));
-    width: var(--tab-w, 0);
+    transform-origin: left;
+    transform: translateX(var(--tab-x, 5px)) scaleX(var(--tab-scale, 0));
+    width: 100px;
     border-radius: 34px;
     background: #bddbff1e;
     box-shadow: inset 0 0 0 1px #d2eaff29;
-    transition:
-      transform 0.47s var(--ease),
-      width 0.47s var(--ease);
+    transition: transform 0.34s var(--ease);
   }
   .topbar nav a[aria-current] {
     background: transparent;
@@ -166,6 +238,8 @@
   .topbar nav a:before,
   .topbar nav a[aria-current]:before {
     position: absolute;
+    transition: opacity 0.2s;
+    margin-right: 0;
     left: 9px;
     width: 5px;
   }
@@ -255,13 +329,6 @@
   }
 }
 /* Project inspection */
-.work:hover::before {
-  background: radial-gradient(
-    circle 290px at var(--spot-x) var(--spot-y),
-    rgba(var(--light), 0.22),
-    transparent
-  );
-}
 .work button:after {
   z-index: 4;
 }
@@ -606,6 +673,7 @@ dialog[data-leaving]::backdrop {
 @supports (animation-timeline: view()) {
   #hero {
     view-timeline: --lift;
+    view-timeline-inset: 0;
   }
   [data-motion="on"] .intro {
     animation: depart linear both;
@@ -652,7 +720,7 @@ dialog[data-leaving]::backdrop {
   transition: none;
 }
 [data-motion="on"] .space .rig {
-  animation: arrival 0.8s var(--ease) both;
+  animation: arrival 0.74s var(--ease) backwards;
 }
 @keyframes arrival {
   from {
@@ -671,4 +739,153 @@ dialog[data-leaving]::backdrop {
   to {
     translate: 0 7%;
   }
+}
+/* Follow native scroll progress even between JavaScript frames. */
+@supports (animation-range: exit-crossing 0% exit-crossing 100%) and (animation-timeline: view()) {
+  [data-motion="on"] .space .rig {
+    animation:
+      arrival 0.74s var(--ease) backwards,
+      lift-off linear both;
+    animation-timeline: auto, --lift;
+    animation-range:
+      normal,
+      exit-crossing 0% exit-crossing 100%;
+  }
+  [data-motion="on"] .space .planet,
+  [data-motion="on"] .space .dust,
+  [data-motion="on"] .space .starfield {
+    animation: planet-drift linear both;
+    animation-timeline: --lift;
+    animation-range: exit-crossing 0% exit-crossing 100%;
+  }
+  [data-motion="on"] .space .dust {
+    animation-name: dust-drift;
+  }
+  [data-motion="on"] .space .starfield {
+    animation-name: star-drift;
+  }
+  @media (max-width: 800px) {
+    [data-motion="on"] .space .rig {
+      animation-name: arrival, lift-mobile;
+    }
+  }
+}
+@keyframes lift-off {
+  from {
+    transform: translate3d(0, 0, 0) rotate(0) scale(1);
+  }
+  to {
+    transform: translate3d(-48px, -78px, 0) rotate(10deg) scale(1.29);
+  }
+}
+@keyframes lift-mobile {
+  from {
+    transform: translate3d(0, 0, 0) rotate(0) scale(1);
+  }
+  to {
+    transform: translate3d(-10px, -32px, 0) rotate(8deg) scale(1.13);
+  }
+}
+@keyframes planet-drift {
+  from {
+    translate: 0 0;
+    scale: 1;
+  }
+  to {
+    translate: 0 10%;
+    scale: 1.12;
+  }
+}
+@keyframes star-drift {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 7%;
+  }
+}
+@keyframes dust-drift {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 16%;
+  }
+}
+.space[data-flying] :is(.rings i::before, .rings i::after, .tracer, .float, .meteor, .dust b) {
+  animation-play-state: paused;
+}
+html:has(dialog[open]) .work .art img,
+html:has(dialog[open]) .work .axis b {
+  animation-play-state: paused;
+}
+.track-title {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+}
+.panel .track-title small {
+  font-size: 0.79rem;
+  margin: 0;
+  color: var(--muted);
+}
+.music-level {
+  display: flex;
+  align-items: center;
+  font-size: 0.84rem;
+  gap: 12px;
+  padding: 0 0 14px;
+  color: var(--muted);
+}
+.music-level input {
+  min-width: 0;
+  flex: 1;
+  height: 28px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.music-level span {
+  min-width: 4ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.audio-notice {
+  position: fixed;
+  top: var(--nav);
+  right: var(--side);
+  max-width: 85vw;
+  z-index: 30;
+  border: var(--glass-line);
+  background: var(--base);
+  padding: 12px 18px;
+  border-radius: 20px;
+  font-size: 0.875rem;
+}
+
+/* Reserve capacity for the suit, touch input and the active viewer on
+   constrained devices. The section entrances and camera movement remain. */
+.economy .eclipse,
+.economy .eclipse i,
+.economy .position div:first-child::before,
+.economy #contact::before,
+.economy .space .planet,
+.economy .space .starfield,
+.economy .space .dust,
+.economy .work .axis b,
+[data-motion="on"] .economy .work .art img {
+  animation: none;
+}
+.economy .work .art img {
+  transform: translateZ(0);
+}
+.economy .work .glow {
+  display: none;
+}
+.economy .story,
+.economy .viewer,
+.economy .turntable canvas:not([hidden]) {
+  animation: none;
+}
+#contact {
+  overflow: clip;
 }

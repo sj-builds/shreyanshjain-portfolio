@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
-import { cueFor, play, vibrate } from "./lib/feedback";
+import { useMusic } from "./lib/music";
+import { cueFor, vibrate } from "./lib/feedback";
 import { NavBar } from "./components/NavBar";
 import { Hero } from "./components/Hero";
 import { Projects } from "./components/Projects";
@@ -75,7 +76,7 @@ export function App() {
           if (!work) reveals.unobserve(entry.target);
         }
       },
-      { rootMargin: "0px 0px -5% 0px" },
+      { rootMargin: "0px 0px 56px 0px" },
     );
     document
       .querySelectorAll(".reveal:not(.arrived), .work")
@@ -93,16 +94,8 @@ export function App() {
   const [selected, setSelected] = useState<(typeof projects)[number] | null>(null);
   const [panel, popup] = useState<"guide" | "settings" | null>(null);
   const [theme, setTheme] = useState<string>(savedTheme);
-  const [sound, setSound] = useState(() => enabled("sj-sound", false));
+  const { sound, toggleSound, getVolume, setVolume, error, track } = useMusic();
   const [haptics, setHaptics] = useState(() => enabled("sj-touch", true));
-  const lastHover = useRef(0);
-  function toggleSound() {
-    setSound(!sound);
-    save("sj-sound", !sound);
-    if (!sound) ping("switch");
-  }
-
-  const audio = useRef<AudioContext | null>(null);
   const transition = useRef<Animation[]>([]);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -132,18 +125,8 @@ export function App() {
     return () => {
       document.removeEventListener("keydown", key);
       transition.current.forEach((t) => t.cancel());
-      void audio.current?.close();
-      audio.current = null;
     };
   }, []);
-  function ping(cue: Parameters<typeof play>[1], x = 0) {
-    if (!window.AudioContext) return;
-    try {
-      play((audio.current ??= new AudioContext()), cue, x);
-    } catch {
-      /* Optional audio. */
-    }
-  }
   function choose(i: number) {
     popup(null);
     setSelected(projects[i]);
@@ -157,10 +140,11 @@ export function App() {
       choose(i);
       return;
     }
+    const rect = space.getBoundingClientRect();
+    const lite = space.classList.contains("limited");
     space.setAttribute("data-flying", projects[i].art);
     space.dispatchEvent(new Event("launch"));
     void import("./lib/model").catch(() => undefined);
-    const rect = space.getBoundingClientRect();
     const x = rig.left + rig.width * 0.504 - rect.left;
     const y = rig.top + rig.height * 0.294 - rect.top;
     const origin = x + "px " + y + "px";
@@ -171,10 +155,15 @@ export function App() {
     const flight = space.animate(
       [
         { transformOrigin: origin, transform: move(0, 1) },
-        { transformOrigin: origin, transform: move(0.69, 1.72), offset: 0.54, opacity: 1 },
-        { transformOrigin: origin, transform: move(1, 5.2), opacity: 0.03 },
+        {
+          transformOrigin: origin,
+          transform: move(0.54, lite ? 1.1 : 1.44),
+          offset: 0.54,
+          opacity: 1,
+        },
+        { transformOrigin: origin, transform: move(1, lite ? 1.45 : 2.8), opacity: 0.03 },
       ],
-      { duration: 615, easing: "cubic-bezier(.54,0,.48,1)", fill: "forwards" },
+      { duration: lite ? 330 : 525, easing: "cubic-bezier(.54,0,.48,1)", fill: "forwards" },
     );
     transition.current = [
       flight,
@@ -195,20 +184,6 @@ export function App() {
   return (
     <div
       className="portfolio"
-      onPointerOver={(e) => {
-        if (
-          !sound ||
-          !audio.current ||
-          e.pointerType !== "mouse" ||
-          e.timeStamp - lastHover.current < 115
-        )
-          return;
-        const control = (e.target as Element).closest("nav a,.satellite,.work button,.btn,.ask");
-        if (!control || (e.relatedTarget instanceof Node && control.contains(e.relatedTarget)))
-          return;
-        lastHover.current = e.timeStamp;
-        ping("hover", (e.clientX * 2) / innerWidth - 1);
-      }}
       onPointerDownCapture={(e) => {
         const target = (e.target as Element).closest<HTMLElement>("button,a,summary");
         if (
@@ -228,8 +203,6 @@ export function App() {
         const target = (e.target as Element).closest("button,a,summary");
         if (!target) return;
         const cue = cueFor(target);
-        if (sound && !target.matches(".sound-toggle,.setting"))
-          ping(cue, e.clientX ? (2 * e.clientX) / innerWidth - 1 : 0);
         if (haptics && !target.matches(".setting")) vibrate(cue);
       }}
     >
@@ -237,6 +210,11 @@ export function App() {
         Skip to projects
       </a>
       <NavBar sound={sound} toggleSound={toggleSound} settings={() => popup("settings")} />
+      {error && !panel && (
+        <span className="audio-notice" role="status">
+          Music unavailable. Tap the speaker to retry.
+        </span>
+      )}
       <main>
         <Hero motion={motion} launch={launch} ask={() => popup("guide")} />
         <Projects motion={motion} selected={selected} setSelected={setSelected} />
@@ -258,6 +236,10 @@ export function App() {
           toggle={toggle}
           sound={sound}
           setSound={toggleSound}
+          audioError={error}
+          getVolume={getVolume}
+          setVolume={setVolume}
+          track={track}
           theme={theme}
           setTheme={setTheme}
           haptics={haptics}
