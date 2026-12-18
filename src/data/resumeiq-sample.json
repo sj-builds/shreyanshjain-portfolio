@@ -1,0 +1,52 @@
+{
+  "title": "What happens after you upload a résumé?",
+  "notice": "Illustrative local walkthrough with fictional data. No upload or external AI call.",
+  "projectId": "resumeiq",
+  "inputChoices": [
+    {
+      "id": "valid",
+      "displayName": "sample-resume.pdf",
+      "simulatedSignatureValid": true
+    },
+    {
+      "id": "invalid",
+      "displayName": "unsupported-file.pdf",
+      "simulatedSignatureValid": false
+    }
+  ],
+  "workflow": [
+    {
+      "id": "validate",
+      "label": "Check the document",
+      "explanation": "Confirm the file is an acceptable PDF before extracting its contents.",
+      "onInvalid": "This sample fails validation. Nothing is extracted or stored.",
+      "nextOnValid": "extract"
+    },
+    {
+      "id": "extract",
+      "label": "Extract the text",
+      "sampleText": "Alex Example\n\n\nPROJECTS\n  Built   a   task tracker  in TypeScript.\n\nSKILLS\nTypeScript,   SQL",
+      "explanation": "A parser reads the text available in the file.",
+      "nextOnValid": "clean"
+    },
+    {
+      "id": "clean",
+      "label": "Clean the text",
+      "sampleText": "Alex Example\n\nPROJECTS\nBuilt a task tracker in TypeScript.\n\nSKILLS\nTypeScript, SQL",
+      "explanation": "Normalize spacing and check that useful content remains.",
+      "nextOnValid": "protect"
+    },
+    {
+      "id": "protect",
+      "label": "Protect stored text",
+      "explanation": "The project encrypts the cleaned text before saving the record. A document and the text extracted from it are different forms of data.",
+      "display": "Illustration of protected storage. This example writes no data.",
+      "nextOnValid": null
+    }
+  ],
+  "constraints": [
+    "Keep the sample in memory.",
+    "Do not accept files, simulate a score or present the walkthrough as a functioning analysis service.",
+    "Stop at validation for the invalid fixture. Reset clears the sample selection."
+  ]
+}

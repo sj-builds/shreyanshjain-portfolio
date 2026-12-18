@@ -1,56 +1,51 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { flightPose } from "../src/lib/flight.ts";
-import { answer, work } from "../src/lib/guide.ts";
+import { interval, pathAt, chapterFrom, stops, ids, initial } from "../src/lib/flight.ts";
+import { pose, solveArm } from "../src/lib/pose.ts";
+import { prop } from "../src/lib/props.ts";
+import projects from "../src/data/projects.json" with { type: "json" };
 import air from "../src/data/ncrairlens-2024.json" with { type: "json" };
-import rig from "../src/data/rig.json" with { type: "json" };
-
-test("The visor path retraces from the same progress and ends on the complete data", () => {
-  const poses = Array.from({ length: 101 }, (_, i) => flightPose(i / 100));
-  assert.equal(poses[0].dive, 0);
-  assert.ok(Math.abs(poses[28].arc - 8) < 0.4);
-  assert.equal(poses[60].arc, 16);
-  assert.equal(poses[82].opacity, 0);
-  assert.equal(poses[82].align, 1);
-  assert.equal(poses[82].reveal, 0);
-  assert.equal(poses[100].reveal, 1);
-  assert.deepEqual(flightPose(200), poses[100]);
-  for (let i = 100; i > 0; i--) {
-    assert.deepEqual(poses[i], flightPose(i / 100));
-    assert.ok(poses[i - 1].dive <= poses[i].dive);
-    assert.equal(flightPose(0, i / 100).reveal, 0);
-  }
-  assert.equal(flightPose(0, 1).dialog, 1);
-  assert.equal(flightPose(0, 0.16).dive, 0);
-});
-test("The physical suit keeps the eight rig pivots and its visor material", () => {
-  const bytes = readFileSync("public/orbit/pilot.glb");
-  assert.equal(bytes.toString("ascii", 0, 4), "glTF");
-  assert.equal(bytes.readUInt32LE(8), bytes.length);
-  const doc = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)));
-  for (const part of rig) {
-    const node = doc.nodes.find((n) => n.name === part.name);
-    const [x, y, z] = node.translation;
-    assert.ok(Math.abs(12.72 - z - part.depth) < 0.001);
-    assert.ok(Math.abs((0.5 + ((x / part.depth) * 68) / 36) * 1248 - part.px) < 0.1);
-    assert.ok(Math.abs((0.5 - ((y / part.depth) * 68) / 36) * 1248 - part.py) < 0.1);
-    assert.ok(doc.meshes[node.mesh].primitives[0].attributes._SURFACE >= 0);
+test("Chapter anchors settle and reverse", () => {
+  assert.equal(new Set(ids).size, 10);
+  assert.deepEqual(
+    projects.map((p) => p.id),
+    ids.slice(1, 5),
+  );
+  assert.deepEqual(interval([0, 900, 2210], 1555), { index: 1, p: 0.5 });
+  for (const [i, s] of stops.entries()) {
+    assert.equal(chapterFrom("#" + s.id), s.id);
+    for (const mobile of [true, false]) {
+      const path = Array.from({ length: 101 }, (_, k) => pathAt(i, k / 100, mobile));
+      for (let k = 100; k >= 0; k--) assert.deepEqual(path[k], pathAt(i, k / 100, mobile));
+      assert.equal(path[75].u, 1);
+      assert.equal(path[45].owner, "hand");
+      assert.ok(Math.abs(path[100].x - pathAt(Math.min(9, i + 1), 0, mobile).x) < 1e-6);
+      assert.ok(path[75].arc < 1e-6);
+      assert.equal(pathAt(i, 0.6, mobile, true).arc, 0);
+    }
   }
 });
-test("Featuring air leaves every guide lookup in place", () => {
-  assert.deepEqual(
-    work.map((p) => p.art ?? p.title),
-    ["vault", "city", "air", "eco", "ResumeIQ", "Digital Detective", "NUTRIPACK"],
-  );
-  assert.deepEqual(
-    answer("Recruiter brief").related.map((i) => work[i].title),
-    ["Digital Detective", "NCRAirLens", "Secure Password Vault"],
-  );
-  assert.deepEqual(
-    answer("Live demos").related.map((i) => work[i].art),
-    ["air", "eco"],
-  );
+test("Both physical rigs keep their pivots, fingers and visor surfaces", () => {
+  for (const asset of ["pilot", "pilot-lite"]) {
+    const b = readFileSync("public/orbit/" + asset + ".glb");
+    assert.equal(b.toString("ascii", 0, 4), "glTF");
+    const doc = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)));
+    const roots = Object.fromEntries(doc.nodes.map((n) => [n.name, n.translation]));
+    assert.equal(doc.nodes.length, 24);
+    assert.equal(Object.keys(doc.extras.sockets).length, 10);
+    for (const node of doc.nodes)
+      assert.ok(doc.meshes[node.mesh].primitives[0].attributes._SURFACE >= 0);
+    for (let i = 0; i < 10; i++)
+      for (const p of [0, 0.25, 0.39, 0.62, 0.9]) {
+        const f = pose(roots, doc.extras.sockets, pathAt(i, p), 0, 4, 0, false, 5);
+        for (const key of Object.keys(roots))
+          assert.ok(f[key].pos.every(Number.isFinite) && f[key].q.every(Number.isFinite));
+      }
+  }
+  const result = solveArm([0, 0, 0], [1, 0, 0], [2, 0, 0], [9, 0, 0], [0, -1, 0]);
+  assert.ok(Math.abs(Math.hypot(...result.joint) - 1) < 1e-6);
+  assert.equal(prop(4, initial).hot.length, 5);
 });
 test("All twelve monthly means match the Delhi report in order", () => {
   assert.equal(air.unit, "µg/m³");

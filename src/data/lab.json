@@ -1,20 +1,16 @@
 [
   {
-    "title": "ResumeIQ",
-    "role": "AI résumé analysis",
-    "detail": "I used the Gemini API to create career reports from résumés. I kept reports in PostgreSQL with Prisma so people could return to them, and discarded the original uploads after processing.",
-    "tech": ["Gemini API", "PostgreSQL", "Prisma"]
-  },
-  {
     "title": "Digital Detective",
     "role": "Media literacy game",
     "detail": "I built the backend APIs for a six-person game team. Players sign in with JWTs and resume investigations from PostgreSQL. The server checks scores before accepting a result.",
-    "tech": ["JWT authentication", "PostgreSQL", "REST APIs"]
+    "tech": ["JWT authentication", "PostgreSQL", "REST APIs"],
+    "id": "digital-detective"
   },
   {
     "title": "NUTRIPACK",
     "role": "Smart India Hackathon proposal",
     "detail": "I proposed a FastAPI service to recommend food packaging. The design uses Pandas and SciPy to compare the properties of different materials with each product’s requirements.",
-    "tech": ["FastAPI", "Python", "Pandas", "SciPy"]
+    "tech": ["FastAPI", "Python", "Pandas", "SciPy"],
+    "id": "nutripack"
   }
 ]

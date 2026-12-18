@@ -1,16 +1,122 @@
-import { useId, useState } from "react";
-import { ChevronLeft, ChevronRight, RotateCcw, Table2, ArrowUpRight } from "lucide-react";
+import { useId } from "react";
+import { ChevronLeft, ChevronRight, Table2, ArrowUpRight, RotateCcw } from "lucide-react";
 import air from "@/data/ncrairlens-2024.json";
-
+import sample from "@/data/resumeiq-sample.json";
+import type { Demo, SetDemo } from "@/lib/flight";
+export type ExampleProps = { d: Demo; set: SetDemo };
+function Bench({ d, set }: ExampleProps) {
+  const { step, invalid } = d,
+    reset = () => set({ step: -1, invalid: false });
+  const task = sample.workflow[step];
+  const failed = invalid && step === 0;
+  return (
+    <div className="bench">
+      <p>{sample.notice}</p>
+      <div className="switches">
+        {sample.inputChoices.map((f) => (
+          <button
+            key={f.id}
+            aria-pressed={invalid === !f.simulatedSignatureValid}
+            onClick={() => set({ step: -1, invalid: !f.simulatedSignatureValid })}
+          >
+            {f.id === "valid" ? "Valid PDF" : "Invalid file"}
+          </button>
+        ))}
+      </div>
+      <ol className="steps">
+        {sample.workflow.map((stage, i) => (
+          <li key={stage.id}>
+            <button
+              aria-current={step === i ? "step" : undefined}
+              disabled={invalid && i > 0}
+              onClick={() => set({ step: i })}
+            >
+              {["Validate", "Extract", "Clean", "Protect"][i]}
+            </button>
+          </li>
+        ))}
+      </ol>
+      <div className="paper" role="status">
+        <strong>{task ? task.label : sample.inputChoices[Number(invalid)].displayName}</strong>
+        <p>
+          {failed
+            ? task.onInvalid
+            : (task?.explanation ?? "Run the sample to see which information survives each step.")}
+        </p>
+        {step === 1 && <pre>{task.sampleText}</pre>}
+        {step === 2 && (
+          <div className="diff">
+            {sample.workflow.slice(1, 3).map((it, i) => (
+              <div key={it.id}>
+                <small>{i ? "After" : "Before"}</small>
+                <pre>{it.sampleText}</pre>
+              </div>
+            ))}
+          </div>
+        )}
+        {step === 3 && (
+          <small>
+            {task.display} Saved records can be managed separately from the uploaded file.
+          </small>
+        )}
+      </div>
+      <div className="row">
+        {step > 0 && <button onClick={() => set({ step: step - 1 })}>Back</button>}
+        {step < 3 && !failed && (
+          <button className="mint run" onClick={() => set({ step: step + 1 })}>
+            {step < 0 ? "Run sample" : "Next step"}
+          </button>
+        )}
+        <button onClick={reset}>
+          <RotateCcw size={15} /> Reset
+        </button>
+      </div>
+    </div>
+  );
+}
+function Reports({ d, set }: ExampleProps) {
+  return (
+    <div className="reports">
+      <p>Two people reported a problem near a school. Should a reviewer group the reports?</p>
+      <blockquote>“The handpump by the school gate has stopped working.”</blockquote>
+      <blockquote>“No water from the pump outside the school since Monday.”</blockquote>
+      <div className="row">
+        <button
+          className="mint"
+          aria-pressed={d.group === "group"}
+          onClick={() => set({ group: "group" })}
+        >
+          Group reports
+        </button>
+        <button aria-pressed={d.group === "separate"} onClick={() => set({ group: "separate" })}>
+          Keep separate
+        </button>
+        {d.group && <button onClick={() => set({ group: "" })}>Undo</button>}
+      </div>
+      <p role="status">
+        {d.group === "group"
+          ? "1 issue · 2 accounts kept"
+          : d.group === "separate"
+            ? "2 issues · 2 accounts kept"
+            : "2 reports · awaiting review"}
+      </p>
+      <small>
+        Only a reviewer can confirm a match. Demo data from a hackathon prototype. No government
+        affiliation.
+      </small>
+    </div>
+  );
+}
 const months =
   "January February March April May June July August September October November December".split(
     " ",
   );
 const metrics = { pm25: "PM2.5", pm10: "PM10" };
 const pct = (index: number) => (index * 100) / 11;
-export function AirChart({ feature = false }: { feature?: boolean }) {
-  const [month, select] = useState(7);
-  const [metric, change] = useState<keyof typeof metrics>("pm25");
+function AirChart({ d, set }: ExampleProps) {
+  const { month, series: metric } = d;
+  const change = (series: Demo["series"]) => set({ series }),
+    select = (month: number) => set({ month, compare: false });
   const id = useId();
   const value = air.months[month][metric].toFixed(1);
   const line = air.months.map((m, i) => [pct(i) * 6, 200 - m[metric] / 2].join(",")).join(" ");
@@ -36,7 +142,7 @@ export function AirChart({ feature = false }: { feature?: boolean }) {
           </button>
         </div>
       </div>
-      <div className="plot" data-feature={feature || undefined}>
+      <div className="plot">
         {[400, 300, 200, 100, 0].map((v) => (
           <div className="gridline" key={v} style={{ top: 100 - v / 4 + "%" }}>
             <span>{v}</span>
@@ -63,7 +169,7 @@ export function AirChart({ feature = false }: { feature?: boolean }) {
           {air.months.map((m, i) => (
             <i
               key={m.month}
-              className={month === i ? "chosen" : ""}
+              className={month === i ? "chosen" : d.compare && (i === 7 || i === 10) ? "also" : ""}
               style={{ left: pct(i) + "%", top: 100 - m[metric] / 4 + "%" }}
             />
           ))}
@@ -91,6 +197,18 @@ export function AirChart({ feature = false }: { feature?: boolean }) {
           }}
         />
       </div>
+      <button aria-pressed={d.compare} onClick={() => set({ month: 10, compare: !d.compare })}>
+        Compare August and November
+      </button>
+      {d.compare && (
+        <p role="status">
+          August {air.months[7][metric].toFixed(1)} · November {air.months[10][metric].toFixed(1)}{" "}
+          {air.unit}
+        </p>
+      )}
+      <small>
+        Delhi, 2024. Each monthly mean uses the available historical station observations.
+      </small>
       <div className="chart-foot">
         <a href={air.source} target="_blank" rel="noreferrer">
           Monthly report <ArrowUpRight size={14} />
@@ -123,117 +241,75 @@ export function AirChart({ feature = false }: { feature?: boolean }) {
     </div>
   );
 }
-function Vault() {
-  const [open, turn] = useState(false);
+
+import { buildings } from "@/data/campus";
+function Campus({ d, set }: ExampleProps) {
   return (
-    <div className="example vault-demo">
-      <button className="dial" aria-pressed={open} onClick={() => turn(!open)}>
-        <i aria-hidden="true" />
-        {open ? "Reset dial" : "Turn dial"}
-      </button>
-      {open ? (
-        <pre role="status">{`1. Add Credential
-Website : studio.example
-Username : luna
-Password (leave blank to generate): ↵
-Generated Password : ••••••••••••
-Credential added successfully.`}</pre>
-      ) : (
-        <p>Turn the dial to follow a fictional entry through the Java console.</p>
-      )}
-      <small>Illustration only. No password is collected or stored.</small>
-      <a
-        className="github-link"
-        href="https://github.com/sj-builds/secure-password-vault-java/blob/main/.github/assets/screenshots/password-generator.png"
-        target="_blank"
-        rel="noreferrer"
-      >
-        Generator screenshot <ArrowUpRight size={15} />
-      </a>
-    </div>
-  );
-}
-function Reports() {
-  const [choice, review] = useState("");
-  return (
-    <div className="example reports">
-      <strong>Review a suggested group</strong>
-      <p>“The handpump by the school gate has stopped working.”</p>
-      <p>“No water from the pump outside the school since Monday.”</p>
-      <div role="status">
-        {choice || "These reports may refer to the same pump. How would you file them?"}
-      </div>
-      <div className="choice">
-        {choice ? (
-          <button onClick={() => review("")}>
-            <RotateCcw size={16} /> Reset
-          </button>
-        ) : (
-          <>
-            <button
-              onClick={() => review("One issue with two reports. Both accounts stay on file.")}
-            >
-              Group reports
-            </button>
-            <button onClick={() => review("Two issues remain open for separate review.")}>
-              Keep separate
-            </button>
-          </>
-        )}
-      </div>
-      <small>Local illustration using hackathon demo data. No government affiliation.</small>
-    </div>
-  );
-}
-// From sj-builds/ecotwin-ai, src/data/campusData.ts. These are simulated snapshots.
-const buildings = [
-  ["Engineering", 1450, 78, "Overload"],
-  ["Library", 820, 55, "Normal"],
-  ["Hostel", 1100, 65, "Moderate"],
-  ["Admin", 600, 30, "Low"],
-  ["Cafeteria", 950, 85, "High"],
-] as const;
-function Campus() {
-  const [active, pick] = useState(1);
-  const [name, energy, occupancy, hvac] = buildings[active];
-  return (
-    <div className="example campus">
-      <strong>Campus electricity use</strong>
-      <div className="blocks">
-        {buildings.map(([label, kwh], i) => (
-          <button aria-pressed={active === i} key={label} onClick={() => pick(i)}>
+    <div className="campus">
+      <p>Select a roof or a building. Compare simulated readings for two buildings.</p>
+      <div className="switches">
+        {buildings.map(([label], i) => (
+          <button
+            key={label}
+            aria-pressed={d.building === i}
+            onClick={() => set({ building: i, other: d.other === i ? d.building : d.other })}
+          >
             {label}
-            <i style={{ width: kwh / 14.5 + "%" }} />
           </button>
         ))}
       </div>
-      <output>
-        <b>
-          {name} · {energy.toLocaleString("en-US")} kWh
-        </b>{" "}
-        {occupancy}% occupied · HVAC {hvac.toLowerCase()}
-      </output>
+      <div className="meter-pair" role="status">
+        {[d.building, d.other]
+          .filter((i) => i >= 0)
+          .map((i) => {
+            const [name, energy, occupancy, hvac] = buildings[i];
+            return (
+              <div key={name}>
+                <strong>{name}</strong>
+                <b>{energy.toLocaleString("en-US")} kWh</b>
+                <span>{occupancy}% occupied</span>
+                <span>HVAC · {hvac}</span>
+              </div>
+            );
+          })}
+      </div>
+      <div className="row">
+        <label>
+          Compare with{" "}
+          <select value={d.other} onChange={(e) => set({ other: Number(e.target.value) })}>
+            <option value={-1}>Choose building</option>
+            {buildings.map(
+              ([name], i) =>
+                i !== d.building && (
+                  <option key={name} value={i}>
+                    {name}
+                  </option>
+                ),
+            )}
+          </select>
+        </label>
+        <button onClick={() => set({ building: 1, other: -1 })}>Reset</button>
+      </div>
       <a
-        className="github-link"
-        href="https://github.com/sj-builds/ecotwin-ai/blob/main/src/data/campusData.ts"
         target="_blank"
         rel="noreferrer"
+        href="https://github.com/sj-builds/ecotwin-ai/blob/main/src/data/campusData.ts"
       >
-        Simulated readings <ArrowUpRight size={15} />
+        Simulated readings ↗
       </a>
     </div>
   );
 }
-export function Example({ art }: { art: string }) {
-  switch (art) {
-    case "air":
-      return <AirChart />;
-    case "vault":
-      return <Vault />;
+export function Example({ id, ...props }: ExampleProps & { id: string }) {
+  switch (id) {
+    case "resumeiq":
+      return <Bench {...props} />;
     case "city":
-      return <Reports />;
+      return <Reports {...props} />;
+    case "air":
+      return <AirChart {...props} />;
     case "eco":
-      return <Campus />;
+      return <Campus {...props} />;
     default:
       return null;
   }

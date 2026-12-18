@@ -1,0 +1,188 @@
+{
+  "formatVersion": 1,
+  "title": "ORBIT / Follow SJ",
+  "description": "Design targets for an adaptive director. Measure real anchors. Do not import as camera world positions.",
+  "coordinates": "Each framing tuple is [body center x%, body center y%, full height%] in the visible 3D stage. Portrait percentages refer to the reserved upper stage. Keep the full body and safe margins on stops. Rig and lens-dependent.",
+  "clock": "local p = clamp((scrollY - startPx) / (endPx - startPx), 0, 1). Use real scene offsets below the header. Correct for shorter last chapter by clamping to max scroll. No forced pagination.",
+  "transitionPhases": [
+    {
+      "from": 0,
+      "to": 0.12,
+      "beat": "Anticipate and lead with gaze"
+    },
+    {
+      "from": 0.12,
+      "to": 0.32,
+      "beat": "Reach and grasp. Match the source point in projection."
+    },
+    {
+      "from": 0.32,
+      "to": 0.62,
+      "beat": "Travel with the character. Use shared tangent and orientation."
+    },
+    {
+      "from": 0.62,
+      "to": 0.75,
+      "beat": "Attach to the destination and settle."
+    },
+    {
+      "from": 0.75,
+      "to": 1,
+      "beat": "Read and interact. No automatic camera drift."
+    }
+  ],
+  "signalOwner": "Derive visible owner and transform from current progress. Source before 0.32, hand until 0.62, destination afterwards. Preserve the visible world transform. No duplicate ownership, blinking or discontinuity.",
+  "audio": "activationCue is available for an intentional action only. Silent on touch scroll, reverse travel, keyboard focus and page load. Never autoplay. Contact cues follow actual outcomes.",
+  "chapters": [
+    {
+      "order": 1,
+      "id": "hero",
+      "title": "Shreyansh Jain",
+      "pose": "acknowledge",
+      "anchor": "name-period",
+      "action": "greet",
+      "activationCue": "wave",
+      "verticalFovDeg": 40,
+      "wide": [74, 51, 65],
+      "portrait": [56, 52, 85],
+      "textSide": "left",
+      "blocking": "Three-quarter full body. Track the period before extending the right arm.",
+      "toNext": "Pinch at the DOM dot, carry it around the shoulder, touch the scanner rail."
+    },
+    {
+      "order": 2,
+      "id": "resumeiq",
+      "title": "ResumeIQ",
+      "pose": "hold-page",
+      "anchor": "scanner-head",
+      "action": "run-sample",
+      "activationCue": "visor-in",
+      "verticalFovDeg": 36,
+      "wide": [24, 52, 71],
+      "portrait": [24, 54, 81],
+      "textSide": "right",
+      "blocking": "Float the document level. Point at the chosen transformation.",
+      "toNext": "The gloved thumb lifts the scanner light and turns it into a map pin."
+    },
+    {
+      "order": 3,
+      "id": "city",
+      "title": "LokSrijan",
+      "pose": "place-pins",
+      "anchor": "map-marker",
+      "action": "review-reports",
+      "activationCue": "target",
+      "verticalFovDeg": 43,
+      "wide": [71, 46, 56],
+      "portrait": [74, 48, 79],
+      "textSide": "left",
+      "blocking": "Crane to the table without losing the head or hands. Both reports stay visible.",
+      "toNext": "Follow the curved table edge up to Earth's horizon."
+    },
+    {
+      "order": 4,
+      "id": "air",
+      "title": "NCRAirLens",
+      "pose": "point-to-reading",
+      "anchor": "chart-point",
+      "action": "compare-months",
+      "activationCue": "next",
+      "verticalFovDeg": 39,
+      "wide": [77, 50, 62],
+      "portrait": [78, 51, 80],
+      "textSide": "left",
+      "blocking": "Match the reflected horizon to the plot baseline. Track the selected value from the side.",
+      "toNext": "Keep the chart legible while a duplicate spark descends to a rooftop."
+    },
+    {
+      "order": 5,
+      "id": "eco",
+      "title": "EcoTwin AI",
+      "pose": "tilt-campus",
+      "anchor": "campus-light",
+      "action": "compare-buildings",
+      "activationCue": "target",
+      "verticalFovDeg": 42,
+      "wide": [23, 51, 65],
+      "portrait": [23, 50, 79],
+      "textSide": "right",
+      "blocking": "Crane above the physical model. Tilt the building nearest the selected resource.",
+      "toNext": "Orbit toward the lit roof and match its circular rim with the suit patch."
+    },
+    {
+      "order": 6,
+      "id": "about",
+      "title": "About",
+      "pose": "open-notebook",
+      "anchor": "notebook-clasp",
+      "action": "open-note",
+      "activationCue": "select",
+      "verticalFovDeg": 37,
+      "wide": [26, 51, 74],
+      "portrait": [28, 52, 87],
+      "textSide": "right",
+      "blocking": "Hold a full figure in a quiet composition with readable notes.",
+      "toNext": "Carry the notebook clasp to the diagnostic tool on the bench."
+    },
+    {
+      "order": 7,
+      "id": "skills",
+      "title": "Skills",
+      "pose": "connect-tool",
+      "anchor": "skill-socket",
+      "action": "filter-skills",
+      "activationCue": "target",
+      "verticalFovDeg": 41,
+      "wide": [73, 52, 66],
+      "portrait": [75, 50, 82],
+      "textSide": "left",
+      "blocking": "Look toward a selected evidence socket. Keep its project links clear.",
+      "toNext": "Extend the tool's path into the career rail."
+    },
+    {
+      "order": 8,
+      "id": "experience",
+      "title": "Experience and education",
+      "pose": "track-rail",
+      "anchor": "timeline-marker",
+      "action": "inspect-role",
+      "activationCue": "next",
+      "verticalFovDeg": 43,
+      "wide": [73, 51, 60],
+      "portrait": [76, 51, 78],
+      "textSide": "left",
+      "blocking": "Keep the horizon level during the lateral track. Stop for each selected record.",
+      "toNext": "Lift the last marker to the helmet lamp and pivot toward the camera."
+    },
+    {
+      "order": 9,
+      "id": "orbit",
+      "title": "Ask Orbit",
+      "pose": "listen",
+      "anchor": "helmet-lamp",
+      "action": "ask-orbit",
+      "activationCue": "orbit",
+      "verticalFovDeg": 36,
+      "wide": [25, 51, 73],
+      "portrait": [29, 51, 86],
+      "textSide": "right",
+      "blocking": "Widen once on opening the transcript. Keep the rig still during input.",
+      "toNext": "Cup the listening light in two hands and approach the window."
+    },
+    {
+      "order": 10,
+      "id": "contact",
+      "title": "Contact",
+      "pose": "offer-light",
+      "anchor": "contact-period",
+      "action": "open-contact",
+      "activationCue": null,
+      "verticalFovDeg": 40,
+      "wide": [72, 50, 65],
+      "portrait": [56, 52, 85],
+      "textSide": "left",
+      "blocking": "Hand back the point as punctuation, then wait beside the steady form.",
+      "toNext": "Hold through footer. Only an explicit Back to orbit returns to scene 01."
+    }
+  ]
+}

@@ -1,29 +1,33 @@
 [
   {
-    "title": "Secure Password Vault",
-    "art": "vault",
-    "accent": "73, 108, 251",
-    "role": "Application security",
-    "repo": "secure-password-vault-java",
-    "tech": ["Java", "AES", "Jackson"],
-    "summary": "A Java console app that generates passwords and encrypts them before saving them locally.",
-    "detail": "I built the vault during my Java internship at VaultofCodes. The challenge was to make everyday tasks like finding an account or changing a password work without a database.",
-    "implementation": "The app separates the console menus from the code that handles credentials. It checks password strength, encrypts passwords with AES and uses Jackson to write records to a local JSON file."
+    "title": "ResumeIQ",
+    "accent": "114, 250, 229",
+    "role": "Document processing",
+    "tech": ["PDF parsing", "Input validation", "Prisma", "PostgreSQL"],
+    "summary": "I built a workflow that checks PDFs, extracts useful text and protects it before storage.",
+    "detail": "Discarding a file and deleting the information it contained are different operations. ResumeIQ keeps encrypted text in a record that the user can manage.",
+    "implementation": "I validate the document before parsing, clean the extracted text and encrypt it before saving the record. This private project is illustrated with fictional data. The sample never uploads a file or writes a record.",
+    "id": "resumeiq",
+    "status": "Private project · sample",
+    "question": "Why check a PDF before parsing it?",
+    "response": "Reject unsupported content before extraction. Keep only useful text and encrypt the saved record."
   },
   {
     "title": "LokSrijan",
-    "art": "city",
     "accent": "255, 105, 59",
     "role": "Civic technology",
     "repo": "LokSrijan",
     "tech": ["TypeScript", "TanStack Start", "PostgreSQL"],
     "summary": "A hackathon prototype that groups local problems reported by residents and matches them with project teams.",
     "detail": "If several people report the same broken handpump, their reports can look like unrelated problems. LokSrijan helps reviewers connect those reports and decide which team could investigate.",
-    "implementation": "I added role checks to the challenge workflow so that reviewers decide which suggestions to validate. The hackathon prototype uses demo data and has no government affiliation."
+    "implementation": "I added role checks to the challenge workflow so that reviewers decide which suggestions to validate. The hackathon prototype uses demo data and has no government affiliation.",
+    "id": "city",
+    "status": "Hackathon prototype",
+    "question": "Who approves a suggested grouping?",
+    "response": "A reviewer checks both accounts. Role checks limit who can validate a suggestion."
   },
   {
     "title": "NCRAirLens",
-    "art": "air",
     "accent": "37, 157, 242",
     "role": "Data analytics",
     "repo": "delhi-air-quality-dashboard",
@@ -31,11 +35,14 @@
     "tech": ["Python", "Streamlit", "Pandas"],
     "summary": "An interactive dashboard for comparing Delhi’s air quality across stations, seasons and days of the week.",
     "detail": "A citywide average can hide how much the air changes between neighbourhoods. I wanted to compare historical PM2.5 and PM10 readings from individual monitoring stations.",
-    "implementation": "I cleaned the station data in Python and used Pandas to group observations by time and place. The Streamlit dashboard lets visitors compare seasonal trends and weekday patterns with interactive charts."
+    "implementation": "I cleaned the station data in Python and used Pandas to group observations by time and place. The Streamlit dashboard lets visitors compare seasonal trends and weekday patterns with interactive charts.",
+    "id": "air",
+    "status": "Historical dashboard",
+    "question": "What can a monthly mean hide?",
+    "response": "The number and locations of reporting stations can change. Compare available observations over time."
   },
   {
     "title": "EcoTwin AI",
-    "art": "eco",
     "accent": "13, 197, 157",
     "role": "Sustainability",
     "repo": "ecotwin-ai",
@@ -43,6 +50,10 @@
     "tech": ["React", "TypeScript"],
     "summary": "A virtual campus that shows how individual buildings contribute to electricity use, water demand and waste.",
     "detail": "Campus totals tell you how much energy a university uses. A building-level view helps you investigate where a spike might have started.",
-    "implementation": "I added mobile navigation to the React dashboard so visitors can switch views on small screens. Selecting a building connects the campus model to its resource charts."
+    "implementation": "I added mobile navigation to the React dashboard so visitors can switch views on small screens. Selecting a building connects the campus model to its resource charts.",
+    "id": "eco",
+    "status": "Team prototype · simulation",
+    "question": "How can you investigate a campus energy spike?",
+    "response": "Compare individual buildings with the same units. Simulated readings cannot establish real savings."
   }
 ]

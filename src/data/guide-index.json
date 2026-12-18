@@ -1,0 +1,357 @@
+{
+  "version": "30ac742c7f34",
+  "rows": [
+    {
+      "id": "resumeiq",
+      "title": "ResumeIQ",
+      "project": "resumeiq",
+      "chapter": "resumeiq",
+      "text": "I validate the document before parsing, clean the extracted text and encrypt it before saving the record. This private project is illustrated with fictional data. The sample never uploads a file or writes a record. PDF parsing, Input validation, Prisma, PostgreSQL.",
+      "status": "Private project · sample",
+      "evidence": "#case/resumeiq",
+      "actions": [
+        "go",
+        "case"
+      ]
+    },
+    {
+      "id": "city",
+      "title": "LokSrijan",
+      "project": "city",
+      "chapter": "city",
+      "text": "I added role checks to the challenge workflow so that reviewers decide which suggestions to validate. The hackathon prototype uses demo data and has no government affiliation. TypeScript, TanStack Start, PostgreSQL.",
+      "status": "Hackathon prototype",
+      "evidence": "https://github.com/sj-builds/LokSrijan",
+      "actions": [
+        "go",
+        "case"
+      ]
+    },
+    {
+      "id": "air",
+      "title": "NCRAirLens",
+      "project": "air",
+      "chapter": "air",
+      "text": "I cleaned the station data in Python and used Pandas to group observations by time and place. The Streamlit dashboard lets visitors compare seasonal trends and weekday patterns with interactive charts. Python, Streamlit, Pandas.",
+      "status": "Historical dashboard",
+      "evidence": "https://github.com/sj-builds/delhi-air-quality-dashboard",
+      "actions": [
+        "go",
+        "case"
+      ]
+    },
+    {
+      "id": "eco",
+      "title": "EcoTwin AI",
+      "project": "eco",
+      "chapter": "eco",
+      "text": "I added mobile navigation to the React dashboard so visitors can switch views on small screens. Selecting a building connects the campus model to its resource charts. React, TypeScript.",
+      "status": "Team prototype · simulation",
+      "evidence": "https://github.com/sj-builds/ecotwin-ai",
+      "actions": [
+        "go",
+        "case"
+      ]
+    },
+    {
+      "id": "digital-detective",
+      "title": "Digital Detective",
+      "project": "digital-detective",
+      "chapter": "skills",
+      "text": "I built the backend APIs for a six-person game team. Players sign in with JWTs and resume investigations from PostgreSQL. The server checks scores before accepting a result.",
+      "status": "Media literacy game",
+      "evidence": "#lab",
+      "actions": [
+        "go"
+      ]
+    },
+    {
+      "id": "nutripack",
+      "title": "NUTRIPACK",
+      "project": "nutripack",
+      "chapter": "skills",
+      "text": "I proposed a FastAPI service to recommend food packaging. The design uses Pandas and SciPy to compare the properties of different materials with each product’s requirements.",
+      "status": "Smart India Hackathon proposal",
+      "evidence": "#lab",
+      "actions": [
+        "go"
+      ]
+    },
+    {
+      "id": "about",
+      "title": "Shreyansh Jain",
+      "project": "",
+      "chapter": "about",
+      "text": "I build full-stack apps and AI tools in New Delhi. When a résumé upload ends, what should the app keep? I learned that deleting the PDF still leaves the extracted text to protect. That’s why I built validation and encryption into ResumeIQ.",
+      "status": "Profile",
+      "evidence": "#about",
+      "actions": [
+        "go"
+      ]
+    },
+    {
+      "id": "campus",
+      "title": "Campus work",
+      "project": "",
+      "chapter": "about",
+      "text": "I founded CYPHEX, a cybersecurity learning community for students at MAIMS and MAIT. I also help coordinate campus recruitment for the BCA Training & Placement Cell.",
+      "status": "Profile",
+      "evidence": "#about",
+      "actions": [
+        "go"
+      ]
+    },
+    {
+      "id": "Java Programming Intern",
+      "title": "VaultofCodes",
+      "project": "",
+      "chapter": "experience",
+      "text": "Java Programming Intern · Jul 2026. Built a command-line task manager with Java collections, file handling and exception handling.",
+      "status": "Profile",
+      "evidence": "#experience",
+      "actions": [
+        "go"
+      ]
+    },
+    {
+      "id": "Ethical Hacking Intern",
+      "title": "EduSkills Academy",
+      "project": "",
+      "chapter": "experience",
+      "text": "Ethical Hacking Intern · Jul – Sep 2026. Practised network and web application security testing in guided labs using Kali Linux.",
+      "status": "Profile",
+      "evidence": "#experience",
+      "actions": [
+        "go"
+      ]
+    },
+    {
+      "id": "Executive Member",
+      "title": "BCA Training & Placement Cell · MAIMS",
+      "project": "",
+      "chapter": "experience",
+      "text": "Executive Member · Mar 2026 – Present. Help coordinate campus recruitment activities and career development programmes for BCA students.",
+      "status": "Profile",
+      "evidence": "#experience",
+      "actions": [
+        "go"
+      ]
+    },
+    {
+      "id": "Bachelor of Computer Applications",
+      "title": "MAIMS · GGSIPU",
+      "project": "",
+      "chapter": "experience",
+      "text": "Bachelor of Computer Applications · Aug 2025 – Present. Studying software engineering, operating systems and databases. My CGPA is 9.0 and I expect to graduate in 2028.",
+      "status": "Profile",
+      "evidence": "#experience",
+      "actions": [
+        "go"
+      ]
+    },
+    {
+      "id": "Data Analytics Intern",
+      "title": "K G S V & Co.",
+      "project": "",
+      "chapter": "experience",
+      "text": "Data Analytics Intern · May – Jun 2025. Organised financial documentation and business data in Excel for a chartered accountancy firm.",
+      "status": "Profile",
+      "evidence": "#experience",
+      "actions": [
+        "go"
+      ]
+    },
+    {
+      "id": "Languages",
+      "title": "Languages",
+      "project": "",
+      "chapter": "skills",
+      "text": "TypeScript, JavaScript, Java, Python, C, SQL",
+      "status": "Profile",
+      "evidence": "#skills",
+      "actions": [
+        "go"
+      ]
+    },
+    {
+      "id": "Web development",
+      "title": "Web development",
+      "project": "",
+      "chapter": "skills",
+      "text": "React, Next.js, Node.js, Express, FastAPI, REST APIs, Tailwind CSS",
+      "status": "Profile",
+      "evidence": "#skills",
+      "actions": [
+        "go"
+      ]
+    },
+    {
+      "id": "Data and tooling",
+      "title": "Data and tooling",
+      "project": "",
+      "chapter": "skills",
+      "text": "PostgreSQL, MySQL, SQLite, Redis, Prisma, Git, Docker, Postman, Vercel, Linux",
+      "status": "Profile",
+      "evidence": "#skills",
+      "actions": [
+        "go"
+      ]
+    },
+    {
+      "id": "AI and analytics",
+      "title": "AI and analytics",
+      "project": "",
+      "chapter": "skills",
+      "text": "Gemini API, Pandas, NumPy, SciPy, Streamlit, Excel",
+      "status": "Profile",
+      "evidence": "#skills",
+      "actions": [
+        "go"
+      ]
+    },
+    {
+      "id": "Security",
+      "title": "Security",
+      "project": "",
+      "chapter": "skills",
+      "text": "Web security, networking, JWT authentication, input validation, Bash",
+      "status": "Profile",
+      "evidence": "#skills",
+      "actions": [
+        "go"
+      ]
+    },
+    {
+      "id": "Cybersecurity Certificate",
+      "title": "IBM SkillsBuild",
+      "project": "",
+      "chapter": "experience",
+      "text": "Cybersecurity Certificate · 2026",
+      "status": "Certificate",
+      "evidence": "#certs",
+      "actions": [
+        "go"
+      ]
+    },
+    {
+      "id": "Cloud Security",
+      "title": "IBM SkillsBuild",
+      "project": "",
+      "chapter": "experience",
+      "text": "Cloud Security · 2026",
+      "status": "Certificate",
+      "evidence": "#certs",
+      "actions": [
+        "go"
+      ]
+    },
+    {
+      "id": "SOAR – AI for Educators",
+      "title": "Microsoft",
+      "project": "",
+      "chapter": "experience",
+      "text": "SOAR – AI for Educators · 2026",
+      "status": "Certificate",
+      "evidence": "#certs",
+      "actions": [
+        "go"
+      ]
+    },
+    {
+      "id": "Cybersecurity Fundamentals",
+      "title": "IBM SkillsBuild",
+      "project": "",
+      "chapter": "experience",
+      "text": "Cybersecurity Fundamentals · 2026",
+      "status": "Certificate",
+      "evidence": "#certs",
+      "actions": [
+        "go"
+      ]
+    },
+    {
+      "id": "SQL and Relational Databases 101",
+      "title": "IBM Skills Network · Cognitive Class",
+      "project": "",
+      "chapter": "experience",
+      "text": "SQL and Relational Databases 101 · 2026",
+      "status": "Certificate",
+      "evidence": "#certs",
+      "actions": [
+        "go"
+      ]
+    },
+    {
+      "id": "Introduction to Cybersecurity",
+      "title": "Cisco Networking Academy",
+      "project": "",
+      "chapter": "experience",
+      "text": "Introduction to Cybersecurity · 2025",
+      "status": "Certificate",
+      "evidence": "#certs",
+      "actions": [
+        "go"
+      ]
+    },
+    {
+      "id": "Career Essentials in Data Analysis",
+      "title": "Microsoft & LinkedIn Learning",
+      "project": "",
+      "chapter": "experience",
+      "text": "Career Essentials in Data Analysis · 2025",
+      "status": "Certificate",
+      "evidence": "#certs",
+      "actions": [
+        "go"
+      ]
+    },
+    {
+      "id": "CCNA: Introduction to Networks",
+      "title": "Cisco NetAcad",
+      "project": "",
+      "chapter": "experience",
+      "text": "CCNA: Introduction to Networks · 2024",
+      "status": "Certificate",
+      "evidence": "#certs",
+      "actions": [
+        "go"
+      ]
+    },
+    {
+      "id": "Python for Everybody",
+      "title": "University of Michigan",
+      "project": "",
+      "chapter": "experience",
+      "text": "Python for Everybody · 2024",
+      "status": "Certificate",
+      "evidence": "#certs",
+      "actions": [
+        "go"
+      ]
+    },
+    {
+      "id": "Linux Essentials",
+      "title": "LPI",
+      "project": "",
+      "chapter": "experience",
+      "text": "Linux Essentials · 2023",
+      "status": "Certificate",
+      "evidence": "#certs",
+      "actions": [
+        "go"
+      ]
+    },
+    {
+      "id": "Digital Productivity",
+      "title": "NIIT Foundation · UNICEF",
+      "project": "",
+      "chapter": "experience",
+      "text": "Digital Productivity · 2022",
+      "status": "Certificate",
+      "evidence": "#certs",
+      "actions": [
+        "go"
+      ]
+    }
+  ]
+}

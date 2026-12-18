@@ -1,166 +1,208 @@
-import { Menu, ArrowUpRight, SlidersHorizontal, X, VolumeX, AudioLines } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import {
+  List,
+  ArrowLeft,
+  ArrowRight,
+  X,
+  Volume2,
+  VolumeX,
+  SlidersHorizontal,
+  Orbit as LogoOrbit,
+  Play,
+  Pause,
+  RotateCcw,
+} from "lucide-react";
+import { useEffect, useRef } from "react";
 import { Logo } from "./Identity";
-
-const items = [
-  ["hero", "Home"],
-  ["projects", "Projects"],
-  ["about", "About"],
-  ["experience", "Experience"],
-];
-export function NavBar({
-  settings,
-  sound,
-  toggleSound,
-}: {
-  settings: () => void;
+import projects from "@/data/projects.json";
+import profile from "@/data/profile.json";
+import { Links } from "./Projects";
+import { stops, captions } from "@/lib/flight";
+export type Playback = "off" | "paused" | "play";
+type Nav = {
   sound: boolean;
   toggleSound: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const [solid, setSolid] = useState(false);
-  const [active, setActive] = useState("hero");
-  const bar = useRef<HTMLElement>(null);
-  const menu = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    const sections = [...document.querySelectorAll("main > section")];
-    const header = bar.current!;
-    const nav = header.querySelector("nav")!;
-    const links = Array.from(nav.querySelectorAll("a"));
-    const tabs = new Map<string, { x: number; scale: number }>();
-    function moveTab(id: string) {
-      const tab = tabs.get(id);
-      if (tab) nav.style.setProperty("--tab-x", tab.x + "px");
-      nav.style.setProperty("--tab-scale", String(tab?.scale ?? 0));
-    }
-    let starts: number[] = [];
-    let bottom = Infinity;
-    let current = "";
-    let filled = false;
-    let frame = 0;
-    function mark() {
-      const y = window.scrollY;
-      const nextFilled = y > 32;
-      if (filled !== nextFilled) {
-        filled = nextFilled;
-        setSolid(filled);
-      }
-      let section = "hero";
-      for (let i = 0; i < starts.length; i++) {
-        if (y >= starts[i]) section = sections[i].id;
-      }
-      if (y >= bottom) section = "contact";
-      if (section !== current) {
-        current = section;
-        moveTab(section);
-        setActive(section);
-      }
-    }
-    // Cache section boundaries. No layout reads on the scrolling path.
-    function measure() {
-      frame = 0;
-      const line = innerHeight * 0.29;
-      starts = sections.map((section) => section.getBoundingClientRect().top + scrollY - line);
-      bottom = document.documentElement.scrollHeight - innerHeight - 2;
-      for (const link of links) {
-        tabs.set(link.hash.slice(1), { x: link.offsetLeft, scale: link.offsetWidth / 100 });
-      }
-      const previous = current;
-      mark();
-      if (current === previous) moveTab(current);
-    }
-    // A rotation can resize the header, tabs and several sections together.
-    // Read the resulting layout only once during each paint cycle.
-    function scheduleMeasure() {
-      if (!frame) frame = requestAnimationFrame(measure);
-    }
-    const layout = new ResizeObserver(scheduleMeasure);
-    for (const element of [...sections, document.body, nav, ...links]) layout.observe(element);
-    window.addEventListener("scroll", mark, { passive: true });
-    window.addEventListener("resize", scheduleMeasure);
-    measure();
-    function close(e: KeyboardEvent) {
-      if (e.key === "Escape" && header.contains(document.activeElement)) {
-        setOpen(false);
-        menu.current?.focus();
-      }
-    }
-    function outside(e: Event) {
-      if (!header.contains(e.target as Node)) setOpen(false);
-    }
-    document.addEventListener("keydown", close);
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("focusin", outside);
-    return () => {
-      layout.disconnect();
-      window.removeEventListener("resize", scheduleMeasure);
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", mark);
-      document.removeEventListener("keydown", close);
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("focusin", outside);
-    };
-  }, []);
-  const label = "Display and sound settings";
+  settings: () => void;
+  ask: () => void;
+  quick: () => void;
+  go: (id: string, instant?: boolean) => void;
+  i: number;
+  playback: Playback;
+  play: (v: Playback) => void;
+  narrate: boolean;
+  narration: () => void;
+};
+export function NavBar({
+  sound,
+  toggleSound,
+  settings,
+  ask,
+  quick,
+  go,
+  i,
+  playback,
+  play,
+  narrate,
+  narration,
+}: Nav) {
+  const now = stops[i],
+    next = stops[i + 1],
+    run = playback === "play";
   return (
-    <header
-      ref={bar}
-      className={"topbar" + (solid ? " filled" : "") + (open ? " expanded" : "")}
-      onClick={(e) => {
-        if ((e.target as Element).closest("a")) setOpen(false);
-      }}
-    >
-      <div className="wrap bar-inner">
+    <>
+      <header className="skybar">
         <Logo />
-        <nav aria-label="Main" id="site-links">
-          {items.map(([id, title]) => (
-            <a key={id} href={"#" + id} aria-current={active === id ? "location" : undefined}>
-              {title}
-            </a>
-          ))}
-        </nav>
-        <div className="bar-controls">
-          <button
-            type="button"
-            className="motion-switch sound-toggle"
-            aria-label="Master sound"
-            title={sound ? "Mute music and effects" : "Enable music and effects"}
-            aria-pressed={sound}
-            onClick={toggleSound}
-          >
-            {sound ? <AudioLines size={18} /> : <VolumeX size={18} />}
+        <button className="quick" aria-label="Quick view" onClick={quick}>
+          <List size={19} />
+          <span>Quick view</span>
+        </button>
+        <div className="sky-actions">
+          <button className="ask" onClick={ask} aria-label="Ask Orbit">
+            <LogoOrbit size={19} />
+            <span>Ask Orbit</span>
           </button>
           <button
-            className="motion-switch"
-            aria-label={label}
-            title={label}
-            aria-haspopup="dialog"
-            onClick={() => {
-              setOpen(false);
-              settings();
-            }}
+            className="sound-toggle"
+            onClick={toggleSound}
+            aria-label={sound ? "Mute sound" : "Enable sound"}
+            aria-pressed={sound}
           >
+            {sound ? <Volume2 size={19} /> : <VolumeX size={19} />}
+          </button>
+          <button onClick={settings} aria-label="Settings">
             <SlidersHorizontal size={18} />
           </button>
-          <a
-            className="btn glass-btn talk"
-            aria-current={active === "contact" ? "location" : undefined}
-            href="#contact"
-          >
-            Contact <ArrowUpRight size={17} />
+          <a href="#contact">
+            Contact <span>↗</span>
           </a>
-          <button
-            className="menu"
-            ref={menu}
-            aria-controls="site-links"
-            aria-expanded={open}
-            aria-label={open ? "Close menu" : "Open menu"}
-            onClick={() => setOpen(!open)}
-          >
-            {open ? <X /> : <Menu />}
-          </button>
         </div>
+      </header>
+      <nav className="tourbar" aria-label="Chapter navigation">
+        <button disabled={!i} aria-label="Previous chapter" onClick={() => go(stops[i - 1].id)}>
+          <ArrowLeft size={19} />
+        </button>
+        <button onClick={quick} className="here" aria-label="Chapter index">
+          <b>{String(i + 1).padStart(2, "0")} / 10</b>
+          <span>{now.title}</span>
+        </button>
+        <div className="ticks">
+          {stops.map((s, n) => (
+            <button
+              key={s.id}
+              title={s.title}
+              aria-current={n === i ? "step" : undefined}
+              aria-label={"Go to " + s.title}
+              onClick={() => go(s.id)}
+            >
+              <i />
+            </button>
+          ))}
+        </div>
+        <button
+          className="forward"
+          aria-label={next ? "Next chapter, " + next.title : "Back to orbit"}
+          onClick={() => go(next?.id ?? "hero")}
+        >
+          {next ? (
+            <>
+              <small>Next</small>
+              <span>{next.title}</span>
+              <ArrowRight size={18} />
+            </>
+          ) : (
+            "Back to orbit ↑"
+          )}
+        </button>
+      </nav>
+      {playback !== "off" && (
+        <aside className="transport">
+          <p aria-live="polite">{captions[i]}</p>
+          <div className="row">
+            <button onClick={() => play(run ? "paused" : "play")}>
+              {run ? <Pause size={16} /> : <Play size={16} />}
+              {run ? "Pause" : "Resume"}
+            </button>
+            <button
+              onClick={() => {
+                go("hero", true);
+                play("play");
+              }}
+            >
+              <RotateCcw size={15} />
+              Restart
+            </button>
+            <button aria-pressed={narrate} onClick={narration}>
+              Narration {narrate ? "on" : "off"}
+            </button>
+            <button onClick={() => play("off")}>Exit</button>
+          </div>
+        </aside>
+      )}
+    </>
+  );
+}
+export function Quick({
+  close,
+  play,
+  motion,
+}: {
+  close: () => void;
+  play: () => void;
+  motion: boolean;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = ref.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  return (
+    <dialog
+      className="panel outline"
+      ref={ref}
+      aria-labelledby="quick-label"
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === ref.current) close();
+      }}
+    >
+      <div className="panel-inner">
+        <button className="dismiss" aria-label="Close quick view" onClick={close}>
+          <X />
+        </button>
+        <h2 id="quick-label">Quick view</h2>
+        <div className="links">
+          <a href={profile.resume.url} target="_blank" rel="noreferrer">
+            Résumé ↗
+          </a>
+          <a href="#contact">Contact</a>
+          {motion && (
+            <button
+              onClick={() => {
+                close();
+                play();
+              }}
+            >
+              Play tour
+            </button>
+          )}
+        </div>
+        {stops.map((s) => {
+          const p = projects.find((p) => s.id === p.id);
+          return (
+            <div className="stop-link" key={s.id}>
+              <a href={"#" + s.id}>
+                <small>{String(s.order).padStart(2, "0")}</small> {s.title}
+              </a>
+              {p && (
+                <div className="links">
+                  <a href={"#" + p.id}>Try example</a>
+                  {<Links p={p} />}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
-    </header>
+    </dialog>
   );
 }

@@ -1,161 +1,75 @@
-import { camera } from "@/lib/camera";
-import { frameSize } from "@/lib/pose";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Hand } from "lucide-react";
+import { camera, type State } from "@/lib/camera";
+import type { SetDemo } from "@/lib/flight";
 import projects from "@/data/projects.json";
-import type { CSSProperties } from "react";
-import layers from "@/data/rig.json";
+import { buildings } from "@/data/campus";
 
 export function Orbit({
-  motion,
-  launch,
+  state,
+  change,
+  set,
 }: {
-  motion: boolean;
-  launch: (index: number, bubble: HTMLButtonElement) => void;
+  state: State;
+  change: (i: number) => void;
+  set: SetDemo;
 }) {
-  const stage = useRef<HTMLDivElement>(null);
-  const [broken, setBroken] = useState(false);
+  const el = useRef<HTMLDivElement>(null),
+    current = useRef(state),
+    ref = useRef<ReturnType<typeof camera> | null>(null);
   useEffect(() => {
-    if (motion && !broken) return camera(stage.current!);
-    return undefined;
-  }, [motion, broken]);
+    current.current = state;
+    ref.current?.refresh();
+  }, [state]);
+  useEffect(() => {
+    const instance = camera(el.current!, () => current.current, change);
+    ref.current = instance;
+    return () => {
+      instance.close();
+      ref.current = null;
+    };
+  }, [change]);
+  const wave = () => window.dispatchEvent(new Event("sj-wave"));
   return (
-    <div className="space" ref={stage}>
-      <i className="zenith" aria-hidden="true" />
-      <picture className="planet">
-        <source media="(max-width: 800px)" srcSet="/orbit/earth-small.webp" />
-        <img src="/orbit/earth.webp" fetchPriority="high" alt="" />
-      </picture>
-      {motion && !broken && (
-        <>
-          <canvas className="camera" aria-hidden="true" />
-        </>
-      )}
-      <div className="rig">
-        <div className="orbit-plane">
-          <div className="orbit-lines" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </div>
-          <div className="rings" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </div>
-          <div className="float">
-            <img
-              className="poster"
-              alt=""
-              fetchPriority="high"
-              width={1248}
-              height={1248}
-              src="/orbit/pilot.webp"
-            />
-            <div className="visor-image" aria-hidden="true" />
-            {motion && !broken ? (
-              <>
-                <div className="pilot" aria-hidden="true">
-                  {layers.map(({ name, left, top, width, height, px, py }) => (
-                    <picture
-                      className="bone"
-                      key={name}
-                      style={{
-                        left: (left * 100) / frameSize + "%",
-                        top: (top * 100) / frameSize + "%",
-                        width: (width * 100) / frameSize + "%",
-                        height: (height * 100) / frameSize + "%",
-                        transformOrigin:
-                          ((px - left) * 100) / width + "% " + ((py - top) * 100) / height + "%",
-                      }}
-                    >
-                      <img
-                        alt=""
-                        width={width}
-                        height={height}
-                        data-bone={name}
-                        onError={() => {
-                          if (!stage.current?.classList.contains("mesh")) setBroken(true);
-                        }}
-                      />
-                    </picture>
-                  ))}
-                </div>
-                <button type="button" aria-label="Wave to the astronaut" className="greet">
-                  <i aria-hidden="true" />
-                  <span aria-hidden="true">
-                    <Hand size={15} />
-                    Say hi
-                  </span>
-                </button>
-              </>
-            ) : null}
-          </div>
-          <svg className="trajectory" viewBox="0 0 600 600" fill="none" aria-hidden="true">
-            <defs>
-              <linearGradient
-                id="trail"
-                gradientUnits="userSpaceOnUse"
-                x1="42"
-                y1="460"
-                x2="552"
-                y2="212"
-              >
-                <stop stopColor="currentColor" stopOpacity="0" />
-                <stop offset=".36" stopColor="currentColor" stopOpacity=".585" />
-                <stop offset=".75" stopColor="white" stopOpacity=".846" />
-                <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            <path
-              id="arc"
-              d="M26 417 C 21 616 508 418 590 146"
-              stroke="url(#trail)"
-              strokeWidth=".9"
-            />
-            <use href="#arc" stroke="url(#trail)" strokeWidth="3.2" opacity=".24" />
-            <use
-              href="#arc"
-              transform="translate(0 11)"
-              stroke="url(#trail)"
-              strokeDasharray="1 6"
-              opacity=".68"
-            />
-          </svg>
-          <i className="tracer" aria-hidden="true" />
-          <span className="select-hint">Select a project</span>
-          {projects.map((work, index) => (
-            <button
-              key={work.art}
-              type="button"
-              className={"satellite s" + index}
-              data-work={work.art}
-              aria-haspopup="dialog"
-              aria-label={"Explore " + work.title + " case study"}
-              aria-description={
-                motion ? "Drag to move or activate to open the project." : undefined
-              }
-              style={{ "--light": work.accent } as CSSProperties}
-              onClick={(event) => launch(index, event.currentTarget)}
-            >
-              <span>
-                <img
-                  src={"/work/" + work.art + ".webp"}
-                  decoding="async"
-                  width="900"
-                  height="545"
-                  alt=""
-                  draggable="false"
-                />
-              </span>
-              <b>
-                {work.title}
-                {motion && <small>Drag or click</small>}
-              </b>
-            </button>
-          ))}
-        </div>
+    <div ref={el} className="world">
+      <div className="tour-sky" />
+      <div className="deck" aria-hidden="true">
+        <div />
+        <i />
       </div>
+      <div className="suit-poster" aria-hidden="true">
+        <img src="/orbit/pilot.webp" width="1248" height="1248" alt="" />
+      </div>
+      <canvas className="camera" aria-hidden="true" />
+      <div hidden className="mirrors">
+        {projects.map((p) => (
+          <img key={p.id} src={"/work/" + p.id + (p.id === "resumeiq" ? ".svg" : ".webp")} alt="" />
+        ))}
+      </div>
+      <svg className="sample-beam" aria-hidden="true">
+        <path fill="none" strokeWidth="1.3" strokeDasharray="2 5" />
+      </svg>
+      <svg className="sample-beam" aria-hidden="true">
+        <path className="horizon-guide" strokeWidth="2" fill="none" />
+      </svg>
+      <i hidden className="spark" />
+      <button className="greet" onFocus={wave} onMouseEnter={wave} onClick={wave}>
+        <Hand size={16} /> Say hello
+      </button>
+      {buildings.map(([name], i) => (
+        <button
+          hidden
+          className="model-target"
+          key={name}
+          aria-label={"Highlight " + name}
+          aria-pressed={state.d.building === i}
+          onClick={() =>
+            set({ building: i, other: i === state.d.other ? state.d.building : state.d.other })
+          }
+        >
+          {i + 1}
+        </button>
+      ))}
     </div>
   );
 }

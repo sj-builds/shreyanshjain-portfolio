@@ -1,429 +1,342 @@
-import { createPose, greeting } from "./pose";
-import { orbitPhysics } from "./orbitPhysics";
-import { clamp01, flightPose, mix, smooth } from "./flight";
+import { interval, pathAt, mix, smooth, stops, type Demo } from "./flight";
+import { blend, type V } from "./pose";
 import type { suit } from "./suit";
-import projects from "@/data/projects.json";
 
-const accents = projects.map((p) => p.accent.split(",").map((c) => Number(c) / 255));
-export function camera(scene: HTMLElement) {
+export type State = {
+  d: Demo;
+  motion: boolean;
+  listening: boolean;
+  reading: boolean;
+  busy: boolean;
+};
+export function camera(stage: HTMLElement, read: () => State, change: (i: number) => void) {
   const abort = new AbortController(),
     { signal } = abort;
-  const hero = scene.parentElement!;
-  const rig = scene.querySelector<HTMLElement>(".rig")!;
-  const pilot = scene.querySelector<HTMLElement>(".pilot")!;
-  const canvas = scene.querySelector<HTMLCanvasElement>(".camera")!;
-  const plot = document.querySelector<HTMLElement>("#air .plot")!;
-  const section = document.querySelector<HTMLElement>("#projects")!;
-  const path = document.querySelector<SVGPathElement>(".horizon path")!;
-  const glint = document.querySelector<SVGCircleElement>(".horizon circle")!;
-  const bubbles = Array.from(scene.querySelectorAll<HTMLButtonElement>(".satellite"));
-  const images = bubbles.map((btn) => btn.querySelector("img")!);
-  const parts = Array.from(pilot.querySelectorAll<HTMLElement>(".bone"));
-  const { bones, step } = createPose();
-  orbitPhysics(rig, signal);
-  const device = navigator as Navigator & {
+  const canvas = stage.querySelector("canvas")!,
+    sky = stage.querySelector<HTMLElement>(".tour-sky")!,
+    dot = stage.querySelector<HTMLElement>(".spark")!,
+    beam = stage.querySelector<SVGPathElement>(".sample-beam path")!;
+  const hot = Array.from(stage.querySelectorAll<HTMLButtonElement>(".model-target"));
+  const sections = stops.map((s) => document.getElementById(s.id)!);
+  const from = document.getElementById("name-period")!,
+    to = document.getElementById("contact-period")!;
+  const air = document.querySelector<HTMLElement>("#air .plot")!;
+  const m = matchMedia("(max-width:759px) and (orientation:portrait), (max-width:580px)");
+  const gl = window.WebGL2RenderingContext;
+  const nav = navigator as Navigator & {
     connection?: { saveData?: boolean };
     deviceMemory?: number;
   };
-  const lite =
-    device.connection?.saveData ||
-    (device.deviceMemory ?? 8) < 4 ||
-    navigator.hardwareConcurrency < 4;
-  let renderer: ReturnType<typeof suit>;
-  let repeat = false;
-  let frame = 0,
-    last = 0,
+  let low =
+    !!nav.connection?.saveData || (nav.deviceMemory ?? 8) < 4 || navigator.hardwareConcurrency < 4;
+  let anchors: number[] = [],
+    bounds: DOMRect,
+    hero: V,
+    finish: V,
+    top = 0,
+    w = 1,
+    h = 1,
+    last = -1,
     time = 0,
-    hello = -5,
-    x = 0,
-    y = 0,
-    tx = 0,
-    ty = 0,
-    target = -1;
-  let width = 0,
-    height = 0,
-    cx = 0,
-    cy = 0,
-    side = 0,
-    excess = 0,
-    end = 1,
-    base = 0,
-    left = 0,
-    right = 0;
-  let quality = 0,
+    wave = -5,
+    sent = -5,
+    frame = 0,
+    prev = 0,
     slow = 0,
-    checkAfter = 1800;
-  let active = true,
+    cool = 0,
+    quality = 0,
+    revision = 0;
+  let renderer: ReturnType<typeof suit>,
+    lost = false,
+    paused = false,
     dirty = true,
-    loading = false,
-    fallback = false;
-  let rigRequested = false;
-  function loadLayers() {
-    if (rigRequested || renderer || signal.aborted) return;
-    rigRequested = true;
-    const directory = matchMedia("(max-width:550px)").matches ? "compact" : "suit";
-    void Promise.all(
-      parts.map((part) => {
-        const image = part.querySelector("img")!;
-        image.src = "/orbit/" + directory + "/" + image.dataset.bone + ".webp";
-        return image.decode();
-      }),
-    )
-      .then(() => {
-        if (!signal.aborted) pilot.classList.add("ready");
-      })
-      .catch(() => {});
-  }
-  let flight = 0,
-    dialog: HTMLDialogElement | undefined,
-    finish: (() => void) | undefined;
-  let destination = [0, 0];
+    focus = false;
+  const on = (target: EventTarget, type: string, callback: () => void) =>
+    target.addEventListener(type, callback, { signal, passive: true });
+  const center = (el: Element) => {
+    const box = el.getBoundingClientRect();
+    return [box.left + box.width / 2, box.top + box.height / 2 - top];
+  };
   function measure() {
-    dirty = false;
-    width = document.documentElement.clientWidth;
-    height = innerHeight;
-    const rect = rig.getBoundingClientRect();
-    side = rect.width;
-    excess = Math.max(0, scene.clientHeight - height);
-    cx = rect.left + side / 2;
-    cy = rect.top + scrollY + side / 2;
-    const chart = plot.getBoundingClientRect();
-    left = chart.left;
-    right = chart.right;
-    base = chart.bottom + scrollY;
-    end = Math.max(
-      1,
-      section.getBoundingClientRect().top +
-        scrollY -
-        parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
+    bounds = stage.getBoundingClientRect();
+    w = bounds.width;
+    h = bounds.height;
+    top = bounds.top;
+    const max = document.documentElement.scrollHeight - innerHeight;
+    anchors = sections.map((el) =>
+      Math.min(max, Math.round(el.getBoundingClientRect().top + scrollY)),
     );
-    if (dialog) {
-      const box = dialog.querySelector(".artifact")!.getBoundingClientRect();
-      destination = [box.left + box.width / 2, Math.min(height * 0.65, box.top + box.height / 2)];
-    }
+    hero = center(from);
+    hero[1] += from.offsetHeight * 0.36;
+    hero[1] += m.matches
+      ? scrollY
+      : scrollY - Math.min(scrollY, sections[0].offsetHeight - innerHeight);
+    finish = center(to);
+    finish[1] += to.offsetHeight * 0.36;
+    finish[1] += scrollY - anchors[9];
+    dirty = false;
   }
-  function request() {
-    if (!frame && !document.hidden && active) frame = requestAnimationFrame(update);
+  function refresh() {
+    if (!frame && !document.hidden && !signal.aborted) frame = requestAnimationFrame(render);
   }
   function resize() {
     dirty = true;
-    request();
+    refresh();
   }
-  function drop() {
+  function fallback() {
     renderer?.dispose();
     renderer = undefined;
-    scene.classList.remove("mesh");
-    loadLayers();
+    stage.classList.remove("rendered");
   }
-  async function init() {
-    if (
-      loading ||
-      renderer ||
-      fallback ||
-      lite ||
-      !window.WebGL2RenderingContext ||
-      innerHeight < 510
-    )
-      return;
-    loading = true;
+  async function load() {
+    if (!gl || lost) return;
+    const key = ++revision;
     try {
-      const [{ suit }, bytes] = await Promise.all([
+      const images = Array.from(stage.querySelectorAll<HTMLImageElement>(".mirrors img"));
+      const [module, bytes] = await Promise.all([
         import("./suit"),
-        fetch("/orbit/pilot.glb", { signal }).then((r) => r.arrayBuffer()),
-        Promise.allSettled(images.map((i) => i.decode())),
+        fetch("/orbit/pilot" + (low ? "-lite" : "") + ".glb", { signal }).then((r) => {
+          if (!r.ok) throw Error();
+          return r.arrayBuffer();
+        }),
+        Promise.all(images.map((img) => img.decode().catch(() => {}))),
       ]);
-      if (signal.aborted) return;
-      renderer = suit(canvas, bytes, bones, images);
-      if (!renderer) fallback = true;
-      request();
+      if (signal.aborted || key !== revision || lost) return;
+      renderer?.dispose();
+      renderer = module.suit(canvas, bytes, images);
+      refresh();
     } catch {
-      fallback = true;
-    } finally {
-      loading = false;
-      if (!renderer) loadLayers();
-    }
-  }
-  function update(now: number) {
-    frame = 0;
-    if (!active || document.hidden) return;
-    if (dirty) measure();
-    const elapsed = last ? now - last : 16;
-    last = now;
-    const dt = Math.min(elapsed, 80) / 1000;
-    if (!dialog || flight < 1 || finish) time += dt;
-    if (dialog) {
-      flight = clamp01(flight + (finish ? -dt / 0.5 : dt / 0.83));
-      if (finish && !flight) {
-        const done = finish;
-        finish = undefined;
-        done();
-        return;
-      }
-    }
-    const p = clamp01((scrollY - excess) / Math.max(1, end - excess));
-    const pose = flightPose(p, flight);
-    const key = scene.dataset.flying;
-    const index = key ? projects.findIndex((a) => a.art === key) : target;
-    const focus = index >= 0 ? index : p > 0.03 ? 2 : -1;
-    const follow = 1 - Math.exp(-dt / 0.085);
-    x += ((focus < 0 ? tx : focus === 0 || focus === 2 ? -1 : 1) - x) * follow;
-    y += ((focus < 0 ? ty : focus < 2 ? -0.75 : 0.58) - y) * follow;
-    if (repeat && time - hello >= greeting) {
-      repeat = false;
-      hello = time;
-    }
-    step(time, time - hello, x, y);
-    if (dialog) {
-      dialog.style.setProperty("--entry", String(pose.dialog));
-      scene.classList.toggle("asleep", flight === 1);
-    }
-    scene.style.setProperty("--depart", String(pose.depart));
-    hero.style.setProperty("--home", String(1 - smooth(0.04, 0.32, flight)));
-    hero.style.setProperty("--utilities", String(1 - smooth(0.13, 0.33, p)));
-    scene.classList.toggle("diving", p > 0.25);
-    scene.style.setProperty("--visible", String(pose.opacity));
-    if (!dialog) {
-      section.style.setProperty("--scale-visibility", String(smooth(0.825, 0.88, p)));
-      section.style.setProperty("--reveal", String(pose.reveal));
-      section.style.setProperty("--paper", String(0.91 + 0.09 * smooth(0.59, 0.82, p)));
-      if (p === 1 || p === 0) scene.classList.toggle("passed", p === 1);
-      else scene.classList.remove("passed");
-    }
-    const aimX = mix(width * (width < 801 ? 0.5 : 0.73), (left + right) / 2, pose.align);
-    const aimY = mix(height * 0.39, base - scrollY, pose.align);
-    const aim = smooth(0.14, 0.64, flight);
-    if (renderer && pose.opacity > 0) {
-      renderer.draw(
-        width,
-        height,
-        cx,
-        cy - Math.min(excess, scrollY),
-        side,
-        pose,
-        mix(aimX, destination[0], aim),
-        mix(aimY, destination[1], aim),
-        x,
-        y,
-        time,
-        index,
-        accents[Math.max(index, 0)],
-        quality,
-      );
-      scene.classList.add("mesh");
-      if (now > checkAfter) {
-        slow = Math.max(0, slow + (elapsed > 31 ? 1 : -0.55));
-        if (slow > 38) {
-          slow = 0;
-          quality++;
-          checkAfter = now + 2800;
-          if (quality === 2) scene.classList.add("quiet");
-          if (quality >= 4) {
-            drop();
-            fallback = true;
-          }
+      if (!signal.aborted && key === revision) {
+        fallback();
+        if (!low) {
+          low = true;
+          void load();
         }
       }
-    } else if (!renderer) {
-      bones.forEach((b, i) => {
-        parts[i].style.transform =
-          "translate(" +
-          ((b.x - b.px) * 100) / b.width +
-          "%," +
-          ((b.y - b.py) * 100) / b.height +
-          "%) rotate(" +
-          b.angle +
-          "rad) rotateY(" +
-          b.yaw +
-          "rad)";
-      });
-      pilot.style.translate = Math.sin(time) * 4 + "px " + Math.sin(time * 1.2) * 5 + "px";
     }
-    // Flatten a purely decorative reflection onto the measured zero line.
-    // Data stays untouched. Only the clip on the real series changes.
-    const a = pose.align;
-    const opacity = smooth(0.56, 0.64, p) * (1 - smooth(0.82, 0.84, p)) * (1 - flight);
-    path.parentElement!.style.opacity = String(opacity);
-    if (opacity) {
-      const start = mix(width * (width < 801 ? 0.17 : 0.54), left, a),
-        stop = mix(width * 0.93, right, a),
-        h = mix(height * 0.29, base - scrollY, a);
-      const bend = height * 0.086 * (1 - a);
-      path.setAttribute(
+  }
+  const place = (el: HTMLElement, v: V) => {
+    el.style.transform = "translate3d(" + v[0] + "px," + v[1] + "px,0) translate(-50%,-50%)";
+  };
+  function render(now: number) {
+    frame = 0;
+    if (signal.aborted || document.hidden || paused) return;
+    if (dirty) measure();
+    const state = read(),
+      { motion, d } = state;
+    const delta = prev ? now - prev : 0;
+    prev = now;
+    if (motion && !focus) time += Math.min(delta, 65) / 1000;
+    const { index, p: raw } = interval(anchors, scrollY);
+    const total = (anchors[index + 1] ?? 0) - anchors[index];
+    const travel = m.matches ? Math.max(160, innerHeight - h - top - 40) : innerHeight;
+    const p =
+      (m.matches || index) && total > travel ? Math.max(0, 1 - ((1 - raw) * total) / travel) : raw;
+    sections[0].style.setProperty(
+      "--opening",
+      String(index ? 0 : motion ? 1 - smooth(0.125, 0.325, p) : 1),
+    );
+    const path = pathAt(index, p, m.matches, !motion);
+    const { active, grip, arc } = path;
+    if (last !== active) {
+      stage.dataset.stop = stops[active].id;
+      last = active;
+      change(active);
+    }
+    const mobile = m.matches;
+    stage.style.setProperty("--side", String(Math.min(1, Math.max(0, (path.x - 0.32) / 0.36))));
+    stage.style.setProperty("--lamp", state.listening || state.reading ? "1.65" : "1");
+    if (mobile) {
+      path.x = 0.5 + (path.x - 0.5) * 0.59;
+      path.height *= 0.87;
+    } else if (w / h < 1.34) path.height *= 0.85;
+    if (!mobile) {
+      path.x += (index === 4 ? 1 - path.u : path.next === 4 ? path.u : 0) * -0.028;
+      const shift = (i: number) => (i === 2 || i === 6 || i === 7 ? 0.035 : 0);
+      path.x += mix(shift(index), shift(path.next), path.u);
+    }
+    const off = mobile
+      ? 0
+      : index === 0
+        ? Math.max(0, scrollY - (sections[0].offsetHeight - innerHeight))
+        : 0;
+    const origin = mobile ? [w * 0.43, h * 0.61] : [hero[0], hero[1] - off];
+    const end = mobile
+      ? [w * 0.5, h * 0.6]
+      : index === 8
+        ? [finish[0], Math.min(h * 0.58, finish[1] + anchors[9] - scrollY)]
+        : finish;
+    const pos = renderer?.draw(
+      w,
+      h,
+      path,
+      d,
+      time,
+      motion ? time - wave : 10,
+      state.listening || state.reading,
+      motion ? time - sent : 10,
+      quality,
+      origin,
+      end,
+      0,
+    );
+    stage.classList.toggle("rendered", !!pos);
+    const side = stops[active].textSide === "left" ? -1 : 1;
+    stage.style.setProperty("--lx", path.x * 100 + "%");
+    stage.style.setProperty("--ly", path.y * 100 + "%");
+    stage.style.setProperty(
+      "--suit",
+      Math.min(h * path.height * 1.16, w * (mobile ? 0.75 : 0.39)) + "px",
+    );
+    sky.style.transform =
+      "translate3d(" +
+      (path.x - 0.5) * -9 +
+      "%," +
+      (arc * 3 + 2 * path.turn) +
+      "%,0) scale(" +
+      (1.07 + 0.065 * arc) +
+      ")";
+    const proxy = [w * path.x, h * path.y],
+      hand = pos?.hand ?? [proxy[0] - h * 0.18, proxy[1] - h * 0.1];
+    const light = pos?.light ?? [proxy[0] + side * h * 0.23, proxy[1]];
+    const point = pos?.point ?? light;
+    const chosen = air.querySelector(".chosen");
+    const chart = chosen && active === 3 && !mobile ? center(chosen) : light;
+    const target = active === 0 ? origin : active === 9 ? end : active === 3 ? chart : light;
+    const amount = motion ? smooth(0.17, 0.32, p) * (1 - smooth(0.62, 0.746, p)) : 0;
+    let loc = blend(target, hand, amount);
+    if (index === 0 && mobile && motion)
+      loc = blend([hero[0], hero[1] - scrollY], hand, smooth(0.15, 0.32, p));
+    if (mobile && index === 0 && p > 0.62) loc = blend(hand, light, smooth(0.62, 0.74, p));
+    if (active === 9 && index === 8 && motion)
+      loc = blend(
+        hand,
+        [center(to)[0], center(to)[1] + to.offsetHeight * 0.36],
+        smooth(0.58, 0.75, p),
+      );
+    const nameHome = index === 0 && (motion ? p < 0.15 : active === 0);
+    const contactHome = active === 9 && (!motion || index === 9 || p > 0.74);
+    from.style.opacity = nameHome ? "1" : "0";
+    to.style.opacity = contactHome ? "1" : "0";
+    dot.hidden = nameHome || contactHome || (!mobile && active === 3 && amount < 0.001);
+    dot.style.setProperty(
+      "--radius",
+      mix(active === 0 || active === 9 ? from.offsetWidth * 0.85 : 10, 12, grip) + "px",
+    );
+    place(dot, loc);
+    const horizon = stage.querySelector<SVGPathElement>(".horizon-guide")!;
+    const reveal = index === 2 && p > 0.3 && p < 0.78 && motion && !mobile;
+    if (reveal && pos) {
+      const b = air.getBoundingClientRect(),
+        u = smooth(0.37, 0.63, p),
+        a = pos.head;
+      horizon.setAttribute(
         "d",
         "M" +
-          start +
+          mix(a[0] - pos.size * 0.65, b.left, u) +
           " " +
-          (h + bend) +
+          mix(a[1], b.bottom, u) +
           " Q" +
-          (start + stop) / 2 +
+          mix(a[0], b.left + b.width / 2, u) +
           " " +
-          (h - bend) +
+          mix(a[1] - 40, b.bottom, u) +
           " " +
-          stop +
+          mix(a[0] + pos.size * 0.65, b.right, u) +
           " " +
-          h,
+          mix(a[1], b.bottom, u),
       );
-      const t = mix(0.94, 7 / 11, a);
-      glint.setAttribute("cx", String(mix(start, stop, t)));
-      glint.setAttribute("cy", String(h + bend * (1 - t) * (1 - 3 * t)));
     }
-    if ((!dialog && p < 1) || (dialog && flight < 1) || finish) request();
-    else last = 0;
-  }
-  function visibility() {
-    active = !document.hidden && (!document.querySelector("dialog[open]") || !!dialog);
-    scene.classList.toggle("asleep", !active || flight === 1);
-    if (!active) {
-      cancelAnimationFrame(frame);
-      last = frame = 0;
-      return;
+    horizon.style.opacity = reveal
+      ? String(smooth(0.3, 0.42, p) * (1 - smooth(0.67, 0.78, p)))
+      : "0";
+    const show = active > 0 && active < 8 && grip < 0.9;
+    beam.parentElement!.style.opacity = show ? String((1 - grip) * 0.8) : "0";
+    if (show) {
+      const start = active === 3 && pos ? pos.head : point,
+        elbow = (start[0] + target[0]) * 0.5;
+      beam.setAttribute(
+        "d",
+        "M" + start.join(" ") + " Q" + elbow + " " + (target[1] - 22) + " " + target.join(" "),
+      );
     }
-    resize();
-  }
-  function land() {
-    dialog?.removeAttribute("data-flight");
-    dialog = undefined;
-    finish = undefined;
-    flight = 0;
-    visibility();
-  }
-  scene.addEventListener(
-    "launch",
-    (event) => {
-      dialog = (event as CustomEvent<HTMLDialogElement>).detail;
-      dialog.dataset.flight = "";
-      visibility();
-    },
-    { signal },
-  );
-  scene.addEventListener(
-    "return",
-    (event) => {
-      finish = (event as CustomEvent<() => void>).detail;
-      request();
-    },
-    { signal },
-  );
-  scene.addEventListener("land", land, { signal });
-  const watch = new MutationObserver((records) => {
-    if (
-      records.some(
-        (r) =>
-          r.target instanceof HTMLDialogElement ||
-          [...r.addedNodes, ...r.removedNodes].some((node) => node instanceof HTMLDialogElement),
-      )
-    )
-      visibility();
-  });
-  watch.observe(document.body, {
-    subtree: true,
-    attributes: true,
-    attributeFilter: ["open"],
-    childList: true,
-  });
-  const layout = new ResizeObserver(resize);
-  for (const el of [scene, rig, section, plot]) layout.observe(el);
-  document.fonts.ready.then(() => {
-    if (!signal.aborted) resize();
-  });
-  window.addEventListener("scroll", request, { passive: true, signal });
-  window.addEventListener(
-    "resize",
-    () => {
-      resize();
-      void init();
-    },
-    { signal },
-  );
-  window.addEventListener(
-    "pointermove",
-    (e) => {
-      if (e.pointerType === "mouse" && !dialog) {
-        tx = (e.clientX / width) * 2 - 1;
-        ty = (e.clientY / height) * 2 - 1;
+    if (index === 2)
+      air.style.setProperty(
+        "--trace",
+        String(motion ? smooth(0.63, 0.75, p) : Number(active === 3)),
+      );
+    else air.style.setProperty("--trace", "1");
+    for (const [i, button] of hot.entries()) {
+      const pt = pos?.hot[i];
+      button.hidden = !pt || active !== 4 || arc > 0.05;
+      if (pt && active === 4) place(button, pt);
+    }
+    const greet = stage.querySelector<HTMLButtonElement>(".greet")!;
+    greet.hidden = active !== 0 || grip > 0.04;
+    place(greet, [proxy[0], proxy[1] + Math.min(h * path.height * 0.55, w * 0.19, h * 0.355)]);
+    if (motion && pos && now > cool && delta > 0 && delta < 200 && !state.busy) {
+      slow = Math.max(0, slow + (delta > 31 ? 1 : -0.45));
+      if (slow > 50) {
+        slow = 0;
+        quality++;
+        cool = now + 4200;
+        if (quality === 3 && !low) {
+          low = true;
+          void load();
+        } else if (quality >= 4) fallback();
       }
-    },
-    { signal, passive: true },
-  );
-  document.addEventListener(
-    "pointerleave",
-    () => {
-      tx = ty = 0;
-    },
-    { signal },
-  );
-  document.addEventListener("visibilitychange", visibility, { signal });
-  bubbles.forEach((b, i) => {
-    for (const type of ["pointerenter", "focus"])
-      b.addEventListener(
-        type,
-        () => {
-          target = i;
-        },
-        { signal },
-      );
-    for (const type of ["pointerleave", "blur"])
-      b.addEventListener(
-        type,
-        () => {
-          if (target === i) target = -1;
-        },
-        { signal },
-      );
+    }
+    if (motion && !focus && !document.querySelector(".detail[open]") && renderer) refresh();
+  }
+  const ro = new ResizeObserver(resize);
+  for (const el of [stage, ...sections]) ro.observe(el);
+  on(window, "resize", resize);
+  on(window, "scroll", refresh);
+  on(document, "visibilitychange", () => {
+    prev = 0;
+    refresh();
   });
-  scene.querySelector(".greet")!.addEventListener(
-    "click",
-    () => {
-      loadLayers();
-      if (time - hello > greeting - 0.18) hello = time;
-      else repeat = true;
-    },
-    { signal },
-  );
+  on(document, "focusin", () => {
+    focus = !!document.activeElement?.matches("textarea,input:not([type=range])");
+    refresh();
+  });
+  on(document, "focusout", () => {
+    focus = false;
+    refresh();
+  });
+  on(window, "sj-wave", () => {
+    if (time - wave > 2.34) wave = time;
+    refresh();
+  });
+  on(window, "sj-delivered", () => {
+    sent = time;
+    refresh();
+  });
   canvas.addEventListener(
     "webglcontextlost",
     (e) => {
       e.preventDefault();
-      drop();
+      lost = true;
+      revision++;
+      fallback();
+      refresh();
     },
     { signal },
   );
-  canvas.addEventListener(
-    "webglcontextrestored",
-    () => {
-      void init();
-    },
-    { signal },
-  );
-  if (lite || !window.WebGL2RenderingContext || innerHeight < 510) loadLayers();
-  visibility();
-  const reserve = window.setTimeout(loadLayers, 1800);
-  const warm = window.setTimeout(() => {
-    if (scrollY < end && active) void init();
-  }, 400);
-  const onEnter = new IntersectionObserver(([entry]) => {
-    if (entry.isIntersecting && performance.now() > 400 && active) void init();
+  on(canvas, "webglcontextrestored", () => {
+    lost = false;
+    void load();
   });
-  onEnter.observe(scene);
-  return () => {
-    abort.abort();
-    clearTimeout(warm);
-    clearTimeout(reserve);
-    cancelAnimationFrame(frame);
-    drop();
-    layout.disconnect();
-    watch.disconnect();
-    onEnter.disconnect();
-    dialog?.removeAttribute("data-flight");
-    scene.classList.remove("quiet", "passed", "asleep");
-    scene.removeAttribute("style");
-    hero.style.removeProperty("--home");
-    hero.style.removeProperty("--utilities");
-    scene.classList.remove("diving");
-    section.style.removeProperty("--reveal");
-    section.style.removeProperty("--paper");
-    section.style.removeProperty("--scale-visibility");
-    path.parentElement?.style.removeProperty("opacity");
-    finish?.();
+  document.fonts.ready.then(resize);
+  void load();
+  refresh();
+  return {
+    refresh,
+    close() {
+      paused = true;
+      abort.abort();
+      cancelAnimationFrame(frame);
+      ro.disconnect();
+      fallback();
+    },
   };
 }

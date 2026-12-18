@@ -17,7 +17,7 @@ test("Initial HTML includes the public profile, project summaries and résumé",
   assert.match(body, /<form[^>]+inert=""/);
   for (const p of projects) {
     assert.ok(body.includes(p.title) && body.includes(p.summary));
-    assert.ok(body.includes('id="' + p.art + '"'));
+    assert.ok(body.includes('id="' + p.id + '"'));
   }
 });
 test("Search metadata describes one person at the sitemap URL", () => {

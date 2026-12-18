@@ -1334,9 +1334,6 @@ h4 {
   transform: scaleX(-1) perspective(300px) rotateY(-15deg);
 }
 .rig:has(.s0:is(:hover, :focus-visible)),
-[data-flying="vault"] {
-  --preview: url(/work/vault.webp);
-}
 .rig:has(.s1:is(:hover, :focus-visible)),
 [data-flying="city"] {
   --preview: url(/work/city.webp);

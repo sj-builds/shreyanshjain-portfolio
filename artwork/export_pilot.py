@@ -1,5 +1,6 @@
 """Run with Blender 4.3 or its bpy wheel. Never run the layer output loop."""
 import json
+import os
 import struct
 from pathlib import Path
 import bpy
@@ -16,12 +17,36 @@ source = source.replace('5 if r>.06 else 3','3 if r>.06 else 2 if r>.014 else 1'
 source = source.replace('a,c=80,44','a,c=(64,36) if r[0]>.9 else (32,18)')
 # Studio helpers are invisible in the mesh. Keep the exact camera basis.
 source = source[:source.index('# studio softboxes')] + source[source.index("cam=b.data.objects.new"):]
+# Keep pilot.py usable for the original projected fallback. Split geometry at
+# real construction joints before baking the camera basis for the runtime.
+source = source.replace('if up:part="forearm";joints[part]=e',
+    'part="forearm" if up else "leftElbow";joints[part]=e')
+source = source.replace('if up:part="wave";joints[part]=wrist',
+    'part="wave" if up else "leftWrist";joints[part]=wrist')
+source = source.replace(' lower,l=limb', ' part="leftKnee" if i<0 else "rightKnee";joints[part]=k\n lower,l=limb')
+source = source.replace(' boot=group', ' part="leftAnkle" if i<0 else "rightAnkle";joints[part]=f\n boot=group')
+source = source.replace('def glove(parent', 'digits={}\ndef glove(parent')
+source = source.replace('  pivot=group(hand,start,angles)', '''  global part
+  part=("left" if side<0 else "right")+("Thumb" if thumb else ["Index","Middle","Ring","Little"][j])
+  pivot=group(hand,start,angles)
+  digits[part]=[pivot]''')
+source = source.replace('   last=length','   last=length\n  digits[part].append(group(pivot,(0,0,last)))')
+lite = os.environ.get('LITE') == '1'
+if lite:
+    source = source.replace('24 if r>.19 else 12','12 if r>.19 else 7').replace(
+        'seg//2,ring_count=max(5,seg//4)','max(8,seg//4),ring_count=max(4,seg//7)').replace(
+        '(64,36) if r[0]>.9 else (32,18)','(32,18) if r[0]>.9 else (16,9)').replace(
+        '3 if r>.06 else 2 if r>.014 else 1','1').replace('32,minor_segments=6','16,minor_segments=4')
 rig = {'__file__': str(base/'pilot.py')}
 exec(compile(source, str(base/'pilot.py'), 'exec'), rig)
 deps = bpy.context.evaluated_depsgraph_get()
 space = Matrix.Translation((0,0,12.72)) @ rig['cam'].matrix_world.inverted()
 world = space @ rig['pilot'].matrix_world
 pivots = {key: world @ Vector(value) for key,value in rig['joints'].items()}
+sockets = {}
+for key,(joint,tip) in rig['digits'].items():
+    pivots[key] = (space @ joint.matrix_world).translation
+    sockets[key] = list((space @ tip.matrix_world).translation)
 vertices, triangles, groups = [], [], {}
 for key, pieces in rig['pieces'].items():
     start = len(vertices)
@@ -93,13 +118,13 @@ for key,(start,end,indices) in groups.items():
     nodes.append(dict(name=key,translation=list(pivot),mesh=len(meshes)))
     meshes.append(dict(name=key,primitives=[dict(attributes=attrs,indices=elements)]))
 
-doc=dict(asset=dict(version='2.0',generator='Orbit pilot'),scene=0,
+doc=dict(asset=dict(version='2.0',generator='Orbit pilot'),scene=0,extras=dict(sockets=sockets),
          scenes=[dict(nodes=list(range(len(nodes))))],nodes=nodes,meshes=meshes,
          buffers=[dict(byteLength=len(data))],bufferViews=views,accessors=accessors)
 payload=json.dumps(doc,separators=(',',':')).encode()
 payload+=b' '*(-len(payload)%4)
 glb=struct.pack('<4sIII4s',b'glTF',2,28+len(payload)+len(data),len(payload),b'JSON')
 glb+=payload+struct.pack('<I4s',len(data),b'BIN\0')+data
-out=base.parent/'public/orbit/pilot.glb'
+out=base.parent/('public/orbit/pilot-lite.glb' if lite else 'public/orbit/pilot.glb')
 out.write_bytes(glb)
 print(len(vertices),'vertices,',len(triangles),'triangles,',len(glb),'bytes')

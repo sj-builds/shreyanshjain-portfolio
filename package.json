@@ -7,7 +7,10 @@
   "sideEffects": false,
   "type": "module",
   "scripts": {
+    "predev": "node scripts/guide-index.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/guide-index.mjs",
+    "prebuild:static": "node scripts/guide-index.mjs",
     "build": "prisma generate && vite build && npm run render",
     "postinstall": "prisma generate",
     "preview": "vite preview",
@@ -26,6 +29,7 @@
     "@simplewebauthn/browser": "^13.3.0",
     "@simplewebauthn/server": "^13.3.3",
     "@tailwindcss/vite": "^4.2.1",
+    "@wllama/wllama": "4.1.0",
     "bcryptjs": "^3.0.3",
     "dotenv": "17.2.3",
     "framer-motion": "^12.38.0",

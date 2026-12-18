@@ -16,9 +16,9 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
   const [wire, setWire] = useState(false);
   // Preserve the canvases and their GPU context across Previous/Next. Reset
   // controls before painting so the previous model never appears with a new title.
-  const [source, setSource] = useState(work.art);
-  if (source !== work.art) {
-    setSource(work.art);
+  const [source, setSource] = useState(work.id);
+  if (source !== work.id) {
+    setSource(work.id);
     setState("loading");
     setExpanded(false);
     setSpin(false);
@@ -238,7 +238,7 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
     );
     async function open() {
       try {
-        const model = await loadModel(work.art);
+        const model = await loadModel(work.id);
         if (exiting()) return;
         function startRotation() {
           if (!motion) return;
@@ -284,7 +284,7 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
       cancelAnimationFrame(frame);
       renderer?.free();
     };
-  }, [work.art, motion]);
+  }, [work.id, motion]);
   const live = state === "hardware" || state === "software";
   return (
     <div className={"viewer" + (expanded ? " expanded-view" : "")} data-render={state}>
@@ -300,7 +300,11 @@ export function Viewer({ work, motion }: { work: (typeof projects)[number]; moti
       >
         <canvas hidden={state !== "hardware"} />
         <canvas hidden={state !== "software"} />
-        <img src={"/work/" + work.art + ".webp"} alt={live ? "" : work.title} aria-hidden={live} />
+        <img
+          src={"/work/" + work.id + (work.id === "resumeiq" ? ".svg" : ".webp")}
+          alt={live ? "" : work.title}
+          aria-hidden={live}
+        />
       </div>
       <div className="model-help">
         {live

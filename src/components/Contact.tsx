@@ -212,6 +212,7 @@ export function Contact() {
         form.current?.reset();
         setMessageLength(0);
         setDelivered(true);
+        window.dispatchEvent(new Event("sj-delivered"));
         playCue("delivered");
         requestAnimationFrame(() =>
           form.current?.querySelector<HTMLElement>(".signal-again")?.focus(),
@@ -237,24 +238,17 @@ export function Contact() {
     void send(challenge ? "verify" : "request");
   }
   return (
-    <section id="contact" className="band" aria-labelledby="contact-title">
-      <div className="wrap block-section split">
-        <div className="reveal">
-          <h2 id="contact-title">
-            Let’s talk<span>.</span>
+    <section id="contact" className="stop" aria-labelledby="contact-title">
+      <div className="copy contact-copy">
+        <div className="contact-text">
+          <h2 id="contact-title" tabIndex={-1}>
+            Let’s talk<span id="contact-period">.</span>
           </h2>
           <p className="lead">
             I’m open to software engineering internships and collaborations on web apps, AI tools
             and application security.
           </p>
-          <img
-            className="dusk-pilot"
-            src="/orbit/pilot.webp"
-            alt=""
-            width="104"
-            height="104"
-            loading="lazy"
-          />
+
           <div className="address">
             <a href={"mailto:" + profile.email}>{profile.email}</a>
             <button onClick={copy} aria-label="Copy email address" title="Copy email">
@@ -270,7 +264,7 @@ export function Contact() {
           method="post"
           ref={form}
           onSubmit={submit}
-          className="reveal signal-form"
+          className="signal-form"
 
           onFocus={(event) => {
             if (event.target.matches("input, textarea")) {
