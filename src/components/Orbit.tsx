@@ -63,8 +63,9 @@ export function Orbit({
     const rig = scene.querySelector<HTMLElement>(".rig")!;
     const plane = scene.querySelector<HTMLElement>(".orbit-plane")!;
     const nativeScroll =
-      CSS.supports("animation-timeline: view()") &&
-      CSS.supports("animation-range: exit-crossing 0% exit-crossing 100%");
+      !!scene.closest(".flight-track") ||
+      (CSS.supports("animation-timeline: view()") &&
+        CSS.supports("animation-range: exit-crossing 0% exit-crossing 100%"));
     const dust = scene.querySelector<HTMLElement>(".dust")!;
     const pilot = scene.querySelector<HTMLElement>(".pilot")!;
     const trigger = scene.querySelector<HTMLButtonElement>(".greet")!;
@@ -268,7 +269,11 @@ export function Orbit({
       }
     }
     function visibility() {
-      active = visible && !document.hidden && !document.querySelector("dialog[open]");
+      active =
+        visible &&
+        !scene.hasAttribute("data-submerged") &&
+        !document.hidden &&
+        !document.querySelector("dialog[open]");
       stars?.wake(active);
       scene.classList.toggle("asleep", !active);
       if (!active) {
@@ -288,6 +293,8 @@ export function Orbit({
     // The camera scales the scene by up to 12x. Observe its stationary hero
     // container so the flight itself cannot toggle the animation loop.
     observer.observe(scene.parentElement ?? scene);
+    const cameraWatch = new MutationObserver(visibility);
+    cameraWatch.observe(scene, { attributes: true, attributeFilter: ["data-submerged"] });
     const modalWatch = new MutationObserver((records) => {
       if (!visible || document.hidden) return;
       // Ignore ordinary transcript, clock, and form text updates.
@@ -303,7 +310,13 @@ export function Orbit({
         )
       )
         return;
-      if (active !== (visible && !document.hidden && !document.querySelector("dialog[open]")))
+      if (
+        active !==
+        (visible &&
+          !scene.hasAttribute("data-submerged") &&
+          !document.hidden &&
+          !document.querySelector("dialog[open]"))
+      )
         visibility();
     });
     modalWatch.observe(document.body, {
@@ -335,6 +348,7 @@ export function Orbit({
       controller.abort();
       stars?.wake(false);
       observer.disconnect();
+      cameraWatch.disconnect();
       modalWatch.disconnect();
       resize.disconnect();
       cancelAnimationFrame(frame);

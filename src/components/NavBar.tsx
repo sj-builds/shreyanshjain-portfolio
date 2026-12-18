@@ -35,6 +35,7 @@ export function NavBar({
     }
     let starts: number[] = [];
     let bottom = Infinity;
+    let flythrough = Infinity;
     let current = "";
     let filled = false;
     let frame = 0;
@@ -49,6 +50,7 @@ export function NavBar({
       for (let i = 0; i < starts.length; i++) {
         if (y >= starts[i]) section = sections[i].id;
       }
+      if (section === "hero" && y >= flythrough) section = "projects";
       if (y >= bottom) section = "contact";
       if (section !== current) {
         current = section;
@@ -60,6 +62,8 @@ export function NavBar({
     function measure() {
       frame = 0;
       const line = innerHeight * 0.29;
+      const track = document.querySelector<HTMLElement>(".flight-track .flight-stage");
+      flythrough = track ? track.offsetHeight * 0.9 : Infinity;
       starts = sections.map((section) => section.getBoundingClientRect().top + scrollY - line);
       bottom = document.documentElement.scrollHeight - innerHeight - 2;
       for (const link of links) {
