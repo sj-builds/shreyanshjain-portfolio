@@ -1,6 +1,7 @@
 import { StrictMode, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { startOffline } from "./lib/offline";
 import "./future.css";
 import "./orbit.css";
 
@@ -30,13 +31,7 @@ createRoot(document.getElementById("root")!).render(
 );
 
 // Wait for interactive content before preparing repeat visits.
-if (
-  import.meta.env.PROD &&
-  !path &&
-  "serviceWorker" in navigator &&
-  !(navigator as Navigator & { connection?: { saveData: boolean } }).connection?.saveData
-) {
-  const install = () => void navigator.serviceWorker.register("/sw.js").catch(() => undefined);
-  if (document.readyState === "complete") install();
-  else window.addEventListener("load", install, { once: true });
+if (import.meta.env.PROD && (!path || path === "/index.html")) {
+  if (document.readyState === "complete") startOffline();
+  else window.addEventListener("load", startOffline, { once: true });
 }

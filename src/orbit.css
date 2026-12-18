@@ -989,6 +989,33 @@ html:has(dialog[open]) .work .axis b {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+.offline-copy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 0.86rem;
+  padding: 14px 0;
+  border-top: var(--glass-line);
+}
+.offline-copy span::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.offline-copy [data-ready="true"]::before {
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+}
+.offline-copy button {
+  color: var(--accent);
+  padding: 6px;
+}
 .audio-notice {
   position: fixed;
   top: var(--nav);

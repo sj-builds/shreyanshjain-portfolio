@@ -1,4 +1,5 @@
 import { dismissDialog } from "@/lib/dialog";
+import { useOfflineCopy, useOnline, prepareOfflineCopy } from "@/lib/offline";
 import { useEffect, useRef, useState } from "react";
 import {
   X,
@@ -124,6 +125,7 @@ function Summary({ text }: { text: string }) {
   );
 }
 function Guide({ choose, setTheme, close, motion, track }: Props) {
+  const online = useOnline();
   const [query, setQuery] = useState("");
   const [match, setMatch] = useState(false);
   const sequence = useRef(0);
@@ -410,7 +412,7 @@ function Guide({ choose, setTheme, close, motion, track }: Props) {
             onChange={(e) => setQuery(e.target.value)}
           />
         )}
-        {!match && SpeechInput && (
+        {!match && SpeechInput && online && (
           <button
             type="button"
             title="Use voice input"
@@ -433,7 +435,7 @@ function Guide({ choose, setTheme, close, motion, track }: Props) {
         {notice ||
           (match
             ? "Matches listed skills and common technology names."
-            : SpeechInput
+            : SpeechInput && online
               ? "Text stays on this device. Voice may use your browser’s online service."
               : "Answers come from this portfolio and stay on this device.")}
       </small>
@@ -461,6 +463,28 @@ function MusicLevel({ getVolume, setVolume }: Pick<Props, "getVolume" | "setVolu
       />
       <span>{level}%</span>
     </label>
+  );
+}
+
+function OfflineStatus() {
+  const state = useOfflineCopy();
+  const online = useOnline();
+  const labels = {
+    ready: "Available offline",
+    reopen: "Close all portfolio tabs and reopen to finish the offline update.",
+    preparing: "Preparing offline copy…",
+    incomplete: "Offline copy incomplete",
+    unavailable: "Offline storage unavailable",
+  };
+  return (
+    <div className="offline-copy" role="status">
+      <span data-ready={state === "ready"}>{labels[state]}</span>
+      {state === "incomplete" && online && (
+        <button type="button" onClick={() => void prepareOfflineCopy()}>
+          Retry
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -531,6 +555,7 @@ export function Controls(props: Props) {
             </button>
             {props.audioError && <p role="status">Music unavailable. Tap Music to retry.</p>}
             <MusicLevel getVolume={props.getVolume} setVolume={props.setVolume} />
+            <OfflineStatus />
             {"vibrate" in navigator && (
               <button
                 className="setting"

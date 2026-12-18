@@ -14,6 +14,7 @@ function savedLevel() {
 // thread and avoids expanding the whole song into a PCM buffer on phones.
 function player(failed: () => void) {
   const song = new Audio();
+  song.crossOrigin = "anonymous";
   song.loop = true;
   song.preload = "none";
   let context: AudioContext | undefined, gain: GainNode | undefined;
