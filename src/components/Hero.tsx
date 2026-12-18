@@ -11,8 +11,9 @@ const clock = new Intl.DateTimeFormat("en-US", {
   hour12: true,
 });
 function LocalTime() {
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState<Date>();
   useEffect(() => {
+    setNow(new Date());
     const timer = window.setInterval(() => setNow(new Date()), 15000);
     return () => clearInterval(timer);
   }, []);
@@ -21,7 +22,7 @@ function LocalTime() {
       <MapPin size={16} />
       {profile.location}
       <span />
-      <time dateTime={now.toISOString()}>{clock.format(now)} IST</time>
+      <time dateTime={now?.toISOString()}>{now ? clock.format(now) + " IST" : "IST"}</time>
     </div>
   );
 }
@@ -44,8 +45,7 @@ export function Hero({
             Open to internships
           </div>
           <h1 id="name">
-            <b>Shreyansh</b>
-            <br />
+            <b>Shreyansh</b> <br />
             <b>
               Jain
               <span aria-hidden="true" />

@@ -8,12 +8,20 @@
       "destination": "/api/$1"
     },
     {
-      "source": "/(.*)",
-      "destination": "/"
+      "source": "/admin",
+      "destination": "/private.html"
+    },
+    {
+      "source": "/verify-contact",
+      "destination": "/private.html"
     }
   ],
 
   "headers": [
+    {
+      "source": "/api/(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
     {
       "source": "/sitemap.xml",
       "headers": [
