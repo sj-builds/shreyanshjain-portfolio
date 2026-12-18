@@ -1,63 +1,46 @@
-# Orbit · The Delhi Pass
+# Follow SJ review
 
-The starting point was [5545b05](https://github.com/sj-builds/shreyanshjain-portfolio/commit/5545b05fdc4f2bd7b9416f6ed83fe7304cd259d7). The working folder matched that snapshot before the redesign. The original build and all 28 baseline tests passed.
+## What changed
 
-## What to try
+The previous [Delhi Pass build](https://github.com/sj-builds/shreyanshjain-portfolio/tree/6cb97c34c10e5244c3977569e7e61c24244d274f) put the air chart before the project gallery. Finding a particular example required a second trip into its case. This version puts the example directly in each project chapter. Quick view gives people who already know what they want direct links to examples, cases, the résumé and contact. The old retired-case URL opens that index.
 
-Run `npm ci` and `npm run dev` from the project root. Use the local URL printed by Vite. A static preview serves the portfolio and résumé. Sending a verified message requires the separate API.
+A shared camera follows document anchors. The mint period links the introduction to PDF validation, a civic report, a chart point, a simulated campus, a notebook, skills, the timeline, Orbit and contact. The dialogue and tour share the current demonstration state. In the muted walkthroughs, look for the diagram changing after each decision. Sampling for the recordings uses 15 frames per second, scripted scroll increments and reading holds. The recordings are for visual review and give no timing guarantees.
 
-- Scroll from the astronaut toward the Delhi chart. Reverse the scroll to follow the same path back. Toggle PM2.5 and PM10, change the month with the arrow keys or open the table.
-- Drag an object, then select a project with a click, tap or Enter. Escape cancels an approach. Open the example or switch to the 3D model, then try the next project. Reload a link such as `/#case/eco` and check the Back button.
-- With reduced motion enabled, use the project links or the labelled phone selector. The chart, recruiter brief, Orbit AI, examples and model inspection remain available. The sound toggle starts off and the settings panel has two independent volume controls.
+The local review folder is `.cache/follow`. Open `index.html` there to compare the five original live captures per screen with the revised layout, see the ten stops and nine midpoints per screen and play the two walkthroughs. Those files stay local and outside the public build.
 
-A single camera now handles scroll and deliberate selections. The browser measures the chart for the horizon transition. NCRAirLens leads the page while the guide retains the existing seven project and lab indices. The original poster and suit layers provide fallbacks. The portfolio keeps the existing contact API, database schema, private routes and score.
+## Evidence and editorial choices
 
-## Sources
+- **ResumeIQ** uses the supplied fictional sample. The walkthrough illustrates the steps, including rejection before storage. No PDF is uploaded, parsed or persisted by the demo. The source is private. I could not confirm deployed career reports or Gemini functionality and omitted those claims.
+- **LokSrijan** shows a reviewer deciding whether two reports describe the same problem. The records are fictional. The [role checks](https://github.com/sj-builds/LokSrijan/commit/01ad8879e329003c3a89eba24d3a3c3dc315ac4b) support the personal contribution.
+- **NCRAirLens** uses the [2024 monthly report](https://github.com/sj-builds/delhi-air-quality-dashboard/blob/1b340293bd669eb7133131cf5fd1bcc0a6d3095a/reports/monthly_pollution_summary.csv). The PM2.5 means of available observations are 27.7 µg/m³ for August and 247.9 µg/m³ for November. The chart makes no current AQI claim.
+- **EcoTwin AI** uses the [campus data](https://github.com/sj-builds/ecotwin-ai/blob/main/src/data/campusData.ts) as a simulation. Electricity is shown in kWh and occupancy in percent. The [mobile navigation change](https://github.com/sj-builds/ecotwin-ai/commit/c06762ffc1c1fa9802cd16457fde54469036d47e) documents the contribution to a team prototype.
+- The two lab entries are Digital Detective and the NUTRIPACK proposal. The Java internship with VaultofCodes describes the task manager. The existing downloadable PDF still contains Secure Password Vault and claims about Gemini reports. It remains unchanged pending an approved revised résumé. The retired case, poster and meshes have been removed from public project listings and build assets.
 
-- **Astronaut.** [Export instructions](README.md) describe how the new GLB was made from the existing `pilot.py` with Blender 4.3.0. The mesh has eight joint origins, 52,561 vertices and 98,084 triangles. The custom WebGL 2 shader uses the surface data and project images for the visor. Front, three-quarter and profile views were checked using a local camera override. The original illustrations, fonts, 3D project models and Earth backgrounds stay in use.
-- **Delhi.** The supplied JSON contains the monthly means from the [2024 station report](https://github.com/sj-builds/delhi-air-quality-dashboard/blob/1b340293bd669eb7133131cf5fd1bcc0a6d3095a/reports/monthly_pollution_summary.csv). These are historical concentrations in µg/m³. The tests check both displayed series and all twelve dates.
-- **Vault.** The local console walks through a fictional entry based on the [Java implementation](https://github.com/sj-builds/secure-password-vault-java/blob/main/src/ui/PasswordVault.java). The [generator screenshot](https://github.com/sj-builds/secure-password-vault-java/blob/main/.github/assets/screenshots/password-generator.png) shows the original tool. The portfolio collects no passwords in this example.
-- **LokSrijan.** Two illustrative handpump reports let the reader make a grouping decision locally. [Shreyansh’s implementation work](https://github.com/sj-builds/LokSrijan/commit/01ad8879e329003c3a89eba24d3a3c3dc315ac4b) provides context for the hackathon project.
-- **EcoTwin AI.** The five readings come from the project’s [simulated campus data](https://github.com/sj-builds/ecotwin-ai/blob/main/src/data/campusData.ts). See also [Shreyansh’s mobile navigation contribution](https://github.com/sj-builds/ecotwin-ai/commit/c06762ffc1c1fa9802cd16457fde54469036d47e).
-- **Audio.** The 12 WAV files in `public/audio/orbit` and the Delhi JSON came from the supplied Orbit asset archive. The preview MP3 was a listening reference only. Music uses the existing track, Blue Hour in Orbit.
+## Design study
 
-## Verification
+The continuity of [Yogi Suria](https://www.awwwards.com/sites/yogi-suria-one-thread) informed the travelling period. [Continuance](https://www.awwwards.com/sites/continuance) prompted the astronaut’s direct responses to visitors. I adapted the pacing of [Monet 100](https://www.awwwards.com/sites/monet-100) into reading holds, used [Where Opportunity Takes Root](https://www.awwwards.com/sites/where-opportunity-takes-root) as a reference for revealing a chart progressively and borrowed the idea of a fast index from [Artemii Lebedev](https://www.awwwards.com/sites/artemii-lebedev-1). The artwork and interaction code come from this project.
 
-`npm ci`, `npm run typecheck`, `npm run lint`, `npm test` (30 passed), `npm run build` and `npm run build:static` succeeded. Both builds write to `dist`. Run and inspect each in turn. No new production dependency is required.
+## Reproduce the checks
 
-For a browser check, serve the built site with `npm run preview -- --host 127.0.0.1 --port 4174`. In a second terminal, use Playwright Core 1.59.1 with Chrome installed. The following optional commands install the automation dependencies locally if needed and run the checks.
+Use Node 22.12 or later. Run `npm ci`, then `npm run dev`. For an offline-capable local copy, run `npm run build` and `npm run preview -- --host 127.0.0.1 --port 4175 --strictPort`. Vite preview serves the static files only. The verified contact and inbox APIs require their server environment.
 
-```sh
-npm install --no-save --package-lock=false playwright-core@1.59.1
-npx playwright-core install firefox webkit
-node scripts/check-orbit.mjs chromium
-node scripts/check-orbit.mjs firefox
-node scripts/check-orbit.mjs webkit
-```
+The browser script uses a separately available `playwright-core` and a local Chrome installation. With the above preview running, execute `node scripts/check-orbit.mjs chromium` from the repository root. The script refuses to send a real contact request by intercepting that route. It writes its screenshots under `.cache/follow/chromium`. Instructions to regenerate both GLBs and the interactive project meshes are in [the artwork guide](README.md).
 
-Screenshots go to `.cache/review/<engine>/`. The original checkout’s captures, the before-and-after gallery at `.cache/review/index.html` and additional diagnostic frames are local review material, excluded from source control and the website.
+### Results on this machine
 
-| Check                                              | Observed result                                                                                                                                                                                                                                                                         |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Chrome 159, Firefox 148 and WebKit 26.4 on Windows | Passed interaction checks in the three headless engines. Covered reduced motion, project keyboard access, drag versus tap, cancelling a flight, rapid navigation, direct case URLs, reload, Back and Forward, chart controls, immersive inspection, resizing, themes and the brief.     |
-| Emulated CSS viewports                             | 320×568, 390×844, 844×390, 768×1024, 1024×768, 1366×768, 1440×900 and 2560×1080. The 683×384 check approximates the reflow of a 1366×768 window at 200% zoom.                                                                                                                           |
-| Chrome resilience checks                           | The service worker cached 42 public entries. Offline reload and the recruiter brief worked. Disabling WebGL selected the software inspector. A failed suit layer left the poster visible. Without scripts, the heading and chart table remained in the page. The résumé returned a PDF. |
-| Audio                                              | No music or cue requests before opt-in. Chrome and Firefox then requested the score and all 12 cues. Windows WebKit exposed no Web Audio API and requested only the music.                                                                                                              |
-| Contact                                            | Local browser fixtures covered validation, a wrong code and successful confirmation. Automated service tests also used fixtures. No real message was sent.                                                                                                                              |
+- Installed dependencies, ran both TypeScript configurations, ESLint, the 31 Node tests, the Vite production build and the standalone build. The guide tests use all 24 supplied scenarios for ID and evidence checks with additional assertions and browser checks for individual behaviors.
+- Chrome 159 on Windows reached ten chapters at 320×568, 390×844, 844×390, 768×1024, 1024×768, 1366×768, 1440×900, 2560×1080 and 683×384. The last is a reflow proxy for a 1366×768 viewport at 200%. Phone, tablet and touch were emulated. Actual browser zoom, assistive technology and physical phones still need separate checks.
+- Fresh links to each stop, three rapid touch gestures over the suit, touch selection of the chart, all nine interrupted transitions, full reverse traversal, history, case reload, keyboard focus restoration, Quick view, inspector controls, themes, reduced motion, tour interruption, resume, restart and exit were exercised. Loading audio made zero requests before opt-in, then 13 distinct requests for the score and effects. Audio quality on physical devices remains unchecked.
+- With JavaScript disabled the HTML displayed the name, ten chapters and twelve table rows. A cached visit ran an offline Orbit command and the fictional extraction. Losing WebGL and restoring it recovered the stage. With WebGL disabled and GLBs blocked, the poster and software case viewer remained usable.
+- In a 100-turn browser comparison, the newest 24 exchanges remained visible. Clear reset the project reference. An adversarial job description stayed local. A denied microphone left typing available. A remote refusal sent nothing. A mocked consented request contained only two approved IDs and a simulated 429 retained the local answer. Contact and provider behavior used test doubles. No live mail, production database writes or paid inference ran.
+- Chrome reported its built-in language model unavailable. The optional SmolLM2 worker downloaded the pinned model after an explicit click, verified its SHA-256 digest and selected a supporting ResumeIQ sentence with networking disabled. I interrupted a second run and verified cache deletion. The device model and real remote generation remain unverified.
 
-## Size and timing
+### Local performance
 
-| Asset                                     |     Bytes |
-| ----------------------------------------- | --------: |
-| Prerendered HTML, gzip                    |    12,022 |
-| Main CSS, gzip                            |    22,266 |
-| Main JavaScript, gzip                     |   106,175 |
-| Readable desktop view including the above |   975,086 |
-| Optional suit GLB on disk                 | 2,278,600 |
-| Optional suit GLB, gzip                   | 1,478,460 |
+This is a headless Chrome lab sample at 1366×768 on Intel Iris Xe via ANGLE. A cold local preview recorded 2.304 s largest contentful paint and zero measured layout shift. A continuous rapid scroll over 216 animation intervals recorded a 16.7 ms median and 83.2 ms 95th percentile. A slower pass over 540 intervals measured 16.7 ms and 33.3 ms respectively, with 2.164 s largest contentful paint and zero measured shift. The long tail can cause visible stutter. The on-device worker run recorded a 16.7 ms median and 16.8 ms 95th percentile across 613 animation intervals while the guide was open. The measurements cover animation callbacks. Actual display timing can vary. No field Core Web Vitals or representative INP sample was collected.
 
-The desktop estimate uses Node gzip for HTML, CSS, JavaScript and icons, plus the file sizes of four fonts, both Earth images, the poster and four project images. It excludes the service worker, the optional model and its 2.99 kB compressed renderer, alternate suit layers, project meshes, private pages and audio. The model may start downloading soon after the page becomes readable. Actual transfer depends on hosting compression and caching.
+The production JS entry measured about 109 kB gzipped. The normal rig contains 98,084 triangles in 2,295,312 bytes and the smaller one 35,536 triangles in 894,764 bytes. Both use 24 joint parts. The optional runtime, model weights, audio and case meshes stay out of the initial offline download.
 
-In a local 1366×768 Chrome run on Intel Iris Xe with ANGLE Direct3D 11, the production build recorded a 1.49 s largest contentful paint and zero observed layout shift. Across 45 warm animation frame intervals the median was 16.7 ms and the 95th percentile was 16.8 ms. A standalone run recorded 1.52 s, zero shift and 16.6/17.1 ms respectively. These short samples describe the opening view only.
+### Remaining limits
 
-There is no field percentile or INP measurement. Physical phones, a hardware MX330, native 200% zoom, a full accessibility audit, speaker output, real passkeys and production delivery remain unverified. A Windows WebKit check cannot establish iOS Safari behavior.
+The astronaut uses articulated rigid parts and inverse kinematics. Several gestures use a projected light, geometric props and fades. The notebook, tools and transitions approximate the full storyboard. There is no deforming fabric or physical contact simulation, and some close travel shots crop the boots. The no-WebGL fallback reuses a single suit poster with the real chapter controls. Small roof targets also have a full-size text list. Local multilingual search covers the supported topics and can miss unfamiliar phrasing. The small optional model is restricted to source details. The browser’s own model, when available, is managed by the browser.

@@ -4,7 +4,7 @@ The browser uses the files already included in `public/orbit` and `public/work`.
 
 ## Articulated GLB
 
-Run `blender -b -noaudio -P export_pilot.py` from this directory. The equivalent Python environment used for this export was Python 3.11 with `bpy==4.3.0` and `numpy==1.26.4`. In that environment run `python export_pilot.py`. This writes only `public/orbit/pilot.glb`. The script evaluates a lower resolution copy of the suit generator in memory, omits the studio and reflection helpers, evaluates the modifiers and bakes short-range occlusion into vertex colours. The eight nodes retain their joint origins. The custom `_SURFACE` attribute stores roughness, metallic response, the visor mask and emission. The renderer in `src/lib/suit.ts` uses those attributes with a moving horizon and the selected project texture. A general GLB viewer will show the base geometry and vertex colours.
+Run `blender -b -noaudio -P export_pilot.py` from this directory. The equivalent Python environment used for this export was Python 3.11 with `bpy==4.3.0` and `numpy==1.26.4`. In that environment run `python export_pilot.py`. This writes `public/orbit/pilot.glb`. Set the environment variable `LITE=1` before a second run to generate `public/orbit/pilot-lite.glb`. The script evaluates a lower resolution copy of the suit generator in memory, omits the studio and reflection helpers, evaluates the modifiers and bakes short-range occlusion into vertex colours. The 24 rigid parts retain their joint origins. The custom `_SURFACE` attribute stores roughness, metallic response, the visor mask and emission. The renderer in `src/lib/suit.ts` uses those attributes with a moving horizon and the selected project texture. A general GLB viewer will show the base geometry and vertex colours.
 
 ## Astronaut and project illustrations
 
@@ -13,17 +13,16 @@ The original renders used Blender 4.3.2, Cycles on CPU and the bundled Inter Bol
 ```sh
 blender -b -noaudio -P pilot.py
 node pack.cjs
-blender -b -noaudio -P work.py -- vault
 blender -b -noaudio -P work.py -- city
 blender -b -noaudio -P work.py -- air
 blender -b -noaudio -P work.py -- eco
 ```
 
-The suit consists of eight separately rendered groups. The script casts camera rays into each group, sampling the first visible surface every six pixels in a 1248 × 1248 frame. It writes the full-size layers in `public/orbit/suit`, their projected bounds and pivots in `src/data/rig.json` and their packed depth samples in `public/orbit/pilot.bin`. Regenerate those three outputs together. The lens and depth scale match `src/lib/scene.ts`. The small camera range avoids showing surfaces hidden in the original view.
+The original poster consists of eight separately rendered groups. The script casts camera rays into each group, sampling the first visible surface every six pixels in a 1248 × 1248 frame. It writes the full-size layers in `public/orbit/suit`, their projected bounds and pivots in `src/data/rig.json` and their packed depth samples in `public/orbit/pilot.bin`. Regenerate those three outputs together. The tour uses the composite poster for its first paint and as a static fallback. Its live geometry comes from the GLB exports.
 
 The optional packing step requires Node.js and Sharp. Install the art dependency locally using `npm install --no-save --package-lock=false sharp` in the project root before running `node pack.cjs` from this directory. The packer checks the crop dimensions, creates the smaller mobile layers and composites the resting pose into the reduced-motion poster. It also updates the social card and repository banner. Install Inter on the rendering machine for matching lettering.
 
-The timing curves in `src/lib/pose.ts` drive both the WebGL and browser animation paths. Change the shoulder, elbow or wrist values there to tune the wave.
+The timing curves in `src/lib/pose.ts` drive the WebGL pose. Change the shoulder, elbow or wrist values there to tune the wave.
 
 ## Planet and sky
 
@@ -43,10 +42,12 @@ The scene is illustrative. Cloud patterns, star positions and city lights are pr
 The WebP files serve as posters and gallery images. Export interactive geometry from the same Blender scenes by running this loop inside the artwork directory.
 
 ```sh
-for model in vault city air eco
+for model in city air eco
 do
   EXPORT=1 blender -b -noaudio -P work.py -- "$model"
 done
 ```
+
+From the repository root run `node --import tsx artwork/page.mjs` to generate both ResumeIQ meshes. Edit its vector poster in `public/work/resumeiq.svg`. The other chapter objects are procedural geometry in `src/lib/props.ts`. See `src/data/tour-cues.json` for the portrait and wide camera frames.
 
 Each mesh stores vertex and index counts, quantized vertex positions, normals, color and emission, then 16-bit triangle indices. Keep the gzip-compressed `.mesh` payload as binary data without a Content-Encoding header. The browser unpacks it through DecompressionStream. The uncompressed `.lite.mesh` version provides a fallback. The runtime extracts the edges for X-ray mode. No Blender runtime is needed in the browser.
