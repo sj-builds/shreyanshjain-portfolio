@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useMusic } from "./lib/music";
 import { cueFor, vibrate } from "./lib/feedback";
 import { NavBar } from "./components/NavBar";
@@ -11,6 +11,7 @@ import { Logo, SocialLinks } from "./components/Identity";
 import { Controls } from "./components/Controls";
 import projects from "@/data/projects.json";
 function enabled(key: string, defaultValue: boolean) {
+  if (typeof window === "undefined") return defaultValue;
   try {
     return (localStorage.getItem(key) ?? String(defaultValue)) === "true";
   } catch {
@@ -25,6 +26,7 @@ function save(key: string, value: boolean) {
   }
 }
 function savedTheme() {
+  if (typeof window === "undefined") return "Aurora";
   try {
     const current = localStorage.getItem("sj-theme");
     if (current === "Mars" || current === "Tokyo") return current;
@@ -33,20 +35,30 @@ function savedTheme() {
   }
   return "Aurora";
 }
-const preference = matchMedia("(prefers-reduced-motion: reduce)");
+const preference =
+  typeof window !== "undefined" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
+const subscribe = () => () => {};
 function savedMotion() {
+  if (!preference) return false;
   try {
     const setting = localStorage.getItem("sj-motion");
     if (setting) return setting === "on";
   } catch {
     /* Storage may be disabled. */
   }
-  return !preference.matches;
+  return !preference?.matches;
 }
 
 export function App() {
-  const [motion, setMotion] = useState(savedMotion);
+  const interactive = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
+  const [enabledMotion, setMotion] = useState(savedMotion);
+  const motion = interactive && enabledMotion;
   useEffect(() => {
+    if (!interactive) return;
     const target = location.hash.slice(1);
     if (
       ["hero", "projects", "about", "experience", "skills", "resume", "contact", "certs"].includes(
@@ -55,13 +67,13 @@ export function App() {
     ) {
       document.getElementById(target)?.scrollIntoView({ behavior: "instant" });
     }
-  }, []);
+  }, [interactive]);
   useEffect(() => {
     function changed() {
-      setMotion(!preference.matches);
+      setMotion(!preference?.matches);
     }
-    preference.addEventListener("change", changed);
-    return () => preference.removeEventListener("change", changed);
+    preference?.addEventListener("change", changed);
+    return () => preference?.removeEventListener("change", changed);
   }, []);
   useEffect(() => {
     document.documentElement.dataset.motion = motion ? "on" : "off";
@@ -175,7 +187,7 @@ export function App() {
       </main>
       <footer className="wrap">
         <Logo />
-        <span>© {new Date().getFullYear()} Shreyansh Jain</span>
+        <span suppressHydrationWarning>© {new Date().getFullYear()} Shreyansh Jain</span>
         <SocialLinks />
       </footer>
       {panel && (

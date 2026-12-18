@@ -1,9 +1,10 @@
 import { StrictMode, lazy, Suspense } from "react";
-import { createRoot } from "react-dom/client";
+import { createRoot, hydrateRoot } from "react-dom/client";
 import { App } from "./App";
 import { startOffline } from "./lib/offline";
 import "./future.css";
 import "./orbit.css";
+import "./components/flight.css";
 
 const Admin = lazy(async () => {
   const [page] = await Promise.all([import("./pages/Admin"), import("./console.css")]);
@@ -16,19 +17,28 @@ const Verify = lazy(async () => {
 
 const path = location.pathname.replace(/\/+$/, "");
 const page = path === "/admin" ? <Admin /> : path === "/verify-contact" ? <Verify /> : <App />;
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <Suspense
-      fallback={
-        <main className="loading" role="status">
-          Loading…
-        </main>
-      }
-    >
-      {page}
-    </Suspense>
-  </StrictMode>,
-);
+const root = document.getElementById("root")!;
+if ((!path || path === "/index.html") && root.firstElementChild) {
+  hydrateRoot(
+    root,
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+} else
+  createRoot(root).render(
+    <StrictMode>
+      <Suspense
+        fallback={
+          <main className="loading" role="status">
+            Loading…
+          </main>
+        }
+      >
+        {page}
+      </Suspense>
+    </StrictMode>,
+  );
 
 // Wait for interactive content before preparing repeat visits.
 if (import.meta.env.PROD && (!path || path === "/index.html")) {

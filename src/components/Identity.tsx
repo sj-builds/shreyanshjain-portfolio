@@ -37,7 +37,7 @@ export function SocialLinks() {
             key={label}
             href={link.url}
             target={label === "Email" ? undefined : "_blank"}
-            rel="noreferrer"
+            rel={label === "Email" ? undefined : "me noreferrer"}
             aria-label={label}
             title={label}
           >

@@ -8,12 +8,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "prisma generate && vite build && node scripts/offline.mjs",
+    "build": "prisma generate && vite build && npm run render",
     "postinstall": "prisma generate",
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "build:static": "vite build --mode standalone && node scripts/offline.mjs",
+    "build:static": "vite build --mode standalone && npm run render",
+    "render": "node --import tsx scripts/prerender.mjs && node scripts/offline.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.api.json",
     "test": "node --import tsx --test tests/*.test.mjs"
   },

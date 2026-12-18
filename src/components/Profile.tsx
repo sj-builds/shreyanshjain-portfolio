@@ -18,8 +18,8 @@ export function About() {
             About me<span>.</span>
           </h2>
           <p className="lead">
-            I’m Shreyansh, a BCA student at Maharaja Agrasen Institute of Management Studies in New
-            Delhi.
+            I’m Shreyansh Jain, a BCA student at Maharaja Agrasen Institute of Management Studies in
+            New Delhi.
           </p>
           <p>{profile.about}</p>
           <p>{profile.leadership}</p>

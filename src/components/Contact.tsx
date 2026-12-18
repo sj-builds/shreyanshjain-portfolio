@@ -34,6 +34,8 @@ export function Contact() {
   const [delivered, setDelivered] = useState(false);
   const sound = useContactSound();
   const form = useRef<HTMLFormElement>(null);
+  const [interactive, setInteractive] = useState(false);
+  useEffect(() => setInteractive(true), []);
   const input = useRef<HTMLInputElement>(null);
   const active = useRef(false);
   const checked = useRef(false);
@@ -255,6 +257,8 @@ export function Contact() {
           </span>
         </div>
         <form
+          inert={!interactive}
+          method="post"
           ref={form}
           onSubmit={submit}
           className="reveal signal-form"

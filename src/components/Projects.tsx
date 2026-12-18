@@ -307,6 +307,7 @@ export function Projects({ motion, viewer }: ProjectProps) {
         {projects.map((work) => (
           <article
             className="work reveal"
+            id={work.art}
             {...tilt}
             key={work.art}
             style={{ "--light": work.accent } as CSSProperties}

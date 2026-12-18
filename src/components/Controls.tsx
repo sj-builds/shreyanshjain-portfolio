@@ -53,7 +53,10 @@ type VoiceWindow = Window & {
   webkitSpeechRecognition?: new () => Speech;
 };
 const SpeechInput =
-  (window as VoiceWindow).SpeechRecognition ?? (window as VoiceWindow).webkitSpeechRecognition;
+  typeof window === "undefined"
+    ? undefined
+    : ((window as VoiceWindow).SpeechRecognition ??
+      (window as VoiceWindow).webkitSpeechRecognition);
 type Turn = { id: number; question: string; result: Answer };
 function Evidence({ question }: { question: string }) {
   const [quotes, setQuotes] = useState<string[]>();
