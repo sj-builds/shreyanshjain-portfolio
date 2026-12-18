@@ -1,5 +1,5 @@
 {
-  "buildCommand": "npm run build",
+  "buildCommand": "NODE_ENV=production npm run build",
   "outputDirectory": "dist",
 
   "rewrites": [
