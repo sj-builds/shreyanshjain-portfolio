@@ -70,10 +70,7 @@
   animation: signal-glint 3.5s ease-in-out infinite alternate;
 }
 .signal-trace {
-  animation: signal-transmit 5s linear infinite;
-}
-.signal-form[aria-busy="true"] .signal-trace {
-  animation-duration: 1.2s;
+  animation: signal-transmit 1.2s linear both;
 }
 #contact:not(.in-view) .contact-orbit,
 #contact:not(.in-view) .contact-orbit * {

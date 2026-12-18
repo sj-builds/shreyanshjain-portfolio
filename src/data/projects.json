@@ -19,7 +19,7 @@
     "tech": ["TypeScript", "TanStack Start", "PostgreSQL"],
     "summary": "A hackathon prototype that groups local problems reported by residents and matches them with project teams.",
     "detail": "If several people report the same broken handpump, their reports can look like unrelated problems. LokSrijan helps reviewers connect those reports and decide which team could investigate.",
-    "implementation": "AI suggests related reports and priorities. A reviewer validates each group before teams record the starting conditions, targets and evidence of what changed. The prototype uses demonstration data and has no government affiliation."
+    "implementation": "I added role checks to the challenge workflow so that reviewers decide which suggestions to validate. The hackathon prototype uses demo data and has no government affiliation."
   },
   {
     "title": "NCRAirLens",
@@ -43,6 +43,6 @@
     "tech": ["React", "TypeScript"],
     "summary": "A virtual campus that shows how individual buildings contribute to electricity use, water demand and waste.",
     "detail": "Campus totals tell you how much energy a university uses. A building-level view helps you investigate where a spike might have started.",
-    "implementation": "The React interface connects a model of campus buildings to resource charts. Visitors can compare buildings, review carbon estimates and explore suggested ways to reduce consumption."
+    "implementation": "I added mobile navigation to the React dashboard so visitors can switch views on small screens. Selecting a building connects the campus model to its resource charts."
   }
 ]

@@ -38,7 +38,8 @@ export function createPose() {
     const lift = ease(t / 0.55) * ease((greeting - t) / 0.64);
     const hello = lift * sin((t - 0.46) * Math.PI * 2.12);
     const breath = sin(phase * 2);
-    const { farBoot, nearBoot, reach, sleeve, forearm, head, wave } = byName;
+    const { torso, farBoot, nearBoot, reach, sleeve, forearm, head, wave } = byName;
+    bend(torso, 0.6 * breath + 1.2 * lift);
     bend(farBoot, 4.7 * sin(phase * 2 + 0.6) + 2.2 * lift);
     bend(nearBoot, -5.7 * sin(phase * 2 - 0.4) - 2 * lift);
     bend(reach, 4.1 * sin(phase * 2 - 0.68) + 2 * sin(phase) + 3.4 * lift);

@@ -15,7 +15,7 @@ import {
 import profile from "@/data/profile.json";
 import { contactEndpoint } from "@/lib/contactMode";
 import { useOnline } from "@/lib/offline";
-import { useContactSound } from "@/lib/useContactSound";
+import { playCue } from "@/lib/effects";
 import { ContactOrbit } from "./ContactOrbit";
 
 type Challenge = { id: string; email: string; message: string; expires: number; resend: number };
@@ -32,7 +32,7 @@ export function Contact() {
   const [unavailable, setUnavailable] = useState(false);
   const [messageLength, setMessageLength] = useState(0);
   const [delivered, setDelivered] = useState(false);
-  const sound = useContactSound();
+
   const form = useRef<HTMLFormElement>(null);
   const [interactive, setInteractive] = useState(false);
   useEffect(() => setInteractive(true), []);
@@ -80,6 +80,7 @@ export function Contact() {
   async function copy() {
     try {
       await navigator.clipboard.writeText(profile.email);
+      playCue("copied");
       setCopied("Copied");
     } catch {
       setCopied("Select the address to copy it.");
@@ -133,7 +134,7 @@ export function Contact() {
     if (!online || active.current) return;
     const data = draft();
     if (data.name.length < 2 || data.message.length < 10) {
-      sound.play("retry");
+      playCue("retry");
       setFailure(true);
       setNotice("Enter at least two characters for your name and ten for your message.");
       return;
@@ -141,7 +142,7 @@ export function Contact() {
     // A late health check must never override an actual submission result.
     preflightRevision.current++;
     active.current = true;
-    sound.play("launch");
+
     setBusy(step);
     setNotice("");
     setFailure(false);
@@ -159,7 +160,7 @@ export function Contact() {
       const result = await res.json();
       if (!res.ok || !result.success) {
         setFailure(true);
-        sound.play("retry");
+        playCue("retry");
         if (result.error === "WRONG_CODE") {
           setCode("");
           input.current?.focus();
@@ -187,7 +188,7 @@ export function Contact() {
       }
       setUnavailable(false);
       if (result.step === "code" && result.id) {
-        sound.play("ready");
+        playCue("code-ready");
         const t = Date.now();
         setNow(t);
         setCode("");
@@ -211,7 +212,7 @@ export function Contact() {
         form.current?.reset();
         setMessageLength(0);
         setDelivered(true);
-        sound.play("sent");
+        playCue("delivered");
         requestAnimationFrame(() =>
           form.current?.querySelector<HTMLElement>(".signal-again")?.focus(),
         );
@@ -219,7 +220,7 @@ export function Contact() {
       } else throw new Error("Unexpected reply");
     } catch {
       setFailure(true);
-      sound.play("retry");
+      playCue("retry");
       setUnavailable(true);
       setNotice(
         step === "verify"
@@ -246,6 +247,14 @@ export function Contact() {
             I’m open to software engineering internships and collaborations on web apps, AI tools
             and application security.
           </p>
+          <img
+            className="dusk-pilot"
+            src="/orbit/pilot.webp"
+            alt=""
+            width="104"
+            height="104"
+            loading="lazy"
+          />
           <div className="address">
             <a href={"mailto:" + profile.email}>{profile.email}</a>
             <button onClick={copy} aria-label="Copy email address" title="Copy email">
@@ -262,13 +271,10 @@ export function Contact() {
           ref={form}
           onSubmit={submit}
           className="reveal signal-form"
-          onPointerDownCapture={sound.unlock}
-          onClickCapture={sound.unlock}
-          onKeyDownCapture={sound.unlock}
+
           onFocus={(event) => {
             if (event.target.matches("input, textarea")) {
               void preflight();
-              sound.play("focus");
             }
           }}
           aria-label={
@@ -277,7 +283,7 @@ export function Contact() {
           aria-busy={!!busy}
         >
           <div className="signal-sky">
-            <ContactOrbit />
+            <ContactOrbit delivered={delivered} />
             <div
               className="signal-caption"
               key={delivered ? "sent" : challenge ? "verify" : "draft"}
