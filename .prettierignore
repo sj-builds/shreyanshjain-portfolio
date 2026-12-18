@@ -3,6 +3,7 @@ node_modules
 
 
 # Build outputs
+.cache
 dist
 dist-ssr
 .output

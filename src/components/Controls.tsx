@@ -23,7 +23,9 @@ import { answer, compare, work, palettes, passages, citations, type Answer } fro
 import { available, summarize, selectEvidence } from "@/lib/localModel";
 import profile from "@/data/profile.json";
 
+import { effectsLevel, adjustEffects } from "@/lib/effects";
 type Props = {
+  brief?: boolean;
   close: () => void;
   theme: string;
   setTheme: (theme: string) => void;
@@ -127,12 +129,14 @@ function Summary({ text }: { text: string }) {
     </button>
   );
 }
-function Guide({ choose, setTheme, close, motion, track }: Props) {
+function Guide({ brief, sound, choose, setTheme, close, motion, track }: Props) {
   const online = useOnline();
   const [query, setQuery] = useState("");
   const [match, setMatch] = useState(false);
   const sequence = useRef(0);
-  const [questions, setQuestions] = useState<Turn[]>([]);
+  const [questions, setQuestions] = useState<Turn[]>(() =>
+    brief ? [{ id: 0, question: "Recruiter brief", result: answer("Recruiter brief") }] : [],
+  );
   const [matches, setMatches] = useState<Turn[]>([]);
   const history = match ? matches : questions;
   const setHistory = match ? setMatches : setQuestions;
@@ -351,7 +355,7 @@ function Guide({ choose, setTheme, close, motion, track }: Props) {
                     {result.section === "certs" ? "Certifications" : "Go to " + result.section}
                   </button>
                 )}
-                {current && window.speechSynthesis && !match && (
+                {sound && current && window.speechSynthesis && !match && (
                   <button
                     className="speak"
                     aria-label={speaking ? "Stop reading" : "Read answer aloud"}
@@ -446,16 +450,20 @@ function Guide({ choose, setTheme, close, motion, track }: Props) {
   );
 }
 // Keep frequent slider updates local so they never reconcile the 3D scene.
-function MusicLevel({ getVolume, setVolume }: Pick<Props, "getVolume" | "setVolume">) {
+function MusicLevel({
+  getVolume,
+  setVolume,
+  label,
+}: Pick<Props, "getVolume" | "setVolume"> & { label: string }) {
   const [level, setLevel] = useState(getVolume);
   return (
     <label className="music-level">
-      Volume
+      {label}
       <input
         type="range"
-        min={1}
+        min={0}
         max={100}
-        aria-label="Music volume"
+        aria-label={label + " volume"}
         aria-valuetext={level + "%"}
         value={level}
         onChange={(e) => {
@@ -547,17 +555,18 @@ export function Controls(props: Props) {
               className="setting"
               role="switch"
               aria-checked={sound}
-              aria-label="Background music"
+              aria-label="Master sound"
               onClick={setSound}
             >
               {sound ? <Volume2 /> : <VolumeX />}
               <span className="track-title">
-                Music<small>Blue Hour in Orbit</small>
+                Sound<small>Blue Hour in Orbit</small>
               </span>
               <i />
             </button>
-            {props.audioError && <p role="status">Music unavailable. Tap Music to retry.</p>}
-            <MusicLevel getVolume={props.getVolume} setVolume={props.setVolume} />
+            {props.audioError && <p role="status">Music unavailable. Tap Sound to retry.</p>}
+            <MusicLevel label="Effects" getVolume={effectsLevel} setVolume={adjustEffects} />
+            <MusicLevel label="Music" getVolume={props.getVolume} setVolume={props.setVolume} />
             <OfflineStatus />
             {"vibrate" in navigator && (
               <button

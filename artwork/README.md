@@ -2,6 +2,10 @@
 
 The browser uses the files already included in `public/orbit` and `public/work`. The source files here are for revising the illustration. Run the commands from this directory in an isolated build copy because they replace the corresponding generated files.
 
+## Articulated GLB
+
+Run `blender -b -noaudio -P export_pilot.py` from this directory. The equivalent Python environment used for this export was Python 3.11 with `bpy==4.3.0` and `numpy==1.26.4`. In that environment run `python export_pilot.py`. This writes only `public/orbit/pilot.glb`. The script evaluates a lower resolution copy of the suit generator in memory, omits the studio and reflection helpers, evaluates the modifiers and bakes short-range occlusion into vertex colours. The eight nodes retain their joint origins. The custom `_SURFACE` attribute stores roughness, metallic response, the visor mask and emission. The renderer in `src/lib/suit.ts` uses those attributes with a moving horizon and the selected project texture. A general GLB viewer will show the base geometry and vertex colours.
+
 ## Astronaut and project illustrations
 
 The original renders used Blender 4.3.2, Cycles on CPU and the bundled Inter Bold typeface. These Python scripts use Blender’s built-in modules. Each starts an empty Blender scene.

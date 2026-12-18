@@ -6,7 +6,7 @@ import { portfolioWorker } from "./portfolio-worker.mjs";
 const files = readdirSync("dist", { recursive: true })
   .map((file) => file.replaceAll("\\", "/"))
   .filter((file) =>
-    /^(?:assets\/(?:index|scene|model|meshWorker|raster)-[^/]+\.(?:css|js)|orbit\/.+\.(?:webp|bin)|work\/.+\.(?:webp|mesh)|fonts\/.+\.woff2?|music\/blue-hour\.mp3|documents\/.+\.pdf|icons\/.+\.(?:png|svg)|favicon\.ico|site\.webmanifest)$/.test(
+    /^(?:assets\/(?:index|suit|model|meshWorker|raster)-[^/]+\.(?:css|js)|orbit\/.+\.(?:webp|glb)|work\/.+\.(?:webp|mesh)|fonts\/.+\.woff2?|audio\/orbit\/[a-z-]+\.wav|music\/blue-hour\.mp3|documents\/.+\.pdf|icons\/.+\.(?:png|svg)|favicon\.ico|site\.webmanifest)$/.test(
       file,
     ),
   )

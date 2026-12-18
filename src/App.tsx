@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { playCue } from "./lib/effects";
 import { useMusic } from "./lib/music";
 import { cueFor, vibrate } from "./lib/feedback";
 import { NavBar } from "./components/NavBar";
@@ -70,7 +71,7 @@ export function App() {
   }, [interactive]);
   useEffect(() => {
     function changed() {
-      setMotion(!preference?.matches);
+      setMotion(savedMotion());
     }
     preference?.addEventListener("change", changed);
     return () => preference?.removeEventListener("change", changed);
@@ -104,7 +105,8 @@ export function App() {
     setMotion(!motion);
   };
   const viewer = useRef<ProjectDialogHandle>(null);
-  const [panel, popup] = useState<"guide" | "settings" | null>(null);
+  const guideTrigger = useRef<HTMLElement | null>(null);
+  const [panel, popup] = useState<"guide" | "brief" | "settings" | null>(null);
   const [theme, setTheme] = useState<string>(savedTheme);
   const { sound, toggleSound, getVolume, setVolume, error, track } = useMusic();
   const [haptics, setHaptics] = useState(() => enabled("sj-touch", true));
@@ -129,6 +131,8 @@ export function App() {
       )
         return;
       event.preventDefault();
+      guideTrigger.current = document.activeElement as HTMLElement;
+      playCue("orbit");
       popup("guide");
     }
     document.addEventListener("keydown", key);
@@ -138,7 +142,7 @@ export function App() {
   }, []);
   function choose(i: number) {
     popup(null);
-    viewer.current?.open(projects[i]);
+    viewer.current?.open(projects[i], guideTrigger.current ?? undefined);
   }
   return (
     <div
@@ -153,8 +157,8 @@ export function App() {
           target.matches(".greet,.satellite,.work button")
         )
           return;
-        target.animate?.([{ scale: "1" }, { scale: ".94", offset: 0.32 }, { scale: "1" }], {
-          duration: 275,
+        target.animate?.([{ translate: "0 0" }, { translate: "0 2px" }, { translate: "0 0" }], {
+          duration: 155,
           easing: "ease-out",
         });
       }}
@@ -162,6 +166,22 @@ export function App() {
         const target = (e.target as Element).closest("button,a,summary");
         if (!target) return;
         const cue = cueFor(target);
+        if (
+          !target.closest(
+            ".satellite,.proof,.case-links button,.model-nav,.detail .dismiss,.signal-form,.address,.sound-toggle,[aria-label='Master sound'],.references",
+          )
+        )
+          playCue(
+            target.matches(".ask,.brief")
+              ? "orbit"
+              : target.matches(".greet")
+                ? "wave"
+                : target.matches(".xray")
+                  ? "xray"
+                  : target.closest(".modes")
+                    ? "next"
+                    : "select",
+          );
         if (haptics && !target.matches(".setting")) vibrate(cue);
       }}
     >
@@ -178,10 +198,13 @@ export function App() {
         <Hero
           motion={motion}
           launch={(i, bubble) => viewer.current?.open(projects[i], bubble)}
-          ask={() => popup("guide")}
+          ask={(brief, el) => {
+            guideTrigger.current = el;
+            popup(brief ? "brief" : "guide");
+          }}
         />
         <Projects motion={motion} viewer={viewer} />
-        <About />
+        <About viewer={viewer} />
         <Experience />
         <Contact />
       </main>
@@ -193,7 +216,8 @@ export function App() {
       {panel && (
         <Controls
           close={() => popup(null)}
-          guide={panel === "guide"}
+          brief={panel === "brief"}
+          guide={panel !== "settings"}
           choose={choose}
           motion={motion}
           toggle={toggle}

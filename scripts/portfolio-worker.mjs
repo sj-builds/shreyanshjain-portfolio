@@ -3,6 +3,8 @@ export function portfolioWorker(scope, version, assets) {
   const prefix = "sj-portfolio-";
   const name = prefix + version;
   const files = new Set(assets);
+  const optional = (path) =>
+    /^(?:\/music\/|\/audio\/|\/work\/.*\.mesh$|\/orbit\/pilot\.glb$)/.test(path);
   const core = ["/", ...assets.filter((path) => path.startsWith("/assets/index-"))];
   const request = (path) =>
     new Request(new URL(path, scope.location.origin), { cache: "no-cache", priority: "low" });
@@ -25,7 +27,7 @@ export function portfolioWorker(scope, version, assets) {
     pending = (async () => {
       const cache = await caches.open(name);
       const saved = new Set((await cache.keys()).map((key) => new URL(key.url).pathname));
-      const missing = ["/", ...assets].filter((path) => !saved.has(path));
+      const missing = ["/", ...assets].filter((path) => !optional(path) && !saved.has(path));
       if (scope.navigator.onLine === false) return !missing.length;
       let ready = true;
       const batch = scope.navigator.connection?.saveData ? 1 : 3;
@@ -129,7 +131,23 @@ export function portfolioWorker(scope, version, assets) {
           return fetch(req);
         }
         if (landing) return home(req, stored);
-        if (!stored) return fetch(req);
+        if (!stored) {
+          const response = await fetch(req);
+          if (
+            response.status === 200 &&
+            !response.redirected &&
+            !response.headers.get("Content-Type")?.includes("text/html")
+          ) {
+            const copy = response.clone();
+            try {
+              const cache = await caches.open(name);
+              await cache.put(request(url.pathname), copy);
+            } catch {
+              /* Optional cache. */
+            }
+          }
+          return response;
+        }
         const range = req.headers.get("range");
         return range ? partial(stored, range) : stored;
       })(),

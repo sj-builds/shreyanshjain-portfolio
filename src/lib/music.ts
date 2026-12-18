@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 
+import { effects } from "./effects";
 function savedLevel() {
   try {
-    const value = Number(localStorage.getItem("sj-volume"));
-    if (value >= 1 && value <= 100) return value;
+    const value = Number(localStorage.getItem("sj-volume") ?? 38);
+    if (value >= 0 && value <= 100) return value;
   } catch {
     // Keep the default if storage is unavailable.
   }
@@ -33,6 +34,7 @@ function player(failed: () => void) {
     void context?.close().catch(() => {});
     gain = context = undefined;
   }
+  const fx = context ? effects(context) : undefined;
   function mix() {
     const volume = wanted && !document.hidden ? level * (quiet ? 0.13 : 1) : 0;
     if (!gain || !context) {
@@ -53,6 +55,7 @@ function player(failed: () => void) {
     const token = ++generation;
     clearTimeout(timer);
     mix();
+    fx?.ready(wanted && !document.hidden && event?.type !== "pagehide");
     if (!wanted || document.hidden || event?.type === "pagehide") {
       const pause = () => {
         song.pause();
@@ -93,6 +96,7 @@ function player(failed: () => void) {
       window.removeEventListener("pagehide", update);
       window.removeEventListener("pageshow", update);
       song.removeEventListener("error", error);
+      fx?.close();
       song.pause();
       song.removeAttribute("src");
       song.load();
@@ -125,6 +129,7 @@ export function useMusic() {
       setError(true);
     };
     try {
+      if (sound) window.speechSynthesis?.cancel();
       setError(false);
       track.current ??= player(failed);
       track.current.set(!sound, getVolume());

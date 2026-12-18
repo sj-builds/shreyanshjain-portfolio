@@ -35,3 +35,5 @@
 *.ttf binary
 
 *.mp3 binary
+*.glb binary
+*.wav binary

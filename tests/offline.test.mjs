@@ -104,7 +104,8 @@ test("Cold reopen uses the saved root, assets and a shared-link query with no ne
   for (const path of ["/", "/#projects", "/?utm_source=share", "/index.html"]) {
     assert.match(await (await f.get(path)).text(), /Home/);
   }
-  for (const path of assets) assert.equal((await f.get(path)).status, 200);
+  for (const path of assets.filter((p) => p !== music && !p.endsWith(".mesh")))
+    assert.equal((await f.get(path)).status, 200);
   assert.deepEqual(f.requests, []);
   f.scope.navigator.onLine = true;
   f.fail("network");
@@ -129,7 +130,7 @@ test("Private routes, cross-origin links and submissions are never intercepted",
 test("An interrupted upgrade keeps the previous offline copy until a retry succeeds", async () => {
   const f = fixture();
   f.scope.registration.active = { state: "activated" };
-  f.fail(music);
+  f.fail(pdf);
   await assert.rejects(f.event("install"), /Offline update interrupted/);
   assert.deepEqual(f.removed, []);
   f.fail(null);
@@ -142,6 +143,8 @@ test("An interrupted upgrade keeps the previous offline copy until a retry succe
 test("Offline media supports bounded, open, suffix and unsatisfiable byte ranges", async () => {
   const f = fixture();
   await f.event("install");
+  assert.ok(!f.requests.includes(music));
+  await f.get(music);
   f.scope.navigator.onLine = false;
   for (const [path, range, body, expected] of [
     [music, "bytes=0-1", "01", "0-1"],
@@ -162,11 +165,11 @@ test("Offline media supports bounded, open, suffix and unsatisfiable byte ranges
 
 test("An HTML rewrite cannot stand in for a missing asset. Reconnection repairs only that file", async () => {
   const f = fixture();
-  f.fail(music);
+  f.fail(pdf);
   await f.event("install");
   assert.equal(await f.check(), false);
   f.requests.length = 0;
   f.fail(null);
   assert.equal(await f.check(), true);
-  assert.deepEqual(f.requests, [music]);
+  assert.deepEqual(f.requests, [pdf]);
 });

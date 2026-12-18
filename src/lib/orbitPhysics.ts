@@ -40,12 +40,15 @@ export function orbitPhysics(rig: HTMLElement, signal: AbortSignal) {
     left = Math.max(-root.left, root.width * -0.09);
     right = Math.min(innerWidth - root.left - 6, root.width * 1.04);
     top = Math.max(-root.top, 0);
-    bottom = Math.min(innerHeight - root.top, root.height);
+    bottom = Math.min(
+      innerHeight - root.top,
+      Math.max(root.height, ...bodies.map(({ el }) => el.offsetTop + el.offsetHeight)),
+    );
     for (const b of bodies) {
       const r = b.el.getBoundingClientRect();
-      b.r = r.width * 0.5;
-      b.x = r.left - root.left + b.r - b.dx;
-      b.y = r.top - root.top + b.r - b.dy;
+      b.r = Math.min(r.width, r.height) * 0.5;
+      b.x = r.left - root.left + r.width / 2 - b.dx;
+      b.y = r.top - root.top + r.height / 2 - b.dy;
     }
   }
   function request() {

@@ -4,7 +4,7 @@ import { App } from "./App";
 import { startOffline } from "./lib/offline";
 import "./future.css";
 import "./orbit.css";
-import "./components/flight.css";
+import "./delhi.css";
 
 const Admin = lazy(async () => {
   const [page] = await Promise.all([import("./pages/Admin"), import("./console.css")]);

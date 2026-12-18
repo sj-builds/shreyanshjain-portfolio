@@ -1,5 +1,5 @@
 /** Decorative illustration. The palette and motion follow the portfolio settings. */
-export function ContactOrbit() {
+export function ContactOrbit({ delivered }: { delivered: boolean }) {
   return (
     <svg className="contact-orbit" viewBox="0 -70 340 260" aria-hidden="true" focusable="false">
       <defs>
@@ -66,15 +66,17 @@ export function ContactOrbit() {
           strokeWidth="1.5"
           d="M-96 0a96 19 0 1 0 192 0"
         />
-        <path
-          className="signal-trace"
-          fill="none"
-          stroke="white"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeDasharray="1 220"
-          d="M-96 0a96 19 0 1 0 192 0"
-        />
+        {delivered && (
+          <path
+            className="signal-trace"
+            fill="none"
+            stroke="white"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeDasharray="1 220"
+            d="M-96 0a96 19 0 1 0 192 0"
+          />
+        )}
         <use href="#signal-beacon" x="-78" y="11" />
         <use href="#signal-beacon" x="94" y="-16" />
         <circle cx="65" cy="27" r="3.5" fill="var(--ice)" />

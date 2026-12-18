@@ -8,7 +8,7 @@ import unusedImports from "eslint-plugin-unused-imports";
 
 export default tseslint.config(
   {
-    ignores: ["dist", ".output", ".vinxi"],
+    ignores: [".cache", "dist", ".output", ".vinxi"],
   },
 
   {

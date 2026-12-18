@@ -118,9 +118,7 @@
   background: radial-gradient(ellipse closest-side, #b0f4ff47, transparent 86%);
   transition: opacity 0.42s;
 }
-.space[data-flying]:before {
-  opacity: 1;
-}
+
 .orbit-lines i:first-child {
   border-width: 1.6px;
 }
@@ -689,25 +687,6 @@ dialog[data-leaving]::backdrop {
   border-color: var(--accent);
   color: var(--accent);
 }
-@supports (animation-timeline: view()) {
-  #hero {
-    view-timeline: --lift;
-    view-timeline-inset: 0;
-  }
-  [data-motion="on"] .intro {
-    animation: depart linear both;
-    animation-timeline: --lift;
-    animation-range: exit 0% exit 69%;
-  }
-}
-@keyframes depart {
-  from {
-    translate: 0 0;
-  }
-  to {
-    translate: 0 -3vh;
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
   [data-motion="on"] .panel[open]::backdrop,
   [data-motion="on"] .detail[open]::backdrop {
@@ -720,128 +699,6 @@ dialog[data-leaving]::backdrop {
 @keyframes backdrop-enter {
   from {
     opacity: 0;
-  }
-}
-/* One continuous flight. The dialog and scene start on the same paint. */
-[data-motion="on"] .portfolio {
-  --visor-duration: 400ms;
-}
-/* A bubble can still be in view when the hero is partially scrolled away. */
-[data-motion="on"] #hero:has(.space[data-flying]) {
-  overflow: clip visible;
-  z-index: 1;
-}
-/* Retain the timelines at their final frame so closing can reverse them in sync. */
-[data-motion="on"] .space[data-flying] {
-  transform-origin: var(--visor-origin);
-  will-change: transform;
-  animation: visor-flight var(--visor-duration) linear both;
-  /* The idle scene pauses behind a native dialog. Keep the flight running. */
-  animation-play-state: running !important;
-}
-[data-motion="on"] .space[data-flying] .satellite {
-  animation: visor-bubbles var(--visor-duration) ease-out both;
-  animation-play-state: running !important;
-}
-[data-motion="on"] .space[data-flying] + .inside {
-  animation: visor-copy var(--visor-duration) ease-out both;
-}
-[data-motion="on"] .space[data-flying] .visor-image {
-  animation: visor-reflection var(--visor-duration) var(--ease) both;
-  animation-play-state: running !important;
-  transition: none;
-}
-[data-motion="on"] .detail.from-bubble[open]:not([data-leaving]) {
-  animation: visor-reveal var(--visor-duration) linear both;
-}
-[data-motion="on"] .detail.from-bubble[open]:not([data-leaving])::backdrop {
-  background: #020613;
-  animation: visor-backdrop var(--visor-duration) linear both;
-}
-.detail[data-returning] article {
-  pointer-events: none;
-}
-.from-bubble :is(.viewer, .story) {
-  animation: none;
-}
-@keyframes visor-flight {
-  0% {
-    translate: 0 0;
-    transform: scale(1);
-    animation-timing-function: cubic-bezier(0.32, 0.1, 0.66, 0.48);
-  }
-  43%,
-  72% {
-    translate: var(--visor-center);
-  }
-  45% {
-    opacity: 1;
-  }
-  72% {
-    transform: scale(var(--visor-zoom));
-    opacity: 0;
-  }
-  73% {
-    transform: none;
-    translate: none;
-    opacity: 0;
-  }
-}
-@keyframes visor-reflection {
-  0% {
-    opacity: 0;
-    scale: 1;
-  }
-  25% {
-    opacity: 0.87;
-  }
-  58%,
-  100% {
-    scale: 1.54;
-  }
-}
-@keyframes visor-bubbles {
-  0% {
-    opacity: 1;
-  }
-  24%,
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes visor-copy {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  25%,
-  78% {
-    opacity: 0;
-  }
-}
-@keyframes visor-reveal {
-  0%,
-  39% {
-    transform: scale(0.54);
-    opacity: 0;
-    animation-timing-function: cubic-bezier(0.21, 0.76, 0.25, 1);
-  }
-  100% {
-    transform: none;
-    opacity: 1;
-  }
-}
-@keyframes visor-backdrop {
-  0%,
-  35% {
-    opacity: 0;
-  }
-  70%,
-  79% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0.87;
   }
 }
 /* Keep the hit areas still while the artwork drifts inside them. */
@@ -859,19 +716,6 @@ dialog[data-leaving]::backdrop {
 .pilot.ready {
   transition: none;
 }
-[data-motion="on"] .space .rig {
-  animation: arrival 0.74s var(--ease) backwards;
-}
-@keyframes arrival {
-  from {
-    scale: 0.92;
-    opacity: 0.82;
-  }
-  to {
-    scale: 1;
-    opacity: 1;
-  }
-}
 @keyframes orb-drift {
   from {
     translate: 0 -7%;
@@ -880,81 +724,7 @@ dialog[data-leaving]::backdrop {
     translate: 0 7%;
   }
 }
-/* Follow native scroll progress even between JavaScript frames. */
-@supports (animation-range: exit-crossing 0% exit-crossing 100%) and (animation-timeline: view()) {
-  [data-motion="on"] .space .rig {
-    animation:
-      arrival 0.74s var(--ease) backwards,
-      lift-off linear both;
-    animation-timeline: auto, --lift;
-    animation-range:
-      normal,
-      exit-crossing 0% exit-crossing 100%;
-  }
-  [data-motion="on"] .space .planet,
-  [data-motion="on"] .space .dust,
-  [data-motion="on"] .space .starfield {
-    animation: planet-drift linear both;
-    animation-timeline: --lift;
-    animation-range: exit-crossing 0% exit-crossing 100%;
-  }
-  [data-motion="on"] .space .dust {
-    animation-name: dust-drift;
-  }
-  [data-motion="on"] .space .starfield {
-    animation-name: star-drift;
-  }
-  @media (max-width: 800px) {
-    [data-motion="on"] .space .rig {
-      animation-name: arrival, lift-mobile;
-    }
-  }
-}
-@keyframes lift-off {
-  from {
-    transform: translate3d(0, 0, 0) rotate(0) scale(1);
-  }
-  to {
-    transform: translate3d(-48px, -78px, 0) rotate(10deg) scale(1.29);
-  }
-}
-@keyframes lift-mobile {
-  from {
-    transform: translate3d(0, 0, 0) rotate(0) scale(1);
-  }
-  to {
-    transform: translate3d(-10px, -32px, 0) rotate(8deg) scale(1.13);
-  }
-}
-@keyframes planet-drift {
-  from {
-    translate: 0 0;
-    scale: 1;
-  }
-  to {
-    translate: 0 10%;
-    scale: 1.12;
-  }
-}
-@keyframes star-drift {
-  from {
-    translate: 0 0;
-  }
-  to {
-    translate: 0 7%;
-  }
-}
-@keyframes dust-drift {
-  from {
-    translate: 0 0;
-  }
-  to {
-    translate: 0 16%;
-  }
-}
-.space[data-flying] :is(.rings i::before, .rings i::after, .tracer, .float, .meteor, .dust b) {
-  animation-play-state: paused;
-}
+
 html:has(dialog[open]) .work .art img,
 html:has(dialog[open]) .work .axis b {
   animation-play-state: paused;
@@ -1104,9 +874,6 @@ html:has(dialog[open]) .work .axis b {
     top: 78%;
     background: linear-gradient(transparent, var(--base));
   }
-}
-.space {
-  contain: paint;
 }
 
 /* Keep timelines alive and ready to resume, with no animation work offscreen. */
