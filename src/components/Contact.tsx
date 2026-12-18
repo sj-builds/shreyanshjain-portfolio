@@ -14,12 +14,14 @@ import {
 } from "lucide-react";
 import profile from "@/data/profile.json";
 import { contactEndpoint } from "@/lib/contactMode";
+import { useOnline } from "@/lib/offline";
 import { useContactSound } from "@/lib/useContactSound";
 import { ContactOrbit } from "./ContactOrbit";
 
 type Challenge = { id: string; email: string; message: string; expires: number; resend: number };
 
 export function Contact() {
+  const online = useOnline();
   const [copied, setCopied] = useState("");
   const [challenge, setChallenge] = useState<Challenge>();
   const [code, setCode] = useState("");
@@ -50,8 +52,15 @@ export function Contact() {
       document.removeEventListener("visibilitychange", tick);
     };
   }, [challenge]);
+  useEffect(() => {
+    if (!online) {
+      preflightRevision.current++;
+      checked.current = false;
+      setUnavailable(false);
+    }
+  }, [online]);
   async function preflight() {
-    if (checked.current) return;
+    if (!online || checked.current) return;
     checked.current = true;
     const revision = preflightRevision.current;
     try {
@@ -85,6 +94,17 @@ export function Contact() {
       honeypot: field("website"),
     };
   }
+  async function copyDraft() {
+    const data = draft();
+    try {
+      await navigator.clipboard.writeText(
+        [data.message, data.name, data.email].filter(Boolean).join("\n"),
+      );
+      setNotice("Draft copied.");
+    } catch {
+      setNotice("Select the text in your draft to copy it.");
+    }
+  }
   function email() {
     const data = draft();
     location.href =
@@ -108,7 +128,7 @@ export function Contact() {
     );
   }
   async function send(step: "request" | "resend" | "verify") {
-    if (active.current) return;
+    if (!online || active.current) return;
     const data = draft();
     if (data.name.length < 2 || data.message.length < 10) {
       sound.play("retry");
@@ -321,14 +341,27 @@ export function Contact() {
               />
             </label>
             <div className="submit-line">
-              <button disabled={!!busy} className="btn primary" type="submit">
-                {busy ? <LoaderCircle className="signal-spin" size={18} /> : <Send size={17} />}
-                {busy ? "Sending code…" : "Send verification code"}
-                {!busy && <ArrowRight size={18} aria-hidden="true" />}
-              </button>
+              {!online && !busy ? (
+                <button
+                  className="btn primary"
+                  type="button"
+                  onClick={copyDraft}
+                  disabled={!messageLength}
+                >
+                  <Copy size={17} /> Copy draft
+                </button>
+              ) : (
+                <button disabled={!!busy} className="btn primary" type="submit">
+                  {busy ? <LoaderCircle className="signal-spin" size={18} /> : <Send size={17} />}
+                  {busy ? "Sending code…" : "Send verification code"}
+                  {!busy && <ArrowRight size={18} aria-hidden="true" />}
+                </button>
+              )}
               <small>
                 <ShieldCheck size={16} aria-hidden="true" />
-                Verify your email with a six-digit code before sending.
+                {online
+                  ? "Verify your email with a six-digit code before sending."
+                  : "You’re offline. Keep this page open to verify and send when you reconnect."}
               </small>
             </div>
           </div>
@@ -366,7 +399,7 @@ export function Contact() {
               </label>
               <div className="submit-line">
                 <button
-                  disabled={!!busy || !left || code.length !== 6}
+                  disabled={!online || !!busy || !left || code.length !== 6}
                   className="btn primary"
                   type="submit"
                 >
@@ -393,7 +426,7 @@ export function Contact() {
                 {left > 0 && (
                   <button
                     type="button"
-                    disabled={!!busy || !!wait}
+                    disabled={!online || !!busy || !!wait}
                     onClick={() => void send("resend")}
                   >
                     {busy === "resend"
@@ -415,17 +448,19 @@ export function Contact() {
             />
           )}
           <p role="status" className={"response " + (failure ? "failed" : "")}>
-            {notice ||
-              (unavailable && !busy
-                ? "Verification is temporarily unavailable. You can still send your draft by email."
-                : "")}
+            {!online && challenge
+              ? "You’re offline. Reconnect to verify your code or request a new one."
+              : notice ||
+                (unavailable && !busy
+                  ? "Verification is temporarily unavailable. You can still send your draft by email."
+                  : "")}
           </p>
           {delivered && (
             <button className="signal-again btn" type="button" onClick={edit}>
               Write another message
             </button>
           )}
-          {(unavailable || failure) && (
+          {online && (unavailable || failure) && (
             <button className="mail-backup" type="button" disabled={!!busy} onClick={email}>
               <Mail size={16} /> Open draft in email app
             </button>
