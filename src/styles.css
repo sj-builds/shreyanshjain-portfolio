@@ -154,10 +154,23 @@ summary {
   position: fixed;
   inset: 0 0 auto;
   z-index: 15;
-  transition:
-    background 0.3s,
-    border-color 0.3s;
   border-bottom: 1px solid transparent;
+}
+/* Fade one painted layer behind the controls. Animating the background color
+   repainted the entire fixed header on each frame of a direction change. */
+.topbar::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -1px;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--base);
+  border-bottom: 1px solid #d6e4ff18;
+  opacity: 0;
+  transition: opacity 0.24s;
+}
+.topbar:is([data-filled], .expanded)::before {
+  opacity: 1;
 }
 .bar-inner {
   height: var(--nav);
@@ -165,26 +178,17 @@ summary {
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
 }
-.topbar.filled,
-.topbar.expanded {
-  background: #050812f0;
-
-  border-color: #d6e4ff18;
-}
 @media (min-width: 801px) and (min-height: 701px) {
   .topbar {
-    transition:
-      transform 0.32s var(--ease),
-      background-color 0.24s,
-      border-color 0.24s;
+    transition: transform 0.32s var(--ease);
   }
-  .topbar.filled {
+  .topbar[data-filled] {
     transform: translateY(-22px);
   }
   .bar-inner {
     transition: transform 0.32s var(--ease);
   }
-  .filled .bar-inner {
+  [data-filled] .bar-inner {
     transform: translateY(11px);
   }
 }
@@ -219,7 +223,6 @@ summary {
   font-size: 0.94rem;
   letter-spacing: -0.015em;
   color: #b9c3d5;
-  transition: color 0.2s;
 }
 .topbar nav a::after {
   content: "";
@@ -785,10 +788,19 @@ footer {
 .contact-horizon {
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: -2;
   pointer-events: none;
   transform: scaleX(-1);
-  mask-image: linear-gradient(90deg, transparent, #000 65%);
+}
+/* Paint the same fade over the sky without allocating a masked surface for
+   the full contact section. Keep it outside the theme's image filter. */
+#contact::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to left, var(--base), transparent 65%);
 }
 .contact-horizon img {
   display: block;
@@ -1332,7 +1344,7 @@ footer > span {
     --side: max(4.6vw, env(safe-area-inset-left), env(safe-area-inset-right));
   }
   .bar-inner,
-  .filled .bar-inner {
+  [data-filled] .bar-inner {
     height: 58px;
   }
   .bar-controls .btn {
@@ -1499,7 +1511,7 @@ footer > span {
     --nav: calc(74px + env(safe-area-inset-top));
   }
   .bar-inner,
-  .filled .bar-inner {
+  [data-filled] .bar-inner {
     padding-top: env(safe-area-inset-top);
   }
 
@@ -1525,7 +1537,7 @@ footer > span {
   :root {
     --nav: calc(60px + env(safe-area-inset-top));
   }
-  .filled .bar-inner {
+  [data-filled] .bar-inner {
     height: var(--nav);
   }
   .inside {

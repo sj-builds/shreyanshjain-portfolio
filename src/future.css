@@ -127,14 +127,11 @@ h4 {
   box-shadow: var(--shine);
   background: var(--glass);
 }
-.topbar.filled,
-.topbar.expanded {
-  background: color-mix(in srgb, var(--base) 96%, transparent);
-}
 .topbar::after {
   background: linear-gradient(90deg, transparent, var(--accent), var(--ice));
 }
 .bar-controls .talk {
+  transition-property: transform;
   background: linear-gradient(125deg, #ecf7ff27, #cdedff0e), #0c19334f;
   border-color: #e8f6ff60;
 }
@@ -170,37 +167,12 @@ h4 {
     padding: 0 clamp(14px, 1.58vw, 29px);
     border-radius: 35px;
     font-size: 0.9rem;
-    transition:
-      background 0.35s,
-      color 0.35s;
-  }
-  .topbar nav a[aria-current] {
-    box-shadow: 0 0 0 1px #d2eaff21 inset;
-    background: #bddbff1e;
   }
   .topbar nav a:hover {
     background: #d0e6ff11;
   }
   .topbar nav a::after {
     display: none;
-  }
-  .topbar nav a::before {
-    content: "";
-    border-radius: 50%;
-    height: 6px;
-    width: 0;
-    opacity: 0;
-    background: var(--accent);
-    box-shadow: 0 0 10px var(--accent);
-    transition:
-      width 0.25s,
-      margin 0.25s,
-      opacity 0.25s;
-  }
-  .topbar nav a[aria-current]::before {
-    width: 6px;
-    margin-right: 8px;
-    opacity: 1;
   }
 }
 .ask {
@@ -505,8 +477,19 @@ h4 {
 #contact {
   background: var(--base);
 }
-.contact-horizon {
-  opacity: 0.76;
+@supports (color: color-mix(in srgb, black, transparent)) {
+  #contact::after {
+    background: linear-gradient(
+      to left,
+      var(--base),
+      color-mix(in srgb, var(--base) 24%, transparent) 65%
+    );
+  }
+}
+@supports not (color: color-mix(in srgb, black, transparent)) {
+  .contact-horizon {
+    opacity: 0.76;
+  }
 }
 #contact input,
 #contact textarea {

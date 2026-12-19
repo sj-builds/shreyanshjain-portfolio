@@ -261,10 +261,6 @@
 }
 
 /* Keep the project buttons clear of the introduction and the page controls. */
-.topbar.filled,
-.topbar.expanded {
-  background: var(--base);
-}
 .satellite {
   touch-action: pan-y pinch-zoom;
 }

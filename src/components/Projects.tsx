@@ -160,7 +160,7 @@ function ProjectDialog({ viewer, motion }: ProjectProps) {
 function Art({ work }: { work: Work }) {
   return (
     <div className="art" style={{ "--light": work.accent } as CSSProperties}>
-      <img alt="" src={artwork(work)} loading="lazy" decoding="async" width="900" height="545" />
+      <img alt="" src={artwork(work)} decoding="async" width="900" height="545" />
     </div>
   );
 }

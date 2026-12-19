@@ -6,6 +6,10 @@ The home page uses the static astronaut illustration. Each of the four project b
 
 The browser check covers desktop drag, tapping, Escape during a zoom, project navigation, external link targets, settings, opt-in sound effects, the assistant, rapid scroll changes and a return to the top. It checks that the page starts without running animations or audio requests and never fetches a soundtrack or 3D model.
 
+## Rapid scrolling
+
+Run the scrolling check on a production preview in Chrome or Edge. It times the first 120 frames and the next 120 separately. Each pass crosses the page in 15 frames before reversing direction. The report includes frame intervals, main-thread script and style time, layout counts and long tasks. Use the same device, power mode and browser for comparisons. It also tests wheel or touch input, the active link, return to the top and opening and closing a project after a fling.
+
 ## Contact form
 
 The contact browser test connects the form to the application handler with an in-memory database and intercepted mail. It checks validation, failed delivery, draft preservation, code expiry, resend, rejected codes, offline recovery and the verified record. The submitted name, email and message must match the stored values. It does not test an external mail provider.
@@ -19,6 +23,7 @@ The optional browser checks require the browser selected below and a resolvable 
 ```powershell
 node scripts/check-orbit.mjs chromium
 node scripts/check-orbit.mjs msedge
+node scripts/check-scroll.mjs chromium
 $env:CHECK_CONTACT_UI = '1'
 node --import tsx --test tests/contact.test.mjs
 $env:CHECK_CONTACT_UI = $null
