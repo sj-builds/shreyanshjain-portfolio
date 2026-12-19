@@ -1,0 +1,456 @@
+.orbit-chat {
+  width: min(590px, 95vw);
+  max-width: 96vw;
+  height: min(740px, 90dvh);
+  max-height: 94dvh;
+  padding: 0;
+  margin: auto;
+  border: var(--glass-line);
+  border-radius: 22px;
+  background: #081323;
+  color: #eff5ff;
+  overflow: hidden;
+}
+.orbit-chat::backdrop {
+  background: #020610bb;
+  backdrop-filter: blur(6px);
+}
+.chat-inside {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 18px 22px;
+  gap: 8px;
+}
+.chat-title,
+.chat-tools,
+.chat-inside form,
+.references {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.chat-title {
+  border-bottom: var(--glass-line);
+  padding-bottom: 8px;
+}
+.chat-title strong {
+  font:
+    600 23px var(--display, Inter),
+    sans-serif;
+}
+.chat-title button {
+  margin-left: auto;
+}
+.chat-inside small {
+  font: 12px/1.4 var(--mono);
+  color: #b3cbe0;
+}
+.chat-inside button,
+.chat-inside a {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 9px;
+  min-height: 44px;
+  min-width: 44px;
+  font-size: 14px;
+  color: var(--accent);
+  border-radius: 10px;
+}
+.chat-inside button:hover,
+.chat-inside button[aria-pressed="true"] {
+  background: #173248;
+}
+.chat-inside .transcript {
+  overflow: auto;
+  flex: 1;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.transcript article {
+  padding: 14px 0;
+  border-bottom: var(--glass-line);
+}
+.transcript p {
+  white-space: pre-wrap;
+  padding: 10px 0;
+  line-height: 1.55;
+}
+.transcript h3 {
+  font:
+    550 29px/1.15 var(--display, Inter),
+    sans-serif;
+  max-width: 16ch;
+  margin: 24px 0;
+}
+.transcript > button {
+  display: flex;
+  border: var(--glass-line);
+  margin-bottom: 8px;
+  text-align: left;
+}
+.chat-tools {
+  gap: 2px;
+}
+.chat-inside form {
+  flex-wrap: nowrap;
+  padding: 8px;
+  border: var(--glass-line);
+  border-radius: 14px;
+  background: #111e30;
+}
+.chat-inside textarea {
+  flex: 1;
+  resize: none;
+  min-width: 0;
+  background: transparent;
+  color: white;
+  border: none;
+  padding: 8px;
+  font:
+    16px/1.35 Inter,
+    sans-serif;
+}
+@media (max-width: 500px) {
+  .chat-inside {
+    padding: 10px;
+  }
+  .chat-title strong {
+    font-size: 18px;
+  }
+  .chat-inside small {
+    font-size: 11px;
+  }
+  .chat-inside button {
+    font-size: 13px;
+    padding: 0 6px;
+  }
+  .chat-inside form {
+    gap: 2px;
+  }
+}
+.destinations {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  z-index: 3;
+  margin-top: 22px;
+}
+.destinations :is(a, .private) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 0.9rem;
+  font-weight: 550;
+  color: var(--text);
+}
+.destinations a {
+  border: 1px solid #bdcde65c;
+  border-radius: 28px;
+  padding: 0 16px;
+  background: #0c172799;
+}
+.destinations a:first-child {
+  background: rgb(var(--light, var(--glow)));
+  color: #030816;
+  border-color: transparent;
+}
+.destinations a:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 12px rgba(var(--glow), 0.2);
+}
+.destinations .private {
+  color: var(--muted);
+  font-weight: 450;
+}
+.work {
+  display: flex;
+  flex-direction: column;
+}
+.work .tech {
+  margin-bottom: auto;
+}
+.detail .art {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  aspect-ratio: auto;
+  border-radius: 0;
+  min-height: 320px;
+}
+.detail .art img {
+  width: 100%;
+  position: static;
+  translate: none;
+  transform: none;
+  object-fit: contain;
+  max-height: 55vh;
+}
+.work .art img {
+  transform: none !important;
+}
+.work,
+.art,
+.satellite span,
+.satellite img {
+  transition-property: border-color, box-shadow;
+}
+#root .satellite:is(:hover, :active, :focus-visible) :is(img, span) {
+  transform: none;
+}
+#contact .signal-form {
+  border-radius: 24px;
+  min-width: 0;
+}
+#contact .signal-caption h3 {
+  max-width: none;
+}
+#contact .signal-sky {
+  min-height: 88px;
+}
+#contact .signal-form :is(input, textarea) {
+  font-size: max(16px, 1rem);
+}
+#contact .signal-digits input {
+  font-size: 1.35rem;
+}
+.signal-form [hidden] {
+  display: none !important;
+}
+.chat-inside form {
+  margin: 0;
+  padding: 6px;
+}
+.chat-inside .transcript {
+  min-height: 0;
+}
+@media (max-width: 800px) {
+  .detail .art {
+    min-height: 0;
+    padding: 46px 0 0;
+  }
+  .detail .art img {
+    height: clamp(130px, 30svh, 290px);
+  }
+}
+@media (max-width: 390px) {
+  .destinations a {
+    padding: 0 12px;
+    gap: 5px;
+    font-size: 13px;
+  }
+}
+@media (max-height: 500px) {
+  .orbit-chat {
+    height: 96dvh;
+  }
+  .chat-inside {
+    padding: 6px 10px;
+    gap: 2px;
+  }
+  .chat-title {
+    padding-bottom: 0;
+  }
+}
+
+/* Keep the project buttons clear of the introduction and the page controls. */
+.satellite {
+  touch-action: pan-y pinch-zoom;
+}
+.satellite span {
+  pointer-events: none;
+}
+#hero .satellite {
+  min-width: 44px;
+}
+#root .detail,
+#root .panel {
+  max-width: calc(100% - 20px);
+}
+#root .panel {
+  max-height: 92dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#root .chat-inside textarea {
+  width: 0;
+  min-height: 44px;
+  max-height: 96px;
+}
+#root .orbit-chat {
+  max-height: calc(100dvh - 16px);
+}
+@media (max-width: 550px) and (min-height: 806px) {
+  .inside {
+    padding-bottom: calc(min(91vw, 41svh, 390px) + clamp(54px, 6.7svh, 110px) + 12px);
+  }
+}
+@media (min-width: 551px) and (max-width: 800px) and (min-height: 561px) and (max-height: 880px) {
+  .inside {
+    padding-bottom: max(360px, calc(min(374px, 46svh) + 56px));
+  }
+}
+@media (min-width: 551px) and (max-width: 800px) and (min-height: 881px) {
+  .inside {
+    padding-bottom: max(464px, min(51svh, 680px));
+  }
+}
+@media (min-width: 551px) and (max-height: 560px) {
+  .intro {
+    max-width: 48%;
+  }
+  .inside .intro p {
+    font-size: clamp(14px, 1.9vw, 16px);
+    max-width: 100%;
+  }
+  .rig .s2 {
+    left: 7%;
+  }
+  .inside .actions .btn {
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 550px) and (max-height: 600px) {
+  .inside .intro p {
+    text-wrap: initial;
+    margin-block: 10px;
+    font-size: 14px;
+  }
+  .inside {
+    padding-top: calc(var(--nav) + 7px);
+    padding-bottom: max(248px, 44svh);
+  }
+  .intro h1 {
+    font-size: clamp(40px, 13.8vw, 49px);
+  }
+  .ground {
+    bottom: max(6px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 340px) {
+  :root {
+    --side: 5vw;
+  }
+  .inside .actions {
+    gap: 6px;
+  }
+  .inside .actions .btn {
+    padding-inline: 10px;
+    gap: 5px;
+  }
+  .ask .waveform {
+    display: none;
+  }
+  .ground .ask {
+    padding-inline: 10px;
+  }
+  .ground .socials {
+    gap: 2px;
+  }
+  .address {
+    flex-wrap: wrap;
+  }
+  .address a {
+    font-size: clamp(12px, 4.3vw, 14px);
+  }
+  .bar-controls {
+    gap: 4px;
+  }
+  .bar-inner .brand svg {
+    width: 36px;
+  }
+  .bar-controls .btn {
+    padding-inline: 9px;
+  }
+  .section-title h2,
+  .block-section h2 {
+    font-size: clamp(26px, 9vw, 32px);
+  }
+}
+@media (max-width: 300px) {
+  .bar-controls .talk svg,
+  .actions .btn svg {
+    display: none;
+  }
+  .work .tech {
+    gap: 4px;
+  }
+  .wrap .work h3 {
+    font-size: 19px;
+  }
+  .address a {
+    overflow-wrap: anywhere;
+  }
+  .lab summary b {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .portfolio .panel-inner {
+    padding-inline: 12px;
+  }
+}
+
+@media (min-width: 801px) and (max-width: 940px) {
+  .rig .s2 {
+    left: 7%;
+  }
+}
+.chat-inside {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.chat-inside .transcript {
+  min-height: 80px;
+  scrollbar-width: thin;
+}
+.chat-inside > :not(.transcript) {
+  flex-shrink: 0;
+}
+.chat-inside > .chat-tools {
+  flex-wrap: nowrap;
+  overflow: auto;
+}
+.chat-inside > .chat-tools button {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.chat-inside > form {
+  flex-shrink: 0;
+}
+#root .chat-inside textarea {
+  height: 44px;
+  padding: 10px 6px;
+}
+#root .chat-inside textarea[aria-label="Job description"] {
+  height: min(84px, 16svh);
+}
+@media (max-width: 370px) {
+  .chat-title small {
+    display: none;
+  }
+}
+@media (max-height: 430px) {
+  .chat-inside .chat-title {
+    height: 40px;
+  }
+  .chat-inside .chat-tools button {
+    min-height: 36px;
+  }
+  .chat-inside > small {
+    font-size: 10px;
+  }
+  .chat-inside > form {
+    padding: 2px;
+  }
+  .chat-inside .transcript {
+    min-height: 60px;
+  }
+}

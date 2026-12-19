@@ -1,36 +1,114 @@
-import { camera } from "@/lib/camera";
-import { frameSize } from "@/lib/pose";
-import { useEffect, useRef, useState } from "react";
-import { Hand } from "lucide-react";
+import { useEffect, useRef } from "react";
+import type { CSSProperties, PointerEvent } from "react";
 import projects from "@/data/projects.json";
-import type { CSSProperties } from "react";
-import layers from "@/data/rig.json";
+import { artwork, earthImage } from "@/lib/artwork";
 
-export function Orbit({
-  motion,
-  launch,
-}: {
-  motion: boolean;
-  launch: (index: number, bubble: HTMLButtonElement) => void;
-}) {
-  const stage = useRef<HTMLDivElement>(null);
-  const [broken, setBroken] = useState(false);
+type Launch = (index: number, bubble: HTMLButtonElement) => void;
+
+function Bubble({ index, launch }: { index: number; launch: Launch }) {
+  const work = projects[index];
+  const ref = useRef<HTMLButtonElement>(null);
+  const drag = useRef<{
+    x: number;
+    y: number;
+    left: number;
+    top: number;
+    right: number;
+    bottom: number;
+  } | null>(null);
+  const moved = useRef(false);
+
   useEffect(() => {
-    if (motion && !broken) return camera(stage.current!);
-    return undefined;
-  }, [motion, broken]);
+    const button = ref.current!;
+    const reset = () => {
+      button.style.removeProperty("--dx");
+      button.style.removeProperty("--dy");
+      button.classList.remove("held");
+      drag.current = null;
+    };
+    window.addEventListener("resize", reset);
+    return () => window.removeEventListener("resize", reset);
+  }, []);
+
+  function start(e: PointerEvent<HTMLButtonElement>) {
+    moved.current = false;
+    if (!e.isPrimary || e.button !== 0 || e.pointerType === "touch") return;
+    const button = e.currentTarget;
+    const rect = button.getBoundingClientRect();
+    const area = button.parentElement!.getBoundingClientRect();
+    const dx = parseFloat(button.style.getPropertyValue("--dx")) || 0;
+    const dy = parseFloat(button.style.getPropertyValue("--dy")) || 0;
+    drag.current = {
+      x: e.clientX - dx,
+      y: e.clientY - dy,
+      left: Math.max(4, area.left - rect.width / 2) - rect.left + dx,
+      right: Math.min(innerWidth - 4, area.right + rect.width / 2) - rect.right + dx,
+      top: area.top - rect.top + dy,
+      bottom: area.bottom - rect.bottom + dy,
+    };
+    button.setPointerCapture(e.pointerId);
+  }
+  function move(e: PointerEvent<HTMLButtonElement>) {
+    const d = drag.current;
+    const button = e.currentTarget;
+    if (!d || !button.hasPointerCapture(e.pointerId)) return;
+    const x = e.clientX - d.x,
+      y = e.clientY - d.y;
+    if (
+      !moved.current &&
+      Math.hypot(
+        x - (parseFloat(button.style.getPropertyValue("--dx")) || 0),
+        y - (parseFloat(button.style.getPropertyValue("--dy")) || 0),
+      ) < 5
+    )
+      return;
+    moved.current = true;
+    button.classList.add("held");
+    button.style.setProperty("--dx", Math.max(d.left, Math.min(x, d.right)) + "px");
+    button.style.setProperty("--dy", Math.max(d.top, Math.min(y, d.bottom)) + "px");
+  }
+
   return (
-    <div className="space" ref={stage}>
+    <button
+      ref={ref}
+      type="button"
+      className={"satellite s" + index}
+      data-work={work.id}
+      aria-haspopup="dialog"
+      aria-label={"Explore " + work.title}
+      style={{ "--light": work.accent } as CSSProperties}
+      onPointerDown={start}
+      onPointerMove={move}
+      onLostPointerCapture={(e) => {
+        drag.current = null;
+        e.currentTarget.classList.remove("held");
+      }}
+      onClick={(e) => {
+        if (!moved.current || !e.detail) launch(index, e.currentTarget);
+      }}
+    >
+      <span>
+        <img
+          decoding="async"
+          src={artwork(work)}
+          width="900"
+          height="545"
+          alt=""
+          draggable={false}
+        />
+      </span>
+      <b>{work.title}</b>
+    </button>
+  );
+}
+
+export function Orbit({ launch }: { launch: Launch }) {
+  return (
+    <div className="space">
       <i className="zenith" aria-hidden="true" />
       <picture className="planet">
-        <source media="(max-width: 800px)" srcSet="/orbit/earth-small.webp" />
-        <img src="/orbit/earth.webp" fetchPriority="high" alt="" />
+        <img {...earthImage} decoding="async" fetchPriority="high" />
       </picture>
-      {motion && !broken && (
-        <>
-          <canvas className="camera" aria-hidden="true" />
-        </>
-      )}
       <div className="rig">
         <div className="orbit-plane">
           <div className="orbit-lines" aria-hidden="true">
@@ -38,122 +116,27 @@ export function Orbit({
             <i />
             <i />
           </div>
-          <div className="rings" aria-hidden="true">
-            <i />
-            <i />
-            <i />
+          <div className="pilot-drift">
+            <div className="float">
+              <div className="visor-image" aria-hidden="true" />
+              <img
+                className="poster"
+                alt="Astronaut floating above Earth"
+                decoding="async"
+                fetchPriority="high"
+                width={1536}
+                height={1536}
+                srcSet="/orbit/pilot.webp 1536w, /orbit/pilot-hd.webp 3072w"
+                sizes="(max-width: 550px) 210vw, (max-width: 800px) 145vw, min(125vw, 2100px)"
+                src="/orbit/pilot.webp"
+              />
+            </div>
           </div>
-          <div className="float">
-            <img
-              className="poster"
-              alt=""
-              fetchPriority="high"
-              width={1248}
-              height={1248}
-              src="/orbit/pilot.webp"
-            />
-            <div className="visor-image" aria-hidden="true" />
-            {motion && !broken ? (
-              <>
-                <div className="pilot" aria-hidden="true">
-                  {layers.map(({ name, left, top, width, height, px, py }) => (
-                    <picture
-                      className="bone"
-                      key={name}
-                      style={{
-                        left: (left * 100) / frameSize + "%",
-                        top: (top * 100) / frameSize + "%",
-                        width: (width * 100) / frameSize + "%",
-                        height: (height * 100) / frameSize + "%",
-                        transformOrigin:
-                          ((px - left) * 100) / width + "% " + ((py - top) * 100) / height + "%",
-                      }}
-                    >
-                      <img
-                        alt=""
-                        width={width}
-                        height={height}
-                        data-bone={name}
-                        onError={() => {
-                          if (!stage.current?.classList.contains("mesh")) setBroken(true);
-                        }}
-                      />
-                    </picture>
-                  ))}
-                </div>
-                <button type="button" aria-label="Wave to the astronaut" className="greet">
-                  <i aria-hidden="true" />
-                  <span aria-hidden="true">
-                    <Hand size={15} />
-                    Say hi
-                  </span>
-                </button>
-              </>
-            ) : null}
+          <div className="bubble-field">
+            {projects.map((work, index) => (
+              <Bubble key={work.id} index={index} launch={launch} />
+            ))}
           </div>
-          <svg className="trajectory" viewBox="0 0 600 600" fill="none" aria-hidden="true">
-            <defs>
-              <linearGradient
-                id="trail"
-                gradientUnits="userSpaceOnUse"
-                x1="42"
-                y1="460"
-                x2="552"
-                y2="212"
-              >
-                <stop stopColor="currentColor" stopOpacity="0" />
-                <stop offset=".36" stopColor="currentColor" stopOpacity=".585" />
-                <stop offset=".75" stopColor="white" stopOpacity=".846" />
-                <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            <path
-              id="arc"
-              d="M26 417 C 21 616 508 418 590 146"
-              stroke="url(#trail)"
-              strokeWidth=".9"
-            />
-            <use href="#arc" stroke="url(#trail)" strokeWidth="3.2" opacity=".24" />
-            <use
-              href="#arc"
-              transform="translate(0 11)"
-              stroke="url(#trail)"
-              strokeDasharray="1 6"
-              opacity=".68"
-            />
-          </svg>
-          <i className="tracer" aria-hidden="true" />
-          <span className="select-hint">Select a project</span>
-          {projects.map((work, index) => (
-            <button
-              key={work.art}
-              type="button"
-              className={"satellite s" + index}
-              data-work={work.art}
-              aria-haspopup="dialog"
-              aria-label={"Explore " + work.title + " case study"}
-              aria-description={
-                motion ? "Drag to move or activate to open the project." : undefined
-              }
-              style={{ "--light": work.accent } as CSSProperties}
-              onClick={(event) => launch(index, event.currentTarget)}
-            >
-              <span>
-                <img
-                  src={"/work/" + work.art + ".webp"}
-                  decoding="async"
-                  width="900"
-                  height="545"
-                  alt=""
-                  draggable="false"
-                />
-              </span>
-              <b>
-                {work.title}
-                {motion && <small>Drag or click</small>}
-              </b>
-            </button>
-          ))}
         </div>
       </div>
     </div>

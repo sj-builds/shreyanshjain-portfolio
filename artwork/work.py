@@ -284,4 +284,11 @@ if os.environ.get("EXPORT"):
  sys.exit(0)
 
 sc.render.filepath=os.path.abspath('../public/work/'+k+'.webp')
+if os.environ.get('POSTER'):
+ sc.render.resolution_x=1800
+ sc.render.resolution_y=1090
+ sc.cycles.use_denoising=True
+ sc.cycles.adaptive_threshold=.025
+ sc.render.image_settings.file_format='PNG'
+ sc.render.filepath=os.path.abspath('../.cache/render/'+k+'.png')
 b.ops.render.render(write_still=True)

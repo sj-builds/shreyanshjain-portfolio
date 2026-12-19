@@ -1,11 +1,9 @@
+import { useEffect, useRef, useState } from "react";
 const names = [
   "select",
-  "wave",
-  "target",
   "visor-in",
   "visor-out",
   "next",
-  "xray",
   "orbit",
   "copied",
   "code-ready",
@@ -34,7 +32,7 @@ export function adjustEffects(level: number) {
   }
   output?.level(level);
 }
-export function effects(audio: AudioContext) {
+function effects(audio: AudioContext) {
   const bus = audio.createGain();
   bus.gain.value = 0;
   bus.connect(audio.destination);
@@ -119,4 +117,44 @@ export function effects(audio: AudioContext) {
   };
   output = api;
   return api;
+}
+
+export function useEffects() {
+  const [sound, setSound] = useState(false);
+  const [error, setError] = useState(false);
+  const context = useRef<AudioContext | null>(null);
+  const enabled = useRef(false);
+  useEffect(() => {
+    return () => {
+      enabled.current = false;
+      output?.close();
+      void context.current?.close();
+      context.current = null;
+    };
+  }, []);
+  async function toggleSound() {
+    setError(false);
+    if (enabled.current) {
+      enabled.current = false;
+      output?.ready(false);
+      setSound(false);
+      return;
+    }
+    enabled.current = true;
+    try {
+      if (!context.current) {
+        context.current = new AudioContext({ latencyHint: "interactive" });
+        effects(context.current);
+      }
+      await context.current.resume();
+      if (!enabled.current) return;
+      output?.ready(true);
+      setSound(true);
+    } catch {
+      enabled.current = false;
+      setSound(false);
+      setError(true);
+    }
+  }
+  return { sound, toggleSound, error };
 }

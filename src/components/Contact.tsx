@@ -15,8 +15,8 @@ import {
 import profile from "@/data/profile.json";
 import { contactEndpoint } from "@/lib/contactMode";
 import { useOnline } from "@/lib/offline";
+import { earthImage } from "@/lib/artwork";
 import { playCue } from "@/lib/effects";
-import { ContactOrbit } from "./ContactOrbit";
 
 type Challenge = { id: string; email: string; message: string; expires: number; resend: number };
 
@@ -38,6 +38,7 @@ export function Contact() {
   useEffect(() => setInteractive(true), []);
   const input = useRef<HTMLInputElement>(null);
   const active = useRef(false);
+  const status = useRef<HTMLParagraphElement>(null);
   const checked = useRef(false);
   const preflightRevision = useRef(0);
   const seconds = (end: number) => Math.max(0, Math.ceil((end - now) / 1000));
@@ -61,6 +62,59 @@ export function Contact() {
       setUnavailable(false);
     }
   }, [online]);
+  useEffect(() => {
+    if (!delivered) return;
+    const frame = requestAnimationFrame(() => {
+      form.current?.querySelector<HTMLElement>(".signal-again")?.focus({ preventScroll: true });
+      status.current?.scrollIntoView({ block: "center", behavior: "instant" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [delivered]);
+  // Some mobile browsers leave the document height unchanged when the keyboard opens.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    let frame = 0;
+    function revealField() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const field = document.activeElement;
+        if (
+          !viewport ||
+          viewport.scale !== 1 ||
+          !(field instanceof HTMLElement) ||
+          !form.current?.contains(field) ||
+          !field.matches("input,textarea")
+        )
+          return;
+        const rect = field.getBoundingClientRect();
+        const bottom = viewport.offsetTop + viewport.height - 12;
+        const top = viewport.offsetTop + 12;
+        if (rect.bottom > bottom && rect.height < bottom - top)
+          window.scrollBy({ top: rect.bottom - bottom, behavior: "instant" });
+        else if (rect.top < top) window.scrollBy({ top: rect.top - top, behavior: "instant" });
+      });
+    }
+    viewport.addEventListener("resize", revealField);
+    return () => {
+      viewport.removeEventListener("resize", revealField);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+  // Keep the recovery actions visible on compact screens.
+  useEffect(() => {
+    if (!failure || !notice) return;
+    const frame = requestAnimationFrame(() => {
+      const el = status.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const viewport = window.visualViewport;
+      const edge = viewport ? viewport.offsetTop + viewport.height : innerHeight;
+      const needed = rect.bottom + (challenge ? 14 : 70) - edge;
+      if (needed > 0) window.scrollBy({ top: Math.ceil(needed), behavior: "instant" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [failure, notice, challenge]);
   async function preflight() {
     if (!online || checked.current) return;
     checked.current = true;
@@ -201,8 +255,8 @@ export function Contact() {
         });
         setNotice(
           step === "resend"
-            ? "A new code is on its way. Use only the latest one."
-            : "Check your inbox or spam folder for the code.",
+            ? "I’ve sent a new code. Only the latest code will work."
+            : "Look for an email from Shreyansh Jain. Enter the code here to send your message.",
         );
       } else if (result.step === "passkey" && /^[0-9a-f]{64}$/.test(result.token)) {
         location.assign("/verify-contact#token=" + result.token);
@@ -213,10 +267,7 @@ export function Contact() {
         setMessageLength(0);
         setDelivered(true);
         playCue("delivered");
-        requestAnimationFrame(() =>
-          form.current?.querySelector<HTMLElement>(".signal-again")?.focus(),
-        );
-        setNotice("Email verified. I’ve received your message and I’ll contact you shortly.");
+        setNotice("Thanks for reaching out. I’ve received your message and will reply by email.");
       } else throw new Error("Unexpected reply");
     } catch {
       setFailure(true);
@@ -232,29 +283,41 @@ export function Contact() {
       setBusy("");
     }
   }
+  const feedback = (
+    <p
+      id="delivery-status"
+      ref={status}
+      role="status"
+      className={"response " + (failure ? "failed" : "")}
+    >
+      {!online && challenge
+        ? "You’re offline. Reconnect to verify your code or request a new one."
+        : notice ||
+          (unavailable && !busy
+            ? "Verification is temporarily unavailable. You can still send your draft by email."
+            : "")}
+    </p>
+  );
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (challenge && (!left || code.length !== 6)) return;
     void send(challenge ? "verify" : "request");
   }
   return (
     <section id="contact" className="band" aria-labelledby="contact-title">
-      <div className="wrap block-section split">
-        <div className="reveal">
-          <h2 id="contact-title">
-            Let’s talk<span>.</span>
+      <div className="contact-horizon" aria-hidden="true">
+        <img {...earthImage} decoding="async" />
+      </div>
+      <div className="wrap block-section split contact-copy">
+        <div className="contact-text">
+          <h2 id="contact-title" tabIndex={-1}>
+            Let’s talk<span id="contact-period">.</span>
           </h2>
           <p className="lead">
             I’m open to software engineering internships and collaborations on web apps, AI tools
             and application security.
           </p>
-          <img
-            className="dusk-pilot"
-            src="/orbit/pilot.webp"
-            alt=""
-            width="104"
-            height="104"
-            loading="lazy"
-          />
+
           <div className="address">
             <a href={"mailto:" + profile.email}>{profile.email}</a>
             <button onClick={copy} aria-label="Copy email address" title="Copy email">
@@ -270,7 +333,7 @@ export function Contact() {
           method="post"
           ref={form}
           onSubmit={submit}
-          className="reveal signal-form"
+          className="signal-form"
 
           onFocus={(event) => {
             if (event.target.matches("input, textarea")) {
@@ -283,14 +346,13 @@ export function Contact() {
           aria-busy={!!busy}
         >
           <div className="signal-sky">
-            <ContactOrbit delivered={delivered} />
             <div
               className="signal-caption"
               key={delivered ? "sent" : challenge ? "verify" : "draft"}
             >
               <div className="signal-step">
                 <span aria-hidden="true" />
-                {delivered ? "Delivered" : challenge ? "Step 02 / 02" : "Step 01 / 02"}
+                {delivered ? "Email verified" : challenge ? "Step 02 / 02" : "Step 01 / 02"}
               </div>
               <h3>
                 {delivered ? "Message sent" : challenge ? "Verify your email" : "New message"}
@@ -395,6 +457,7 @@ export function Contact() {
                   <input
                     ref={input}
                     name="otp"
+                    aria-describedby="delivery-status"
                     autoComplete="one-time-code"
                     inputMode="numeric"
                     type="text"
@@ -407,6 +470,7 @@ export function Contact() {
                   />
                 </span>
               </label>
+              {feedback}
               <div className="submit-line">
                 <button
                   disabled={!online || !!busy || !left || code.length !== 6}
@@ -450,21 +514,11 @@ export function Contact() {
             </div>
           )}
           {delivered && (
-            <CircleCheck
-              className="signal-success"
-              aria-hidden="true"
-              size={56}
-              strokeWidth={1.4}
-            />
+            <div className="signal-success" aria-hidden="true">
+              <CircleCheck size={54} strokeWidth={1.35} />
+            </div>
           )}
-          <p role="status" className={"response " + (failure ? "failed" : "")}>
-            {!online && challenge
-              ? "You’re offline. Reconnect to verify your code or request a new one."
-              : notice ||
-                (unavailable && !busy
-                  ? "Verification is temporarily unavailable. You can still send your draft by email."
-                  : "")}
-          </p>
+          {!challenge && feedback}
           {delivered && (
             <button className="signal-again btn" type="button" onClick={edit}>
               Write another message

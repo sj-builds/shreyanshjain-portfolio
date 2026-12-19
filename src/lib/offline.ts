@@ -90,6 +90,10 @@ export function startOffline() {
       update(event.data.ready === true ? "ready" : "incomplete");
   });
   navigator.serviceWorker.addEventListener("controllerchange", prepareOfflineCopy);
+  if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) {
+    update("unavailable");
+    return;
+  }
   window.addEventListener("online", prepareOfflineCopy);
   void prepareOfflineCopy();
 }

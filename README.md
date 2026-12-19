@@ -1,28 +1,33 @@
-# Shreyansh Jain · Orbit · The Delhi Pass
+# Shreyansh Jain · Orbit
 
-[Open the portfolio](https://shreyanshjain.vercel.app/)
+[Open the public portfolio](https://shreyanshjain.vercel.app/)
 
 ![Shreyansh Jain floating above Earth in an illustrated spacesuit](assets/banner.png)
 
-A React and TypeScript portfolio featuring an articulated astronaut, four interactive 3D projects and an on-device guide. The public experience runs without hosted inference or an AI API key.
+A React and TypeScript portfolio with a scroll-controlled astronaut visor, four project bubbles and a searchable guide.
 
 ## Explore
 
-- Scroll to compare the 2024 monthly means for Delhi. Use the month controls, arrow keys, touch or the data table. Each case study has a working example, a 3D inspector and a reusable link such as `#case/air`.
-- Tap the astronaut to wave. Drag a project in orbit, then tap to fly through the visor. The project list offers another way into each model.
-- Drag to rotate, pinch to zoom, or use the arrow keys, +, − and Home while the model has focus. Double-click for a close-up. Immersive view also accepts wheel zoom. Escape closes a dialog.
-- The speaker enables all sound. Settings provides independent effects and music levels. The score is **Blue Hour in Orbit**, an original 72 BPM instrumental composed for the portfolio. Its piano, pads, bass and room reflections were synthesized from scratch with no external samples or recordings. The track streams from this site only after a click. Playback pauses in background tabs and quiets during Orbit voice interactions. Each visit starts muted. Settings remembers volume, animation, vibration and the Aurora, Mars and Tokyo palettes. Motion follows the system preference until overridden. Vibration depends on browser and device support.
-- Use **Recruiter brief** for the local summary, or press **/** to open Orbit AI. Try “Show the Python project”, “Compare LokSrijan and EcoTwin”, “What stack does it use?” or “Switch to Mars”. Match a job compares technology names with the skills and project stacks in the portfolio.
+- The astronaut floats gently while the project bubbles stay within reach. Scroll into the visor to bring the gallery up from below. Reverse the scroll to return to the astronaut. The motion switch also controls section entrances.
+- Open a bubble to zoom through the visor. Escape and the close button reverse the zoom. On a desktop you can drag a bubble to move it. Touch scrolling stays native.
+- **Explore projects** jumps to the gallery. ResumeIQ is private. LokSrijan has a public repository. NCRAirLens and EcoTwin AI have both project and source links. The cards and project dialogs use the same destinations.
+- Jump to a project with `#resumeiq`, `#city`, `#air` or `#eco`. Earlier `#case/…` links still work.
+- The speaker enables short sound effects. Each visit starts muted. Settings remembers the effects volume, visor zoom, touch feedback and theme. The initial zoom preference follows the system's reduced motion setting.
 
-## How it works
+## Orbit
 
-The opening frame uses the original poster. A WebGL 2 renderer loads the articulated Blender mesh on demand. One camera follows measured scroll progress or a deliberate project selection. The visor reflection straightens into the chart baseline. A clip reveals the actual monthly series. On sustained slow frames, the renderer reduces resolution and visual effects, then falls back to the original suit layers. Reduced motion preserves the still view and all case studies. The 3D project viewer can also render in software. Where available, an OffscreenCanvas worker draws the latest camera pose while the page handles gestures. Browsers without workers use a direct renderer with a static image as the final fallback. The [artwork notes](artwork/README.md) explain the exports.
+Press **/** to ask a question. Try “Show my projects”, “Which projects can I visit?”, “Compare LokSrijan and EcoTwin” and “Which of these uses React?”. Try **Return** after asking Orbit to change sections. **Match a job** checks a pasted description for skills and reports gaps locally.
 
-Orbit AI ranks project descriptions and implementation notes with a small multinomial naïve Bayes classifier. It resolves title typos, compares projects in the order requested, filters follow-ups by skill, and provides project-specific interview questions and source links. Try “Recruiter brief”, “Compare EcoTwin and LokSrijan”, “Which of these uses React?” or “Live demos”. It returns project links and remembers recent follow-ups while the dialog stays open. Its answers cover this portfolio. It can miss ambiguous phrasing or unlisted technologies. The job matcher provides examples without scoring candidates. Where the browser already has a local language model available, visitors can request a short AI summary or ask the model to select relevant portfolio passages. Passage selection accepts only an array of known indices and displays the original text. This never triggers a model download. Generated summaries can make mistakes.
+- The build generates `src/data/guide-index.json` from public facts with stable IDs, evidence, status and permitted actions. The default search uses BM25-style ranking, aliases, spelling similarity and bounded context. Answers use curated text. Commands pass through a typed allowlist. English, Hindi and Hinglish coverage varies by topic. The app keeps the latest 24 exchanges in memory and has no local question quota.
+- A compatible browser can stream an explanation with its built-in model. When offered, a browser download is optional and managed in browser settings. An additional opt-in CPU worker runs quantized [SmolLM2](https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF) with Wllama. It downloads a pinned 106 MB model plus a 10 MB engine, checks the model digest and stores the weights separately in Cache Storage. Generated source details are constrained to approved passages. Stop terminates the worker. Delete local model removes the weights. Browser storage may be evicted.
+- Remote summaries require `VITE_ORBIT_REMOTE=on` at build time plus server-only `ORBIT_ENDPOINT`, `ORBIT_TOKEN`, `ORBIT_MODEL`, `DATABASE_URL` and `SITE_URL`. Leave these model settings unset for local use. The endpoint expects an OpenAI-compatible streaming chat provider. After visitor consent the browser posts public passage IDs. The server resolves those IDs and applies client and global request budgets. The provider may charge fees. Generated summaries can make mistakes.
+- Questions, job descriptions and chat history stay in this tab. Optional speech services may process dictation audio online. Review dictation before sending. Contact and email verification are separate from Orbit.
 
-Typed questions and job descriptions stay in memory on the device. The optional microphone and read-aloud controls use browser speech services, which may process audio or text remotely. The app sets no daily question allowance. Hosting, database and email providers have their own limits.
+## Rendering and offline use
 
-A production build creates a versioned service worker for repeat visits. Once installation finishes, visitors can reopen the homepage, guide, résumé and previously cached models offline. The worker fetches large models and audio only on demand. The service worker skips registration when the browser reports Data Saver. It never caches form submissions, API responses, query strings, admin or verification pages. An initial visit, live demos, email and the private inbox require a connection. Browser storage can be cleared or evicted.
+The prerendered page uses lossless renders of the astronaut, Earth and three project illustrations, plus a vector illustration for ResumeIQ. Browsers select a size based on the display. Scroll timelines drive the visor and section entrances where available. Other browsers sample the same keyframes once per scroll frame. Reduced motion keeps the normal page layout. A CSS animation zooms to the measured visor location when a bubble opens. Its timeline reverses when the dialog closes. Scrolling uses the browser's native document flow. See the [artwork notes](artwork/README.md).
+
+A versioned service worker caches the public page, guide, résumé and illustrations. Sound effects and optional inference assets load on demand. Data Saver skips registration. Private routes, contact submissions, API responses and query strings are excluded. External projects, verification and the inbox require a connection.
 
 ## Develop
 
@@ -44,15 +49,15 @@ npm run dev
 
 Every frontend build uses the same-origin contact endpoint, regardless of the hostname or build mode. Vite alone does not run Vercel functions. On a static host an unavailable API shows an explicit email draft option. Full verification and admin access require the server.
 
-Edit roles, experience and the résumé path in `src/data/profile.json`. Project art identifiers in `projects.json` map to the posters and meshes under `public/work/`. Keep portfolio guide examples and their tests in sync when editing projects or the three additional entries in `lab.json`. The current PDF is served at `/documents/Shreyansh_Jain_Resume.pdf`.
+Edit roles, experience and the résumé path in `src/data/profile.json`. Each project ID in `projects.json` matches its illustration in `public/work`. Set `repo` and `demo` only for verified public destinations. Keep portfolio guide examples and their tests in sync when editing projects or the two additional entries in `lab.json`. The current PDF is served at `/documents/Shreyansh_Jain_Resume.pdf`.
 
 ## Local review
 
-See [the review notes](artwork/REVIEW.md) for the data and asset sources, browser checks, performance measurements and remaining limits.
+See [the review notes](artwork/REVIEW.md) for browser and contact checks.
 
 ## Deploy
 
-Vercel runs `npm run build` and serves `dist`. Keep the API, Prisma schema and migrations in the repository. Configure the following on the server. Leave secrets out of the browser bundle and version control.
+Vercel runs `NODE_ENV=production npm run build` and serves `dist`. Keep the API, Prisma schema and migrations in the repository. Configure the following on the server. Leave secrets out of the browser bundle and version control.
 
 | Server environment                                       | Purpose                                                                                           |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
@@ -64,9 +69,7 @@ Vercel runs `npm run build` and serves `dist`. Keep the API, Prisma schema and m
 | `ADMIN_PASSWORD_HASH`, `ADMIN_TOTP_SECRET`, `JWT_SECRET` | Existing admin credentials, second factor and session signing                                     |
 | `CONTACT_PASSKEYS`                                       | Optional server flag, off by default                                                              |
 
-In the default mode, the visitor receives a 30-minute review link. Opening the link shows a pending message. A separate confirmation sends it to the verified inbox once. The API keeps existing rate limits. SMTP failure after approval leaves the verified record in the inbox.
-
-Visitors enter a six-digit email code that expires in ten minutes. Codes are bound to a server-side draft. Resending replaces the code after a 60-second cooldown. Five incorrect guesses invalidate a draft. Send and verification limits protect the shared mailbox. GET /api/contact checks database and SMTP readiness without sending a message. Direct email remains available during outages. Verified messages persist in the admin inbox even if notification mail fails. Previously issued review links remain valid until expiry.
+Visitors enter a six-digit email code that expires in ten minutes. Codes are bound to a server-side draft. Resending replaces the code after a 60-second cooldown. Five incorrect guesses invalidate a draft. Send and verification limits protect the shared mailbox. GET /api/contact checks database and SMTP readiness without sending a message. The notification goes to the owner with the verified visitor in Reply-To. The receipt uses the authenticated SMTP mailbox for both the sender and replies. Each email includes plain text and HTML. Direct email remains available during outages. Verified messages persist in the admin inbox even if notification mail fails. Previously issued review links remain valid until expiry.
 
 The default mode supports the original database schema. The build does not run migrations. To enable passkeys on an existing inbox, review and back up the database, apply the additive migration with `npx prisma migrate deploy`, then set `CONTACT_PASSKEYS=on` and redeploy. First-time visitors enroll a passkey before confirming a signed challenge. Later messages require that passkey. Review attempts are limited and each challenge expires after three minutes. Do not change domains without planning for passkey recovery.
 

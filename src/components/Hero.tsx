@@ -1,8 +1,8 @@
+import { useScrollMotion } from "@/lib/scrollMotion";
 import { useEffect, useState } from "react";
-import { ArrowDownRight, MapPin, Download, ArrowUpRight } from "lucide-react";
-import { SocialLinks } from "./Identity";
+import { ArrowDownRight, MapPin } from "lucide-react";
+import { ResumeLink, SocialLinks } from "./Identity";
 import { Orbit } from "./Orbit";
-
 import profile from "@/data/profile.json";
 
 const clock = new Intl.DateTimeFormat("en-US", {
@@ -15,7 +15,7 @@ function LocalTime() {
   const [now, setNow] = useState<Date>();
   useEffect(() => {
     setNow(new Date());
-    const timer = window.setInterval(() => setNow(new Date()), 15000);
+    const timer = window.setInterval(() => setNow(new Date()), 30000);
     return () => clearInterval(timer);
   }, []);
   return (
@@ -33,54 +33,44 @@ export function Hero({
   ask,
 }: {
   motion: boolean;
-  launch: (index: number, bubble?: HTMLButtonElement) => void;
-  ask: (brief: boolean, el: HTMLButtonElement) => void;
+  launch: (index: number, bubble: HTMLButtonElement) => void;
+  ask: () => void;
 }) {
+  const scene = useScrollMotion(motion);
   return (
-    <section id="hero" aria-labelledby="name">
-      <Orbit motion={motion} launch={launch} />
-      <div className="wrap inside">
-        <div className="intro">
-          <div className="availability">
-            <i />
-            Open to internships
-          </div>
-          <h1 id="name">
-            <b>Shreyansh</b> <br />
-            <b>
-              Jain
-              <span aria-hidden="true" />
-            </b>
-          </h1>
-          <p>
-            I build <em>full-stack apps</em> and <em>AI tools</em> in New Delhi, with a focus on how
-            they handle your data.
-          </p>
-          <div className="actions">
-            <a href="#projects" className="btn primary">
-              Explore projects <ArrowDownRight size={19} />
-            </a>
-            <div className="resume-actions">
-              <a href={profile.resume.url} target="_blank" rel="noreferrer">
-                View résumé <ArrowUpRight size={16} />
+    <section ref={scene} id="hero" aria-labelledby="name">
+      <div className="visor-stage">
+        <Orbit launch={launch} />
+        <div className="wrap inside">
+          <div className="intro">
+            <div className="availability">
+              <i />
+              Open to internships
+            </div>
+            <h1 id="name" aria-label={profile.name}>
+              <b>Shreyansh</b>
+              <br />
+              <b>
+                Jain
+                <span aria-hidden="true" />
+              </b>
+            </h1>
+            <p>
+              Full-stack developer building <em>AI tools</em> and <em>secure web apps</em> in New
+              Delhi.
+            </p>
+            <div className="actions">
+              <a href="#projects" className="btn primary">
+                Explore projects <ArrowDownRight size={19} />
               </a>
-              <a
-                href={profile.resume.url}
-                download={profile.resume.fileName}
-                aria-label="Download résumé PDF"
-                title="Download PDF"
-              >
-                <Download size={17} />
-              </a>
+              <ResumeLink />
             </div>
           </div>
-        </div>
-        <div className="ground">
-          <SocialLinks />
-          <div className="utilities">
+          <div className="ground">
+            <SocialLinks />
             <button
               className="ask"
-              onClick={(e) => ask(false, e.currentTarget)}
+              onClick={ask}
               aria-haspopup="dialog"
               aria-label="Ask Orbit AI about my work"
             >
@@ -92,16 +82,10 @@ export function Hero({
               <span>Ask Orbit AI</span>
               <kbd>/</kbd>
             </button>
-            <button
-              className="brief"
-              aria-haspopup="dialog"
-              onClick={(e) => ask(true, e.currentTarget)}
-            >
-              Recruiter brief <ArrowUpRight size={15} />
-            </button>
+            <LocalTime />
           </div>
-          <LocalTime />
         </div>
+        <div className="entry-shade" aria-hidden="true" />
       </div>
     </section>
   );

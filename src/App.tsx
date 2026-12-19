@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { playCue } from "./lib/effects";
-import { useMusic } from "./lib/music";
+import { playCue, useEffects } from "./lib/effects";
+import { Assistant } from "./components/Assistant";
+import type { Action } from "./lib/guide";
 import { cueFor, vibrate } from "./lib/feedback";
 import { NavBar } from "./components/NavBar";
 import { Hero } from "./components/Hero";
@@ -58,58 +59,51 @@ export function App() {
   );
   const [enabledMotion, setMotion] = useState(savedMotion);
   const motion = interactive && enabledMotion;
+
+  const [theme, setTheme] = useState(savedTheme);
+  const [haptics, setHaptics] = useState(() => enabled("sj-touch", true));
+  const [panel, popup] = useState<"settings" | "guide" | null>(null);
+  const viewer = useRef<ProjectDialogHandle>(null);
+  const trail = useRef<number[]>([]);
+  const { sound, toggleSound, error } = useEffects();
   useEffect(() => {
-    if (!interactive) return;
-    const target = location.hash.slice(1);
-    if (
-      ["hero", "projects", "about", "experience", "skills", "resume", "contact", "certs"].includes(
-        target,
-      )
-    ) {
+    const update = () => setMotion(savedMotion());
+    // Preserve earlier links to project detail pages.
+    function followLegacyLink() {
+      const hash = location.hash;
+      if (!hash.startsWith("#case/") && hash !== "#vault" && hash !== "#orbit") return;
+      const id = hash.slice(6);
+      const target =
+        hash === "#orbit" ? "hero" : projects.some((p) => p.id === id) ? id : "projects";
+      history.replaceState(history.state, "", "#" + target);
       document.getElementById(target)?.scrollIntoView({ behavior: "instant" });
     }
-  }, [interactive]);
-  useEffect(() => {
-    function changed() {
-      setMotion(savedMotion());
-    }
-    preference?.addEventListener("change", changed);
-    return () => preference?.removeEventListener("change", changed);
+    followLegacyLink();
+    window.addEventListener("hashchange", followLegacyLink);
+    preference?.addEventListener("change", update);
+    const key = (e: KeyboardEvent) => {
+      if (
+        e.key !== "/" ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.metaKey ||
+        document.querySelector("dialog[open]") ||
+        (e.target as Element)?.closest?.("input,textarea,[contenteditable]")
+      )
+        return;
+      e.preventDefault();
+      popup("guide");
+    };
+    window.addEventListener("keydown", key);
+    return () => {
+      preference?.removeEventListener("change", update);
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("hashchange", followLegacyLink);
+    };
   }, []);
   useEffect(() => {
     document.documentElement.dataset.motion = motion ? "on" : "off";
-    if (!motion || !("IntersectionObserver" in window)) return;
-    const reveals = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          const work = entry.target.matches(".work, #about, #experience, #contact");
-          if (work) entry.target.classList.toggle("in-view", entry.isIntersecting);
-          if (!entry.isIntersecting) continue;
-          entry.target.classList.add("arrived");
-          if (!work) reveals.unobserve(entry.target);
-        }
-      },
-      { rootMargin: "0px 0px 56px 0px" },
-    );
-    document
-      .querySelectorAll(".reveal:not(.arrived), .work, #about, #experience, #contact")
-      .forEach((element) => reveals.observe(element));
-    return () => reveals.disconnect();
   }, [motion]);
-  const toggle = () => {
-    try {
-      localStorage.setItem("sj-motion", motion ? "off" : "on");
-    } catch {
-      /* Session only. */
-    }
-    setMotion(!motion);
-  };
-  const viewer = useRef<ProjectDialogHandle>(null);
-  const guideTrigger = useRef<HTMLElement | null>(null);
-  const [panel, popup] = useState<"guide" | "brief" | "settings" | null>(null);
-  const [theme, setTheme] = useState<string>(savedTheme);
-  const { sound, toggleSound, getVolume, setVolume, error, track } = useMusic();
-  const [haptics, setHaptics] = useState(() => enabled("sj-touch", true));
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     try {
@@ -118,71 +112,46 @@ export function App() {
       /* Session only. */
     }
   }, [theme]);
-  useEffect(() => {
-    function key(event: KeyboardEvent) {
-      if (
-        event.key !== "/" ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.altKey ||
-        event.repeat ||
-        document.querySelector("dialog[open]") ||
-        (event.target as HTMLElement).closest("input,textarea,[contenteditable]")
-      )
-        return;
-      event.preventDefault();
-      guideTrigger.current = document.activeElement as HTMLElement;
-      playCue("orbit");
-      popup("guide");
+  function toggle() {
+    setMotion(!motion);
+    try {
+      localStorage.setItem("sj-motion", motion ? "off" : "on");
+    } catch {
+      /* Session only. */
     }
-    document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("keydown", key);
-    };
-  }, []);
-  function choose(i: number) {
+  }
+  function act(a: Action) {
     popup(null);
-    viewer.current?.open(projects[i], guideTrigger.current ?? undefined);
+    if (a.type === "theme") {
+      setTheme(a.value);
+      return;
+    }
+    if (a.type === "back") {
+      window.scrollTo({ top: trail.current.pop() ?? 0 });
+      return;
+    }
+    const target =
+      a.type === "skill"
+        ? document.querySelectorAll<HTMLElement>("#skills .skill")[a.slot]
+        : document.getElementById(a.id === "orbit" ? "hero" : a.id);
+    if (!target) return;
+    trail.current = [...trail.current.slice(-7), window.scrollY];
+    if (target instanceof HTMLDetailsElement) target.open = true;
+    target.scrollIntoView({ block: "start" });
   }
   return (
     <div
       className="portfolio"
-      onPointerDownCapture={(e) => {
-        const target = (e.target as Element).closest<HTMLElement>("button,a,summary");
-        if (
-          !target ||
-          !motion ||
-          !e.isPrimary ||
-          e.button !== 0 ||
-          target.matches(".greet,.satellite,.work button")
-        )
-          return;
-        target.animate?.([{ translate: "0 0" }, { translate: "0 2px" }, { translate: "0 0" }], {
-          duration: 155,
-          easing: "ease-out",
-        });
-      }}
       onClickCapture={(e) => {
-        const target = (e.target as Element).closest("button,a,summary");
-        if (!target) return;
-        const cue = cueFor(target);
+        const el = (e.target as Element).closest("button,a,summary");
+        if (!el) return;
+        if (haptics) vibrate(cueFor(el));
         if (
-          !target.closest(
-            ".satellite,.proof,.case-links button,.model-nav,.detail .dismiss,.signal-form,.address,.sound-toggle,[aria-label='Master sound'],.references",
+          !el.closest(
+            ".signal-form,.address,.sound-toggle,.setting,.orbit-chat,.satellite,.work button,.detail button",
           )
         )
-          playCue(
-            target.matches(".ask,.brief")
-              ? "orbit"
-              : target.matches(".greet")
-                ? "wave"
-                : target.matches(".xray")
-                  ? "xray"
-                  : target.closest(".modes")
-                    ? "next"
-                    : "select",
-          );
-        if (haptics && !target.matches(".setting")) vibrate(cue);
+          playCue(el.matches(".ask") ? "orbit" : "select");
       }}
     >
       <a className="skip" href="#projects">
@@ -191,20 +160,17 @@ export function App() {
       <NavBar sound={sound} toggleSound={toggleSound} settings={() => popup("settings")} />
       {error && !panel && (
         <span className="audio-notice" role="status">
-          Music unavailable. Tap the speaker to retry.
+          Sound effects unavailable. Tap the speaker to retry.
         </span>
       )}
       <main>
         <Hero
           motion={motion}
           launch={(i, bubble) => viewer.current?.open(projects[i], bubble)}
-          ask={(brief, el) => {
-            guideTrigger.current = el;
-            popup(brief ? "brief" : "guide");
-          }}
+          ask={() => popup("guide")}
         />
         <Projects motion={motion} viewer={viewer} />
-        <About viewer={viewer} />
+        <About />
         <Experience />
         <Contact />
       </main>
@@ -213,20 +179,23 @@ export function App() {
         <span suppressHydrationWarning>© {new Date().getFullYear()} Shreyansh Jain</span>
         <SocialLinks />
       </footer>
-      {panel && (
+      {interactive && (
+        <Assistant
+          active={panel === "guide"}
+          close={() => popup(null)}
+          act={act}
+          canBack={trail.current.length > 0}
+          chapter={location.hash.slice(1) || "hero"}
+        />
+      )}
+      {panel === "settings" && (
         <Controls
           close={() => popup(null)}
-          brief={panel === "brief"}
-          guide={panel !== "settings"}
-          choose={choose}
           motion={motion}
           toggle={toggle}
           sound={sound}
           setSound={toggleSound}
           audioError={error}
-          getVolume={getVolume}
-          setVolume={setVolume}
-          track={track}
           theme={theme}
           setTheme={setTheme}
           haptics={haptics}

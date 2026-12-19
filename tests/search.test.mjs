@@ -15,9 +15,19 @@ test("Initial HTML includes the public profile, project summaries and résumé",
   assert.match(body, /Maharaja Agrasen Institute of Management Studies/);
   assert.match(body, /href="\/documents\/Shreyansh_Jain_Resume.pdf"/);
   assert.match(body, /<form[^>]+inert=""/);
+  assert.doesNotMatch(
+    body,
+    /Try example|How it works|air-chart|role="slider"|\.mesh|\.glb|<canvas|sample-resume|#case\/|Compare August|model-target/,
+  );
+  assert.equal(body.match(/class="satellite s\d+"/g)?.length, projects.length);
+  assert.match(body, /class="poster"[^>]+pilot\.webp/);
+  assert.doesNotMatch(body, /blue-hour|music|<audio|<iframe/i);
   for (const p of projects) {
+    assert.ok(body.includes('data-work="' + p.id + '"'));
+    if (p.demo) assert.ok(body.includes('href="' + p.demo + '"'));
+    if (p.repo) assert.ok(body.includes('href="https://github.com/sj-builds/' + p.repo + '"'));
     assert.ok(body.includes(p.title) && body.includes(p.summary));
-    assert.ok(body.includes('id="' + p.art + '"'));
+    assert.ok(body.includes('id="' + p.id + '"'));
   }
 });
 test("Search metadata describes one person at the sitemap URL", () => {

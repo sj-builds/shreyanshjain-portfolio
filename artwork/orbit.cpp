@@ -4,7 +4,9 @@
 #include <algorithm>
 #include <cstdio>
 using namespace std;
+#ifndef RAW
 extern "C" size_t WebPEncodeRGB(const unsigned char*, int, int, int, float,unsigned char**);
+#endif
 struct V{
  double r,g,b;
  V operator+(V v)const{return {r+v.r,g+v.g,b+v.b};}
@@ -103,7 +105,11 @@ int main(int argc,char**argv){
   int k=(j*W+i)*3;
   for(double v: {c.r,c.g,c.b})rgb[k++]=min(255.,max(0.,v+grit+.5));
  }
+ #ifdef RAW
+ FILE *file=fopen(argv[2],"wb");fwrite(rgb,1,W*H*3,file);fclose(file);
+ #else
  unsigned char* bytes=nullptr;
  size_t n=WebPEncodeRGB(rgb,W,H,W*3,91,&bytes);
  FILE *file=fopen(argv[2],"wb");fwrite(bytes,1,n,file);fclose(file);
+ #endif
 }

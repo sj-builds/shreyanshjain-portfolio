@@ -69,23 +69,46 @@ export async function verifyMailConnection() {
   }
 }
 
+const from = { name: "Shreyansh Jain", address: process.env.SMTP_EMAIL! };
+
+// Use live text, inline styles and a plain-text alternative. No remote images,
+// tracking pixels or links are needed to read or verify a message.
+function letter(title: string, content: string) {
+  // Keep the heading readable against the solid background in mail clients
+  // that don't support gradients. The horizon is purely decorative.
+  return `<div style="background:#eff3f8;padding:24px 8px;font:16px/1.6 Arial,sans-serif;color:#24344c">
+    <table role="presentation" cellpadding="0" cellspacing="0" width="100%" align="center" style="max-width:540px;margin:0 auto;border-spacing:0;table-layout:fixed;background:#ffffff;border-radius:18px;box-shadow:0 8px 30px #0b284610">
+      <tr><td bgcolor="#081327" style="padding:23px 24px 38px;border-radius:18px 18px 0 0;color:#ffffff;background-color:#081327;background-image:
+        radial-gradient(circle at 84% 21%,white 1px,transparent 2px),
+        radial-gradient(circle at 62% 17%,#87cbfb 1px,transparent 1.5px),
+        radial-gradient(circle at 92% 47%,#b6eaff 1px,transparent 1.5px),
+        radial-gradient(circle at 72% 35%,#779ace 1px,transparent 1.5px),
+        radial-gradient(ellipse 86% 100% at 89% 169%,#071129 66%,#134074 77%,#55c8fe 80%,#c7fff6 81%,#2e90d1 82%,#123364 85%,transparent 96%),
+        radial-gradient(ellipse at 90% 100%,#224b89,transparent 74%)">
+        <p style="margin:0 0 23px;font-size:14px;font-weight:bold;line-height:26px;color:#dceafa"><span style="font:bold italic 25px Arial,sans-serif;letter-spacing:-2px;color:#ffffff;vertical-align:middle">SJ<span style="color:#71f5df">.</span></span>&nbsp;&nbsp;&nbsp; Shreyansh Jain</p>
+        <h1 style="margin:0;font-size:26px;line-height:1.15;letter-spacing:-0.8px;color:#ffffff">${title}<span style="color:#71f5df">.</span></h1>
+      </td></tr>
+      <tr><td bgcolor="#ffffff" style="padding:26px 24px;border-radius:0 0 18px 18px;font:16px/1.6 Arial,sans-serif;word-break:break-word;overflow-wrap:anywhere;color:#24344c">${content}</td></tr>
+    </table>
+  </div>`;
+}
+
 export async function sendCode(email: string, code: string) {
-  // Keep all visitor-controlled text out of verification mail.
+  const instructions =
+    "Enter this code on Shreyansh Jain’s portfolio to send your message. It expires in 10 minutes.";
+  const note =
+    "If you didn’t request a code, you can ignore this email. Your message won’t be sent without verification.";
   await transporter.sendMail({
-    from: { name: "Shreyansh Jain", address: process.env.SMTP_EMAIL! },
+    from,
     to: { name: "", address: email },
-    subject: "Your portfolio contact code",
-    text:
-      "Your code is " +
-      code +
-      ". It expires in 10 minutes. Enter it only on Shreyansh Jain’s portfolio to send your message. If you did not request this, ignore this email.",
-    html: `<div style="background:#07111e;color:#effaff;padding:32px;font-family:Arial,sans-serif">
-    <p style="color:#8ce6ff">SHREYANSH JAIN &nbsp; / &nbsp; CONTACT</p>
-    <h2>Confirm your email</h2>
-    <p>Enter this code on the portfolio to send your message.</p>
-    <p style="font-size:32px;letter-spacing:6px;font-weight:bold">${code}</p>
-    <p>It expires in 10 minutes. Please keep this code private.</p>
-    <p>If you didn’t request a code, ignore this email.</p></div>`,
+    subject: "Verification code for your portfolio message",
+    text: `Your code is ${code}.\n\n${instructions}\n\n${note}`,
+    html: letter(
+      "Confirm your email",
+      `<p style="margin:0">${instructions}</p>
+      <p style="font:700 32px/1.3 monospace;letter-spacing:5px;color:#093e50;background:#ecfaf8;border:1px solid #b4e6e0;margin:22px 0;padding:16px 5px;text-align:center;border-radius:12px">${code}</p>
+      <p style="font-size:14px;color:#526277;margin-bottom:0">${note}</p>`,
+    ),
   });
 }
 
@@ -100,103 +123,39 @@ export async function sendContactNotification({
   subject?: string | null;
   message: string;
 }) {
-  const safeName = escapeHtml(name);
-
-  const safeEmail = escapeHtml(email);
-
-  const safeMessage = escapeHtml(message);
-
+  const topic = subject?.trim();
+  // Only the verified address goes into Reply-To. Keep user-supplied copy
+  // in the body, including subjects from older submissions.
   await transporter.sendMail({
-    from: `"Shreyansh Jain Contact" <${process.env.SMTP_EMAIL}>`,
-
+    from,
     to: owner,
-
     replyTo: email,
-
-    subject: subject ? `Portfolio Contact: ${subject}` : `New verified message from ${name}`,
-
-    html: `
-
-<div style="
-background:#05070a;
-color:white;
-padding:32px;
-font-family:Arial;
-">
-
-
-<h2 style="color:#00e5ff">
-
-New Verified Transmission
-
-</h2>
-
-
-<p>
-<b>Name:</b> ${safeName}
-</p>
-
-
-<p>
-<b>Email:</b> ${safeEmail}
-</p>
-
-
-<hr/>
-
-
-<p style="
-white-space:pre-line;
-line-height:1.7;
-">
-
-${safeMessage}
-
-</p>
-
-
-<br/>
-
-
-<small style="color:#aaa">
-
-Stored securely inside Shreyansh Jain
-
-</small>
-
-
-</div>
-
-`,
+    subject: "New message from your portfolio",
+    text: `${name} sent a message through your portfolio.\n${email} (verified)\n\n${topic ? topic + "\n\n" : ""}${message}\n\nReply to this email to contact the sender.`,
+    html: letter(
+      "New portfolio message",
+      `<p style="margin:0 0 18px"><strong style="font-size:18px;color:#10233d">${escapeHtml(name)}</strong><br><span style="font-size:14px;color:#136558">${escapeHtml(email)} · Verified</span></p>
+      ${topic ? "<p><strong>" + escapeHtml(topic) + "</strong></p>" : ""}
+      <div style="padding:16px;background:#f3f8fc;border-left:3px solid #239686;border-radius:0 10px 10px 0;word-break:break-word">${escapeHtml(message).replace(/\r?\n/g, "<br>")}</div>
+      <p style="font-size:14px;color:#526277;margin-bottom:0">Reply to this email to contact the sender.</p>`,
+    ),
   });
 }
 
-/*
-|--------------------------------------------------------------------------
-| Visitor Confirmation After Verification
-|--------------------------------------------------------------------------
-*/
-
 export async function sendVisitorConfirmation({ email, name }: { email: string; name: string }) {
-  const sender = "shreyansh.security@gmail.com";
   const body =
-    "Thanks for reaching out through my portfolio. I’ve received your message and I’ll contact you shortly.";
-
+    "Thanks for getting in touch through my portfolio. I’ve received your message. If you’d like to add anything, just reply to this email.";
   await transporter.sendMail({
-    from: { name: "Shreyansh Jain", address: sender },
-    replyTo: sender,
+    from,
+    replyTo: from.address,
     to: { name: "", address: email },
-    subject: "I received your message — Shreyansh Jain",
-    text: `Hi ${name},\n\n${body}\n\nBest,\nShreyansh Jain\n${sender}`,
-    html: `<div style="background:#060c18;padding:24px 12px;font-family:Arial,sans-serif;color:#f6f9ff">
-      <div style="max-width:490px;margin:auto;padding:28px;background:#0d1929;border:1px solid #284158;border-radius:20px">
-        <div style="font-size:12px;letter-spacing:2px;color:#72fae5">SHREYANSH JAIN &nbsp; / &nbsp; CONTACT</div>
-        <h1 style="font-size:24px;line-height:1.3;margin:24px 0">Message received<span style="color:#72fae5">.</span></h1>
-        <p style="line-height:1.6">Hi ${escapeHtml(name)},</p>
-        <p style="line-height:1.6">${body}</p>
-        <p style="line-height:1.6;margin-bottom:0">Best,<br>Shreyansh Jain<br>
-          <a style="color:#8ad5ff" href="mailto:${sender}">${sender}</a></p>
-      </div>
-    </div>`,
+    subject: "Thanks for your message",
+    text: `Hi ${name},\n\n${body}\n\nBest,\nShreyansh Jain`,
+    html: letter(
+      "Message received",
+      `<p style="margin:0;font-weight:bold">Hi ${escapeHtml(name)},</p>
+      <p>${body}</p>
+      <p style="margin:22px 0 0;padding-top:18px;border-top:1px solid #dee7ef">Best,<br><strong style="color:#10233d">Shreyansh Jain</strong></p>`,
+    ),
   });
 }

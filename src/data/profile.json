@@ -2,8 +2,8 @@
   "name": "Shreyansh Jain",
   "handle": "shreyansh.sys",
   "roles": ["BCA Student", "Full Stack Developer", "Cybersecurity Enthusiast"],
-  "bio": "I build full-stack applications, AI tools and software that keeps your data private.",
-  "about": "What could someone learn just by opening the file? That question shaped my first Java password vault. It came up again when I built ResumeIQ, where I process uploaded résumés in memory and discard the files after analysis.",
+  "bio": "I build full-stack apps and AI tools in New Delhi.",
+  "about": "I work across backend development, data and application security. Building ResumeIQ got me interested in how software handles personal information.",
   "location": "New Delhi, India",
   "email": "shreyansh.security@gmail.com",
   "resume": {
@@ -16,7 +16,7 @@
       "title": "Java Programming Intern",
       "org": "VaultofCodes",
       "period": "Jul 2026",
-      "summary": "Built a password vault and a command-line task manager using Java collections, file handling and exception handling."
+      "summary": "Built a command-line task manager with Java collections, file handling and exception handling."
     },
     {
       "title": "Ethical Hacking Intern",
