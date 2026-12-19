@@ -15,6 +15,7 @@ import {
 import profile from "@/data/profile.json";
 import { contactEndpoint } from "@/lib/contactMode";
 import { useOnline } from "@/lib/offline";
+import { earthImage } from "@/lib/artwork";
 import { playCue } from "@/lib/effects";
 
 type Challenge = { id: string; email: string; message: string; expires: number; resend: number };
@@ -304,6 +305,9 @@ export function Contact() {
   }
   return (
     <section id="contact" className="band" aria-labelledby="contact-title">
+      <div className="contact-horizon" aria-hidden="true">
+        <img {...earthImage} loading="lazy" decoding="async" />
+      </div>
       <div className="wrap block-section split contact-copy">
         <div className="contact-text">
           <h2 id="contact-title" tabIndex={-1}>

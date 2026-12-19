@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { CSSProperties, PointerEvent } from "react";
 import projects from "@/data/projects.json";
-import { artwork } from "@/lib/artwork";
+import { artwork, earthImage } from "@/lib/artwork";
 
 type Launch = (index: number, bubble: HTMLButtonElement) => void;
 
@@ -100,8 +100,7 @@ export function Orbit({ launch }: { launch: Launch }) {
     <div className="space">
       <i className="zenith" aria-hidden="true" />
       <picture className="planet">
-        <source media="(max-width: 800px)" srcSet="/orbit/earth-small.webp" />
-        <img src="/orbit/earth.webp" fetchPriority="high" alt="" />
+        <img {...earthImage} fetchPriority="high" />
       </picture>
       <div className="rig">
         <div className="orbit-plane">

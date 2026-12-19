@@ -46,7 +46,7 @@
 }
 .planet,
 .float,
-#contact::before {
+.contact-horizon {
   filter: var(--filter);
   transition: filter 0.65s;
 }
@@ -294,7 +294,6 @@ h4 {
 }
 .orbit-lines {
   opacity: 0.9;
-  will-change: transform;
 }
 .orbit-lines i,
 .rings i {
@@ -506,7 +505,7 @@ h4 {
 #contact {
   background: var(--base);
 }
-#contact::before {
+.contact-horizon {
   opacity: 0.76;
 }
 #contact input,
@@ -1171,8 +1170,9 @@ h4 {
   position: absolute;
   left: 50.4%;
   top: 29%;
-  width: 21%;
-  height: 18%;
+  /* Give the reflection enough source pixels to stay crisp as the visor fills the screen. */
+  width: 84%;
+  height: 72%;
   translate: -50% -50%;
   rotate: 12deg;
   z-index: 1;
@@ -1181,8 +1181,8 @@ h4 {
   mask-image: radial-gradient(#000 36%, transparent 77%);
   mix-blend-mode: screen;
   background: var(--preview) center / 115% auto no-repeat;
-  transition: opacity 0.36s;
-  transform: scaleX(-1) perspective(300px) rotateY(-15deg);
+  transition: opacity 0.18s;
+  transform: scale(-0.25, 0.25) perspective(1200px) rotateY(-15deg);
 }
 .rig:has(.s0:is(:hover, :focus-visible)),
 [data-flying="resumeiq"] {
@@ -1204,11 +1204,9 @@ h4 {
   opacity: 0.48;
 }
 [data-flying] .rig .visor-image {
-  opacity: 0.87;
-  transition:
-    opacity 0.22s,
-    scale 0.45s;
-  scale: 1.54;
+  opacity: 0.52;
+  transition: none;
+  scale: 1.35;
 }
 .work > .glow {
   position: absolute;

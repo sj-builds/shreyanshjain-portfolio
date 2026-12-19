@@ -24,6 +24,7 @@ try {
     const p = await browser.newPage({
       viewport: { width, height },
       hasTouch: touch,
+      deviceScaleFactor: width === 390 ? 3 : width === 768 ? 2 : 1,
       isMobile: touch && engine !== "firefox",
       reducedMotion: reduced ? "reduce" : "no-preference",
       serviceWorkers: "block",
@@ -49,7 +50,11 @@ try {
     await p.waitForSelector(".signal-form:not([inert])", { state: "attached" });
     await p.evaluate(() => document.fonts.ready);
     const shot = async (name) =>
-      p.screenshot({ path: out + "/" + width + "-" + channel + "-" + name + ".jpg", quality: 80 });
+      p.screenshot({
+        path: out + "/" + width + "-" + channel + "-" + name + ".jpg",
+        quality: 90,
+        scale: "css",
+      });
     const press = (sel) => (touch ? p.locator(sel).tap() : p.locator(sel).click());
     const opened = (sel) => p.waitForSelector(sel + "[open]");
     const closed = (sel) => p.waitForSelector(sel + "[open]", { state: "detached" });
@@ -59,6 +64,20 @@ try {
     };
     await check("html");
     await shot("home");
+    const heroImages = await p.locator(".space img").evaluateAll(async (images) => {
+      await Promise.all(images.map((img) => img.decode()));
+      return images.map((img) => ({
+        src: new URL(img.currentSrc).pathname,
+        width: img.naturalWidth,
+        height: img.naturalHeight,
+      }));
+    });
+    const sky = heroImages[0].src;
+    if (width === 390 || width === 768) assert.equal(sky, "/orbit/earth.webp");
+    if (width === 320) assert.equal(sky, "/orbit/earth-small.webp");
+    assert.equal(loads.filter((url) => url.includes("/orbit/earth")).length, 1);
+    for (const { width, height } of heroImages.slice(2))
+      assert.ok(Math.abs(width / height - 900 / 545) < 0.01, "Bubble artwork aspect ratio changed");
     const accessible = await p.locator(".satellite").evaluateAll((nodes) =>
       nodes.every((node) => {
         const r = node.getBoundingClientRect();

@@ -82,6 +82,7 @@ function dismissProject(
   close: () => void,
 ) {
   if (dialog?.dataset.returning) return;
+  if (space) playCue("visor-out");
   if (!dialog?.open || !space?.dataset.flying || !space.getAnimations) {
     return close();
   }
@@ -120,7 +121,7 @@ function ProjectDialog({ viewer, motion }: ProjectProps) {
       open(project, bubble) {
         const space = bubble?.closest<HTMLElement>(".space");
         if (motion && space) setLaunch({ space, art: project.id });
-        playCue(space ? "visor-in" : "select");
+        playCue(space && motion ? "visor-in" : "select");
         select(project);
       },
     }),
@@ -150,7 +151,6 @@ function ProjectDialog({ viewer, motion }: ProjectProps) {
         select(next);
       }}
       close={() => {
-        if (launch) playCue("visor-out");
         setLaunch(undefined);
         select(null);
       }}
