@@ -3,10 +3,7 @@ export function portfolioWorker(scope, version, assets) {
   const prefix = "sj-portfolio-";
   const name = prefix + version;
   const files = new Set(assets);
-  const optional = (path) =>
-    /^(?:\/assets\/(?:inferenceWorker|wllama)-|\/music\/|\/audio\/|\/orbit\/pilot\.glb$)/.test(
-      path,
-    );
+  const optional = (path) => /^(?:\/assets\/(?:inferenceWorker|wllama)-|\/audio\/)/.test(path);
   const core = ["/", ...assets.filter((path) => path.startsWith("/assets/index-"))];
   const request = (path) =>
     new Request(new URL(path, scope.location.origin), { cache: "no-cache", priority: "low" });

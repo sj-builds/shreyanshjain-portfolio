@@ -17,9 +17,13 @@ test("Initial HTML includes the public profile, project summaries and résumé",
   assert.match(body, /<form[^>]+inert=""/);
   assert.doesNotMatch(
     body,
-    /Try example|How it works|air-chart|role="slider"|\/work\/|sample-resume|#case\/|Compare August|model-target/,
+    /Try example|How it works|air-chart|role="slider"|\.mesh|\.glb|<canvas|sample-resume|#case\/|Compare August|model-target/,
   );
+  assert.equal(body.match(/class="satellite s\d+"/g)?.length, projects.length);
+  assert.match(body, /class="poster"[^>]+pilot\.webp/);
+  assert.doesNotMatch(body, /blue-hour|music|<audio|<iframe/i);
   for (const p of projects) {
+    assert.ok(body.includes('data-work="' + p.id + '"'));
     if (p.demo) assert.ok(body.includes('href="' + p.demo + '"'));
     if (p.repo) assert.ok(body.includes('href="https://github.com/sj-builds/' + p.repo + '"'));
     assert.ok(body.includes(p.title) && body.includes(p.summary));

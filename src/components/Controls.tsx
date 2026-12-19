@@ -10,34 +10,28 @@ type Props = {
   setTheme: (theme: string) => void;
   sound: boolean;
   setSound: () => void;
-  getVolume: () => number;
-  setVolume: (v: number) => void;
   audioError: boolean;
   motion: boolean;
   toggle: () => void;
   haptics: boolean;
   setHaptics: (v: boolean) => void;
 };
-function MusicLevel({
-  getVolume,
-  setVolume,
-  label,
-}: Pick<Props, "getVolume" | "setVolume"> & { label: string }) {
-  const [level, setLevel] = useState(getVolume);
+function EffectsLevel() {
+  const [level, setLevel] = useState(effectsLevel);
   return (
-    <label className="music-level">
-      {label}
+    <label className="effects-level">
+      Volume
       <input
         type="range"
         min={0}
         max={100}
-        aria-label={label + " volume"}
+        aria-label="Effects volume"
         aria-valuetext={level + "%"}
         value={level}
         onChange={(e) => {
           const next = e.currentTarget.valueAsNumber;
           setLevel(next);
-          setVolume(next);
+          adjustEffects(next);
         }}
       />
       <span>{level}%</span>
@@ -112,24 +106,21 @@ export function Controls(props: Props) {
           </div>
           <button className="setting" role="switch" aria-checked={motion} onClick={toggle}>
             <Activity />
-            Motion <i />
+            Visor zoom <i />
           </button>
           <button
             className="setting"
             role="switch"
             aria-checked={sound}
-            aria-label="Master sound"
+            aria-label="Sound effects"
             onClick={setSound}
           >
             {sound ? <Volume2 /> : <VolumeX />}
-            <span className="track-title">
-              Sound<small>Blue Hour in Orbit</small>
-            </span>
+            Sound effects
             <i />
           </button>
-          {props.audioError && <p role="status">Music unavailable. Tap Sound to retry.</p>}
-          <MusicLevel label="Effects" getVolume={effectsLevel} setVolume={adjustEffects} />
-          <MusicLevel label="Music" getVolume={props.getVolume} setVolume={props.setVolume} />
+          {props.audioError && <p role="status">Sound unavailable. Tap Sound effects to retry.</p>}
+          <EffectsLevel />
           <OfflineStatus />
           {"vibrate" in navigator && (
             <button

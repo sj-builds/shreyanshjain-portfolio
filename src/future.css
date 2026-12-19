@@ -242,29 +242,20 @@ h4 {
   border-radius: 2px;
   box-shadow: 0 0 9px rgba(var(--glow), 0.34);
   background: var(--accent);
-  animation: signal 1.25s ease-in-out infinite alternate;
 }
 .waveform i:nth-child(2n) {
   height: 13px;
-  animation-delay: -0.72s;
 }
 .waveform i:nth-child(3) {
   height: 21px;
-  animation-delay: -1.35s;
 }
 .waveform i:nth-child(5) {
   height: 17px;
-  animation-delay: -1.05s;
 }
 .waveform i:nth-child(6) {
   height: 10px;
-  animation-delay: -0.37s;
 }
-@keyframes signal {
-  to {
-    transform: scaleY(0.35);
-  }
-}
+
 .city svg,
 .eyebrow,
 .position strong,
@@ -317,27 +308,13 @@ h4 {
     0 0 12px rgba(var(--glow), 0.075),
     inset 0 0 12px rgba(var(--glow), 0.075);
 }
-.rings i {
-  --duration: 22s;
-  container-type: inline-size;
-}
 .orbit-lines i:nth-child(2) {
   inset: -6%;
   border: 1px dashed #c6eaff40;
 }
-.rings i:nth-child(2) {
-  inset: -6%;
-  --duration: 66s;
-  --direction: reverse;
-}
 .orbit-lines i:nth-child(3) {
   inset: 7%;
   border: 1px solid #ddf7ff56;
-}
-.rings i:nth-child(3) {
-  inset: 7%;
-  --duration: 13s;
-  --phase: -4s;
 }
 .rings i::after,
 .rings i::before {
@@ -347,27 +324,14 @@ h4 {
   top: 50%;
   translate: -50% -50%;
   opacity: 0.9;
-  animation: circuit var(--duration) linear var(--phase, 0s) infinite var(--direction, normal);
+
   width: 8px;
   height: 10px;
   background: var(--accent);
   border-radius: 50%;
   box-shadow: 0 0 15px 4px rgba(var(--glow), 0.86);
 }
-.rings i::before {
-  --radius: 50cqi;
-  width: 4px;
-  height: 7px;
-  background: #fff;
-}
-@keyframes circuit {
-  from {
-    transform: rotate(0) translateY(var(--radius, -50cqi));
-  }
-  to {
-    transform: rotate(360deg) translateY(var(--radius, -50cqi));
-  }
-}
+
 .satellite {
   pointer-events: auto;
   position: absolute;
@@ -375,7 +339,6 @@ h4 {
   aspect-ratio: 1;
   translate: -50% -50%;
   border-radius: 50%;
-  animation: bob 5.5s ease-in-out infinite alternate;
 }
 .satellite span {
   position: absolute;
@@ -447,41 +410,22 @@ h4 {
 .satellite:hover,
 .satellite:focus-visible {
   z-index: 4;
-  animation-play-state: paused;
 }
 .s0 {
   left: 20%;
   top: 18%;
-  animation-delay: -3s;
 }
 .s1 {
   left: 88%;
   top: 30%;
-  animation-delay: -1s;
 }
 .s2 {
   left: 2%;
   top: 54%;
-  animation-delay: -4.8s;
 }
 .s3 {
   left: 77%;
   top: 79%;
-}
-@keyframes bob {
-  0% {
-    transform: translateY(-7%);
-  }
-  100% {
-    transform: translateY(7%);
-  }
-}
-.space.asleep + .inside .waveform i {
-  animation-play-state: paused;
-}
-.greet span {
-  top: 6%;
-  left: 67%;
 }
 .portfolio {
   background:
@@ -524,18 +468,6 @@ h4 {
 .art {
   border-radius: 19px;
 }
-.model-badge {
-  position: absolute;
-  top: 16px;
-  left: 16px;
-  padding: 7px 11px;
-  border-radius: 24px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.75rem;
-  background: #060e23dc;
-}
 .tech span,
 .suggestions button {
   border: 1px solid #d2eeff1f;
@@ -574,8 +506,6 @@ h4 {
 #contact {
   background: var(--base);
 }
-#contact form {
-}
 #contact::before {
   opacity: 0.76;
 }
@@ -604,48 +534,11 @@ h4 {
 .detail {
   width: min(1100px, 93vw);
 }
-.detail[open],
-.panel[open] {
-  animation: panel-in 0.32s var(--ease);
-}
-@keyframes panel-in {
-  from {
-    opacity: 0.1;
-    transform: translate3d(0, 14px, 0) scale(0.975);
-  }
-}
+
 .detail article {
   display: grid;
   grid-template-columns: 1fr 1fr;
   position: relative;
-}
-.viewer {
-  background: radial-gradient(
-    ellipse at 48% 46%,
-    rgba(var(--light), 0.38),
-    rgba(var(--light), 0.09) 67%,
-    #070d1805
-  );
-  border-right: 1px solid var(--line);
-  min-height: 475px;
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  justify-content: flex-end;
-  padding: 62px 0 24px;
-  isolation: isolate;
-}
-.viewer:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(#e0ecff22 1px, transparent 1px),
-    linear-gradient(90deg, #e0ecff22 1px, transparent 1px);
-  background-size: 36px 36px;
-  mask-image: radial-gradient(ellipse, #0008, transparent 74%);
 }
 .turntable {
   position: relative;
@@ -666,9 +559,6 @@ h4 {
   height: 100%;
   object-fit: contain;
   user-select: none;
-}
-.turntable canvas:not([hidden]) {
-  animation: approach 0.48s var(--ease);
 }
 .model-help {
   color: #c8d9f0;
@@ -738,7 +628,6 @@ h4 {
 .story {
   padding-block: clamp(64px, 5vw, 82px) 38px;
   align-self: center;
-  animation: enter 0.45s var(--ease);
 }
 .story .eyebrow {
   font: 12px var(--mono);
@@ -982,13 +871,6 @@ h4 {
   .story {
     padding: 26px;
   }
-  .viewer {
-    min-height: 0;
-    height: clamp(320px, 48svh, 490px);
-    border: 0;
-    border-bottom: var(--glass-line);
-    padding: 55px 0 15px;
-  }
   .model-help {
     font-size: 0.73rem;
     margin-block: 4px 9px;
@@ -1040,10 +922,6 @@ h4 {
   }
   .satellite {
     width: max(14.8%, 47px);
-  }
-  .greet span {
-    left: 67%;
-    top: 3%;
   }
   .s2 {
     left: 4%;
@@ -1105,15 +983,6 @@ h4 {
   }
   .ask .waveform {
     gap: 2px;
-  }
-  .model-badge {
-    font-size: 0.7rem;
-    left: 8px;
-    top: 8px;
-    padding: 6px 9px;
-  }
-  .model-badge svg {
-    width: 13px;
   }
   .work {
     border-radius: 22px;
@@ -1245,14 +1114,8 @@ h4 {
   .topbar nav a {
     height: 34px;
   }
-  .viewer {
-    height: 320px;
-  }
   .detail {
     max-height: 94dvh;
-  }
-  .greet span {
-    display: none;
   }
   .satellite {
     min-width: 43px;
@@ -1304,18 +1167,6 @@ h4 {
 .model-nav {
   backdrop-filter: none;
 }
-.story {
-  animation-name: focus-story;
-}
-@keyframes focus-story {
-  from {
-    opacity: 0.2;
-    transform: translateY(-5px);
-  }
-}
-.model-badge {
-  z-index: 2;
-}
 .visor-image {
   position: absolute;
   left: 50.4%;
@@ -1334,6 +1185,9 @@ h4 {
   transform: scaleX(-1) perspective(300px) rotateY(-15deg);
 }
 .rig:has(.s0:is(:hover, :focus-visible)),
+[data-flying="resumeiq"] {
+  --preview: url(/work/resumeiq.svg);
+}
 .rig:has(.s1:is(:hover, :focus-visible)),
 [data-flying="city"] {
   --preview: url(/work/city.webp);
@@ -1430,81 +1284,7 @@ h4 {
 .skill-list {
   background: var(--glass), color-mix(in srgb, var(--base), transparent 20%);
 }
-@supports (animation-timeline: view()) {
-  #about {
-    view-timeline: --flyby;
-  }
-  .eclipse {
-    animation: flyby both linear;
-    animation-timeline: --flyby;
-  }
-  /* A solid circular path does not change when rotated. Only orbit its
-     marker. The dashed path still rotates as a complete layer. */
-  .eclipse i:not(:nth-child(2)) {
-    container-type: inline-size;
-  }
-  .eclipse i:not(:nth-child(2))::after {
-    transform-origin: calc(50% + 50cqi) center;
-  }
-  .eclipse i:not(:nth-child(2))::after,
-  .eclipse i:nth-child(2) {
-    animation: circles both linear;
-    animation-timeline: --flyby;
-  }
-  .eclipse i:nth-child(2) {
-    animation-direction: reverse;
-  }
-  .eclipse i:nth-child(3) {
-    rotate: 32deg;
-  }
-  .position div:first-child:before {
-    animation: timeline-light linear both;
-    animation-timeline: view();
-    animation-range: entry 8% exit 60%;
-  }
-  #contact:before {
-    animation: contact-rise both linear;
-    animation-timeline: view();
-    animation-range: entry 0% entry 95%;
-  }
-}
-@keyframes circles {
-  from {
-    transform: rotate(-38deg);
-  }
-  to {
-    transform: rotate(115deg);
-  }
-}
-@keyframes flyby {
-  from {
-    transform: translate3d(6%, 14%, 0) scale(0.83);
-  }
-  to {
-    transform: translate3d(-10%, -6%, 0) scale(1.07);
-  }
-}
-@keyframes timeline-light {
-  0%,
-  100% {
-    opacity: 0.52;
-    scale: 0.8;
-  }
-  45% {
-    opacity: 1;
-    scale: 1.22;
-  }
-}
-@keyframes contact-rise {
-  from {
-    transform: scale(-1.2, 1.2);
-    opacity: 0.1;
-  }
-  to {
-    transform: scale(-1, 1);
-    opacity: 0.76;
-  }
-}
+
 @media (max-width: 850px) {
   .view-header {
     position: sticky;
@@ -1602,9 +1382,6 @@ h4 {
   transform: scale(1.14);
   border-color: var(--accent);
 }
-.rig.dragging .satellite {
-  animation-play-state: paused;
-}
 .rig.dragging .satellite b {
   opacity: 0;
 }
@@ -1662,12 +1439,6 @@ h4 {
   }
   .ask {
     padding-inline: 15px;
-  }
-  .model-badge {
-    font-size: 0.75rem;
-  }
-  .model-badge svg {
-    display: none;
   }
 }
 @media (min-width: 551px) and (max-height: 560px) {

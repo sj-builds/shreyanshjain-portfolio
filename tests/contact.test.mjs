@@ -351,7 +351,14 @@ if (process.env.CHECK_CONTACT_UI === "1") {
       fail: (offline) => {
         failMail = offline;
       },
-      delivered: () => draft.verified,
+      delivered: () => {
+        if (draft.verified) {
+          assert.equal(draft.name, sample.name);
+          assert.equal(draft.email, sample.email.toLowerCase());
+          assert.equal(draft.message, sample.message);
+        }
+        return draft.verified;
+      },
     });
   });
 }

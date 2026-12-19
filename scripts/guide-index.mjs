@@ -7,8 +7,7 @@ const projects = data("projects"),
   bio = data("profile"),
   skills = data("skills");
 const cases = projects.map((p) => p.id);
-const chapters = data("tour-cues").chapters.map((c) => c.id);
-if (cases.join() !== chapters.slice(1, 5).join()) throw Error("Mismatched tour and project order");
+const chapters = [...cases, "about", "skills", "experience", "contact"];
 const rows = [];
 function add(id, title, text, chapter, project = "", status = "Profile", evidence = "#" + chapter) {
   if (rows.some((row) => row.id === id) || !chapters.includes(chapter) || !text)

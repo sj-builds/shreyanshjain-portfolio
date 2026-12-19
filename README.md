@@ -1,32 +1,32 @@
-# Shreyansh Jain · Orbit · Follow SJ
+# Shreyansh Jain · Orbit
 
 [Open the public portfolio](https://shreyanshjain.vercel.app/)
 
 ![Shreyansh Jain floating above Earth in an illustrated spacesuit](assets/banner.png)
 
-A React and TypeScript portfolio with ten chapters, four featured projects and an astronaut guide. This branch can run locally without an account, a model download or API keys.
+A React and TypeScript portfolio with a static astronaut illustration, four project bubbles and a searchable guide.
 
 ## Explore
 
-- **View projects** opens the four featured entries with direct project and GitHub links where available. ResumeIQ is private. LokSrijan has a public repository. NCRAirLens and EcoTwin AI have both project and source links.
-- Scroll in either direction to move the camera. The page stays where you stop. **Quick view** and internal links ease to their destination. Wheel, touch or keyboard input interrupts that movement. Reduced motion keeps links immediate.
-- Link to a project with `#resumeiq`, `#city`, `#air` or `#eco`. Previous `#case/…` links resolve to their matching chapters. The retired project link opens the work list.
-- The speaker enables all sound. Settings provides independent effects and music levels. The score is **Blue Hour in Orbit**, an original 72 BPM instrumental composed for the portfolio. Its piano, pads, bass and room reflections were synthesized from scratch with no external samples or recordings. The track streams from this site only after a click. Playback pauses in background tabs and quiets during Orbit voice interactions. Each visit starts muted. Settings remembers volume, animation, vibration and the Aurora, Mars and Tokyo palettes. Motion follows the system preference until overridden. Vibration depends on browser and device support.
+- Open a bubble to zoom through the visor. Escape and the close button reverse the zoom. On a desktop you can drag a bubble to move it. Touch scrolling stays native.
+- **Explore projects** jumps to the gallery. ResumeIQ is private. LokSrijan has a public repository. NCRAirLens and EcoTwin AI have both project and source links. The cards and project dialogs use the same destinations.
+- Jump to a project with `#resumeiq`, `#city`, `#air` or `#eco`. Earlier `#case/…` links still work.
+- The speaker enables short sound effects. Each visit starts muted. Settings remembers the effects volume, visor zoom, touch feedback and theme. The initial zoom preference follows the system's reduced motion setting.
 
 ## Orbit
 
-Press **/** to ask a question. Try “Show my projects”, “Which projects can I visit?”, “Compare LokSrijan and EcoTwin” and “Which of these uses React?”. Try **Return** after asking Orbit to change chapters. **Match a job** checks a pasted description for skills and reports gaps locally.
+Press **/** to ask a question. Try “Show my projects”, “Which projects can I visit?”, “Compare LokSrijan and EcoTwin” and “Which of these uses React?”. Try **Return** after asking Orbit to change sections. **Match a job** checks a pasted description for skills and reports gaps locally.
 
 - The build generates `src/data/guide-index.json` from public facts with stable IDs, evidence, status and permitted actions. The default search uses BM25-style ranking, aliases, spelling similarity and bounded context. Answers use curated text. Commands pass through a typed allowlist. English, Hindi and Hinglish coverage varies by topic. The app keeps the latest 24 exchanges in memory and has no local question quota.
 - A compatible browser can stream an explanation with its built-in model. When offered, a browser download is optional and managed in browser settings. An additional opt-in CPU worker runs quantized [SmolLM2](https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF) with Wllama. It downloads a pinned 106 MB model plus a 10 MB engine, checks the model digest and stores the weights separately in Cache Storage. Generated source details are constrained to approved passages. Stop terminates the worker. Delete local model removes the weights. Browser storage may be evicted.
 - Remote summaries require `VITE_ORBIT_REMOTE=on` at build time plus server-only `ORBIT_ENDPOINT`, `ORBIT_TOKEN`, `ORBIT_MODEL`, `DATABASE_URL` and `SITE_URL`. Leave these model settings unset for local use. The endpoint expects an OpenAI-compatible streaming chat provider. After visitor consent the browser posts public passage IDs. The server resolves those IDs and applies client and global request budgets. The provider may charge fees. Generated summaries can make mistakes.
-- Questions, job descriptions and chat history stay in this tab. Optional speech services may process audio or spoken text online. Review dictation before sending. Contact and email verification are separate from Orbit.
+- Questions, job descriptions and chat history stay in this tab. Optional speech services may process dictation audio online. Review dictation before sending. Contact and email verification are separate from Orbit.
 
 ## Rendering and offline use
 
-A prerendered page and still illustration precede one WebGL 2 tour. The camera samples document positions, joint transforms and local prop targets. Slow frames trigger reduced resolution, simplified shading, a smaller model and eventually a still poster. Reduced motion preserves the project links and uses still poses. The sky, planets and articulated character share one WebGL context. Opening a dialog pauses idle rendering. See the [artwork notes](artwork/README.md).
+The prerendered page uses the astronaut poster, a responsive Earth image and the four project illustrations. A CSS animation zooms to the measured visor location when a bubble opens. Its timeline reverses when the dialog closes. Scrolling uses the browser's native document flow. See the [artwork notes](artwork/README.md).
 
-A versioned service worker caches the public page, guide, résumé and illustrations after a successful online visit. The small astronaut rig is included for offline visits. The full rig, audio and optional inference assets load on demand. Data Saver skips registration. Private routes, contact submissions, API responses and query strings are excluded. External projects, verification and the inbox require a connection.
+A versioned service worker caches the public page, guide, résumé and illustrations. Sound effects and optional inference assets load on demand. Data Saver skips registration. Private routes, contact submissions, API responses and query strings are excluded. External projects, verification and the inbox require a connection.
 
 ## Develop
 
@@ -48,11 +48,11 @@ npm run dev
 
 Every frontend build uses the same-origin contact endpoint, regardless of the hostname or build mode. Vite alone does not run Vercel functions. On a static host an unavailable API shows an explicit email draft option. Full verification and admin access require the server.
 
-Edit roles, experience and the résumé path in `src/data/profile.json`. The project IDs in `projects.json` must match the camera chapters in `tour-cues.json`. Set `repo` and `demo` only for verified public destinations. Keep portfolio guide examples and their tests in sync when editing projects or the two additional entries in `lab.json`. The current PDF is served at `/documents/Shreyansh_Jain_Resume.pdf`.
+Edit roles, experience and the résumé path in `src/data/profile.json`. Each project ID in `projects.json` matches its illustration in `public/work`. Set `repo` and `demo` only for verified public destinations. Keep portfolio guide examples and their tests in sync when editing projects or the two additional entries in `lab.json`. The current PDF is served at `/documents/Shreyansh_Jain_Resume.pdf`.
 
 ## Local review
 
-See [the review notes](artwork/REVIEW.md) for the project links, browser checks, performance measurements and remaining limits.
+See [the review notes](artwork/REVIEW.md) for browser and contact checks.
 
 ## Deploy
 

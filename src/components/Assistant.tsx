@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Mic, Volume2, X, ArrowUp } from "lucide-react";
+import { Mic, X, ArrowUp } from "lucide-react";
 import { answer, compare, valid, facts, type Action, type Answer, type Memory } from "@/lib/guide";
 import { availability, generate, install } from "@/lib/localModel";
 import { localWorker, modelState } from "@/lib/offlineModel";
@@ -28,28 +28,12 @@ const SpeechInput =
 type Props = {
   active: boolean;
   close: () => void;
-  brief: number;
-  sound: boolean;
-  track: ReturnType<typeof import("@/lib/music").useMusic>["track"];
   act: (a: Action) => void;
-  listen: (v: boolean) => void;
-  read: (v: boolean) => void;
   canBack: boolean;
   chapter: string;
 };
 type Turn = { q: string; response: Answer };
-export function Assistant({
-  active,
-  close,
-  brief,
-  sound,
-  track,
-  act,
-  listen,
-  read,
-  canBack,
-  chapter,
-}: Props) {
+export function Assistant({ active, close, act, canBack, chapter }: Props) {
   const ref = useRef<HTMLDialogElement>(null),
     transcript = useRef<HTMLDivElement>(null);
   const [history, save] = useState<Turn[]>([]),
@@ -61,11 +45,9 @@ export function Assistant({
   const [offline, available] = useState("unsupported");
   const [consent, confirm] = useState(false),
     [pending, busy] = useState(false);
-  const seen = useRef(0),
-    abort = useRef<AbortController | null>(null),
+  const abort = useRef<AbortController | null>(null),
     memo = useRef<Memory>({ related: [] });
   const mic = useRef<Speech | null>(null),
-    voice = useRef<SpeechSynthesisUtterance | null>(null),
     storage = useRef("");
   const last = history.at(-1),
     response = last?.response;
@@ -75,13 +57,6 @@ export function Assistant({
     const recorder = mic.current;
     mic.current = null;
     recorder?.abort();
-    if (voice.current) {
-      voice.current = null;
-      window.speechSynthesis?.cancel();
-    }
-    track.current?.duck(false);
-    listen(false);
-    read(false);
     busy(false);
     notice("");
     stream("");
@@ -89,7 +64,7 @@ export function Assistant({
   function move(a: Action) {
     if (!valid(a)) return;
     if (a.type === "back" && !canBack) {
-      notice("No previous stop in this conversation yet.");
+      notice("No previous section in this conversation yet.");
       return;
     }
     stop();
@@ -127,6 +102,18 @@ export function Assistant({
       return;
     }
     dialog.showModal();
+    // Soft keyboards can shrink only the visual viewport on mobile.
+    const viewport = window.visualViewport;
+    function fitDialog() {
+      if (!viewport || viewport.scale !== 1) return;
+      const height = Math.min(740, Math.max(1, viewport.height - 16), innerHeight * 0.94);
+      dialog.style.height = height + "px";
+      dialog.style.top = viewport.offsetTop + (viewport.height - height) / 2 + "px";
+      dialog.style.bottom = "auto";
+    }
+    fitDialog();
+    viewport?.addEventListener("resize", fitDialog);
+    viewport?.addEventListener("scroll", fitDialog);
     let disposed = false;
     void modelState().then((s) => {
       if (!disposed) available(s);
@@ -142,10 +129,7 @@ export function Assistant({
           : "";
       })
       .catch(() => {});
-    if (brief !== seen.current) {
-      seen.current = brief;
-      send("Recruiter brief", false);
-    } else if (matchMedia("(pointer:fine)").matches)
+    if (matchMedia("(pointer:fine)").matches)
       dialog.querySelector("textarea")?.focus({ preventScroll: true });
     const hide = () => {
       if (document.hidden) stop();
@@ -153,36 +137,18 @@ export function Assistant({
     window.addEventListener("visibilitychange", hide);
     return () => {
       disposed = true;
+      viewport?.removeEventListener("resize", fitDialog);
+      viewport?.removeEventListener("scroll", fitDialog);
       window.removeEventListener("visibilitychange", hide);
       dialog.close();
       stop();
     };
-    // The dialog keeps its transcript mounted while navigating the tour.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, brief]);
+    // The dialog keeps its transcript mounted while navigating between sections.
+  }, [active]);
   useEffect(() => {
     const el = transcript.current;
     if (el && active) el.scrollTop = el.scrollHeight;
   }, [history, active, note, extra]);
-  function speak() {
-    stop();
-    if (!sound || !response || !window.speechSynthesis) {
-      notice("Enable sound and use a browser with speech playback.");
-      return;
-    }
-    const line = (voice.current = new SpeechSynthesisUtterance(response.text));
-    line.lang = /[\u0900-\u097f]/.test(response.text) ? "hi-IN" : "en-IN";
-    line.onend = line.onerror = () => {
-      if (voice.current === line) {
-        voice.current = null;
-        read(false);
-        track.current?.duck(false);
-      }
-    };
-    track.current?.duck(true);
-    read(true);
-    speechSynthesis.speak(line);
-  }
   function dictate() {
     stop();
     if (!SpeechInput) {
@@ -197,8 +163,6 @@ export function Assistant({
     rec.onend = () => {
       if (mic.current === rec) {
         mic.current = null;
-        listen(false);
-        track.current?.duck(false);
       }
     };
     rec.onerror = () => {
@@ -208,8 +172,6 @@ export function Assistant({
       }
     };
     try {
-      track.current?.duck(true);
-      listen(true);
       rec.start();
     } catch {
       rec.onerror();
@@ -409,10 +371,6 @@ export function Assistant({
           ))}
           {response && !response.localOnly && (
             <div className="chat-tools">
-              <button onClick={speak}>
-                <Volume2 size={16} />
-                Read aloud
-              </button>
               {response.links.length > 0 && (
                 <>
                   {capability === "available" && (
@@ -495,6 +453,7 @@ export function Assistant({
           }}
         >
           <textarea
+            rows={1}
             aria-label={job ? "Job description" : "Ask a question"}
             placeholder={
               job ? "Paste job requirements for a local comparison" : "Ask about this portfolio…"
@@ -521,7 +480,7 @@ export function Assistant({
         <small>
           {job
             ? "Job matching stays in this tab."
-            : "Browser speech services may process audio or spoken text online. Review dictation before sending."}
+            : "Browser speech services may process dictation audio online. Review dictation before sending."}
         </small>
       </div>
     </dialog>

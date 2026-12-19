@@ -11,9 +11,11 @@ export async function checkContact({ sample, handle, latestCode, expire, fail, d
     for (const [width, height] of [
       [390, 844],
       [320, 568],
+      [667, 375],
+      [768, 1024],
       [1366, 768],
     ]) {
-      const phone = width < 500;
+      const phone = width <= 768;
       const p = await browser.newPage({
         viewport: { width, height },
         isMobile: phone,
@@ -33,18 +35,15 @@ export async function checkContact({ sample, handle, latestCode, expire, fail, d
         return route.fulfill({ status, json: data });
       });
       await p.goto("http://127.0.0.1:4175/#contact");
-      await p.waitForSelector(".world.rendered[data-stop=contact]");
+      await p.waitForSelector(".signal-form");
       await p.waitForSelector(".signal-form:not([inert])");
       const shot = async (name) => {
         await p.waitForTimeout(520);
         await p.screenshot({ path: out + width + name + ".jpg", quality: 86 });
         const visible = await form.locator(".response").evaluate((el) => {
           const r = el.getBoundingClientRect(),
-            top = document.querySelector(".skybar").getBoundingClientRect().bottom;
-          const world = document.querySelector(".world").getBoundingClientRect();
-          return (
-            r.top >= (innerWidth < 500 ? world.bottom : top) - 1 && r.bottom <= innerHeight + 1
-          );
+            top = document.querySelector(".topbar").getBoundingClientRect().bottom;
+          return r.top >= top - 1 && r.bottom <= innerHeight + 1;
         });
         assert.ok(visible, "Contact notice obscured at " + width + " on " + name);
       };
@@ -115,7 +114,7 @@ export async function checkContact({ sample, handle, latestCode, expire, fail, d
       assert.equal(await otp.inputValue(), valid);
       await press(submit);
       await form.locator(".signal-again").waitFor();
-      await form.locator(".signal-trace").waitFor();
+      await form.locator(".signal-success").waitFor();
       await shot("sent");
       assert.equal(delivered(), true);
       await press(".signal-again");

@@ -8,7 +8,16 @@ import profile from "../data/profile.json";
 import projects from "../data/projects.json";
 import skills from "../data/skills.json";
 import index from "../data/guide-index.json";
-import { ids } from "./flight";
+const ids = [
+  "hero",
+  "projects",
+  ...projects.map((p) => p.id),
+  "about",
+  "skills",
+  "experience",
+  "orbit",
+  "contact",
+];
 export const facts = index.rows;
 export const work = facts.filter((f) => f.project);
 const byId = (id: string) => facts.find((x) => x.id === id);
@@ -216,7 +225,7 @@ export function answer(input: string, memory: Memory = { related: [] }): Answer 
     return result("Returning to the previous stop.", [], { type: "back" }, true);
   if (has(/^(pause|resume|stop|continue|play|start)( the)? tour/))
     return result(
-      "Scroll up or down to explore at your own pace. Quick view takes you directly to a section.",
+      "Scroll up or down to explore at your own pace. Use the navigation links to jump to a section.",
     );
   if (has(/stop interview|end interview|^stop$/)) return result("Interview finished.");
   if (

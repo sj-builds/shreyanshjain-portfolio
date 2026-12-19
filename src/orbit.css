@@ -1,116 +1,233 @@
 @import "./contact.css";
+
+/* Lighting, orbital paths and viewport transitions */
+.starfield {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.orbit-plane {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+}
+.space:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse closest-side, #b0f4ff47, transparent 86%);
+  transition: opacity 0.42s;
+}
+.space[data-flying]:before {
+  opacity: 1;
+}
+.orbit-lines i:first-child {
+  border-width: 1.6px;
+}
+
+.satellite:is(:hover, :focus-visible) span {
+  box-shadow:
+    0 0 32px rgba(var(--light), 0.48),
+    inset 0 0 19px rgba(var(--light), 0.38);
+}
+.satellite:active span {
+  transform: scale(0.9);
+}
+.planet:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 43% 75% at 97% 8%, #6839ed38, transparent),
+    linear-gradient(115deg, #01040817 30%, transparent 70%);
+}
+.intro p {
+  width: 21em;
+  text-wrap: balance;
+}
+.intro p em {
+  color: #ecf4ff;
+  font-style: normal;
+}
+.intro h1 b:last-child {
+  background-image: linear-gradient(120deg, #fff 13%, #e3f0ff 49%, var(--ice) 110%);
+}
+.intro h1 b:last-child span {
+  position: relative;
+  display: inline-block;
+  color: var(--accent);
+  background: var(--accent);
+  width: 0.18em;
+  height: 0.18em;
+  border-radius: 50%;
+  margin-left: 0.05em;
+  font-size: 1em;
+  box-shadow:
+    inset 1px 2px 2px #ffffffab,
+    0 0 34px rgba(var(--glow), 0.42);
+  vertical-align: baseline;
+  overflow: hidden;
+  line-height: 0;
+  text-indent: -2em;
+}
+.availability {
+  letter-spacing: 0.15em;
+}
+.availability i {
+  background: var(--accent);
+}
+.ask {
+  position: relative;
+  isolation: isolate;
+  border-color: rgba(var(--glow), 0.37);
+  background: linear-gradient(115deg, #162a42bc, #0c162bab);
+  font-weight: 600;
+  box-shadow:
+    inset 0 1px #ffffff1c,
+    0 2px 30px rgba(var(--glow), 0.09);
+}
+.ask:hover {
+  box-shadow:
+    inset 0 1px #ffffff1c,
+    0 3px 32px rgba(var(--glow), 0.2);
+}
+.sound-toggle[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: rgba(var(--glow), 0.43);
+}
+.sound-toggle[aria-pressed="true"] svg path {
+  transform-origin: center;
+}
+
+@media (min-width: 801px) {
+  .topbar nav {
+    position: relative;
+  }
+  .topbar nav:before {
+    content: "";
+    position: absolute;
+    left: 0;
+    height: 37px;
+    transform-origin: left;
+    transform: translateX(var(--tab-x, 5px)) scaleX(var(--tab-scale, 0));
+    width: 100px;
+    border-radius: 34px;
+    background: #bddbff1e;
+    box-shadow: inset 0 0 0 1px #d2eaff29;
+    transition: transform 0.34s var(--ease);
+  }
+  .topbar nav a[aria-current] {
+    background: transparent;
+    box-shadow: none;
+  }
+  .topbar nav a:before,
+  .topbar nav a[aria-current]:before {
+    position: absolute;
+    transition: opacity 0.2s;
+    margin-right: 0;
+    left: 9px;
+    width: 5px;
+  }
+  .topbar nav a[aria-current]:before {
+    opacity: 1;
+  }
+  .topbar nav a {
+    padding: 0 clamp(20px, 1.72vw, 31px);
+  }
+}
+@media (min-width: 801px) and (max-width: 1060px) {
+  .bar-inner {
+    grid-template-columns: 1fr auto auto;
+    gap: 18px;
+  }
+  .topbar nav {
+    margin-right: 0;
+  }
+  .topbar nav a {
+    font-size: 0.84rem;
+    padding: 0 15px;
+  }
+  .topbar nav a:before,
+  .topbar nav a[aria-current]:before {
+    left: 6px;
+  }
+  .bar-controls {
+    gap: 7px;
+  }
+  .bar-controls .motion-switch {
+    width: 39px;
+    height: 39px;
+  }
+  .bar-controls .talk {
+    font-size: 0.84rem;
+    padding-inline: 15px;
+  }
+}
+@media (max-width: 800px) {
+  .bar-controls {
+    gap: 9px;
+  }
+  .inside .intro p {
+    max-width: 24em;
+    width: auto;
+  }
+  .satellite span {
+    backdrop-filter: none;
+  }
+}
+@media (max-width: 420px) {
+  .bar-controls {
+    gap: 6px;
+  }
+  .bar-controls .talk {
+    padding-inline: 12px;
+    gap: 5px;
+  }
+  .bar-controls .sound-toggle,
+  .bar-controls .motion-switch {
+    width: 37px;
+    height: 37px;
+  }
+  .ground .ask {
+    font-size: 0.8rem;
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 355px) {
+  .bar-controls {
+    gap: 4px;
+  }
+  .bar-controls .talk {
+    padding-inline: 9px;
+  }
+  .bar-controls .talk svg {
+    display: none;
+  }
+  .ground .ask {
+    font-size: 0.75rem;
+    padding-inline: 9px;
+  }
+}
+@media (forced-colors: active) {
+  .intro h1 b:last-child {
+    background: none;
+  }
+}
 /* Project inspection */
 .work button:after {
   z-index: 4;
-}
-.work:active .art img {
-  scale: 0.97;
-}
-.art img {
-  transition:
-    scale 0.3s,
-    transform 0.74s var(--ease);
-}
-@supports (animation-timeline: view()) {
-  [data-motion="on"] .work .art img {
-    animation: orbit-arrival linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 100%;
-  }
-}
-@keyframes orbit-arrival {
-  from {
-    scale: 0.82;
-    rotate: -5deg;
-  }
-  to {
-    scale: 1;
-    rotate: 0deg;
-  }
-}
-.detail:has(.expanded-view) {
-  width: 96vw;
-  max-width: 1600px;
-  max-height: 95dvh;
-}
-.detail:has(.expanded-view) article {
-  display: block;
-}
-.expanded-view {
-  height: 92dvh;
-  min-height: 0;
-  border: 0;
-  background:
-    radial-gradient(ellipse at 50% 49%, rgba(var(--light), 0.22), transparent 68%), var(--base);
-}
-.expanded-view + .story {
-  display: none;
-}
-.detail:has(.expanded-view) .model-nav {
-  color: white;
-}
-.viewer {
-  animation: viewer-enter 0.48s var(--ease);
-}
-@keyframes viewer-enter {
-  from {
-    opacity: 0.45;
-    transform: scale(0.95);
-  }
-}
-.viewer canvas:not([hidden]) {
-  cursor: grab;
-}
-.viewer .turntable:active canvas {
-  cursor: grabbing;
-}
-/* Reserve the controls' space and crossfade the existing poster only after the first draw. */
-.viewer[data-render="loading"]::after {
-  content: "";
-  flex: none;
-  height: 50px;
-}
-@media (max-width: 850px) {
-  .viewer[data-render="loading"]::after {
-    height: 47px;
-  }
-}
-.viewer .turntable img {
-  pointer-events: none;
-  transition: opacity 140ms ease-out;
-}
-.viewer:is([data-render="hardware"], [data-render="software"]) .turntable img {
-  opacity: 0;
-}
-.viewer .turntable canvas:not([hidden]) {
-  animation: model-reveal 140ms ease-out;
-}
-@keyframes model-reveal {
-  from {
-    opacity: 0;
-  }
 }
 .detail,
 .panel {
   background-color: color-mix(in srgb, var(--base) 91%, transparent);
 }
-.model-tools button:active,
 .model-nav button:active {
   background: rgba(var(--glow), 0.13);
-}
-@media (max-width: 420px) {
-  .model-tools button {
-    width: 36px;
-    height: 39px;
-  }
-  .model-tools .xray {
-    padding-inline: 9px;
-  }
-}
-@media (max-width: 330px) {
-  .model-tools button {
-    width: 32px;
-  }
 }
 .lab {
   margin-top: clamp(52px, 7vw, 118px);
@@ -188,7 +305,6 @@
   transform: rotate(135deg);
 }
 .lab details[open] > div {
-  animation: enter 0.39s var(--ease);
   padding: 0 24px 28px 44px;
   max-width: 78ch;
 }
@@ -215,211 +331,126 @@
     padding: 0 0 22px;
   }
 }
-/* Conversation */
-.assistant .panel-inner {
-  display: flex;
-  flex-direction: column;
-  max-height: 89dvh;
-}
-.assistant .panel-inner h3 {
-  margin-bottom: 14px;
-}
-.local-label {
-  font: normal 0.65rem var(--mono);
-  color: var(--accent);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  border-radius: 24px;
-  border: 1px solid rgba(var(--glow), 0.23);
-  padding: 6px 9px;
-}
-.assistant .switcher button:last-child:not([aria-pressed]) {
-  margin-left: auto;
-}
-.transcript {
-  position: relative;
-  overflow: auto;
-  scrollbar-width: thin;
-  max-height: 40dvh;
-  min-height: 70px;
-  overscroll-behavior: contain;
-  scrollbar-color: rgba(var(--glow), 0.23) transparent;
-}
-.assistant p {
-  font-size: 0.95rem;
-  line-height: 1.58;
-}
-.assistant .turn {
-  animation: enter 0.34s var(--ease);
-  padding: 16px 10px 2px 0;
-  overflow-wrap: anywhere;
-}
-.assistant .question {
-  width: fit-content;
-  max-width: 88%;
-  margin-left: auto;
-  background: rgba(var(--glow), 0.13);
-  border-radius: 16px 16px 3px 16px;
-  padding: 10px 14px;
-  font-size: 0.9rem;
-  line-height: 1.45;
-}
-.reply {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 10px;
-  margin-top: 16px;
-}
-.reply svg {
-  color: var(--accent);
-  margin-top: 3px;
-}
-.assistant .reply p {
-  white-space: pre-line;
-  margin: 0;
-}
-.references {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0 14px;
-  padding-left: 28px;
-  margin-top: 6px;
-}
-.references .github-link {
-  font-size: 0.83rem;
-  color: var(--accent);
-  min-height: 38px;
-  gap: 6px;
-}
-.references aside {
-  font-size: 0.89rem;
-  line-height: 1.55;
-  color: #ccd9ee;
-}
-.references .speak {
-  margin-left: auto;
-}
-.assistant .suggestions {
-  margin-top: 12px;
-}
-.assistant .prompt {
-  margin-top: 15px;
-}
-.assistant .prompt :is(input, textarea) {
-  flex: 1;
-  font-size: 1rem;
-}
-.assistant .prompt textarea {
-  resize: vertical;
-  max-height: 25dvh;
-}
-.assistant .prompt button:disabled {
-  opacity: 0.52;
-}
-@media (max-height: 585px) {
-  .assistant .panel-inner {
-    padding-block: 14px;
-  }
-  .assistant .panel-inner h3 {
-    margin-bottom: 1px;
-    font-size: 1.24rem;
-  }
-  .assistant .switcher button {
-    padding-block: 6px;
-  }
-  .assistant .suggestions {
-    display: none;
-  }
-  .assistant .prompt {
-    margin-top: 6px;
-  }
-  .assistant small {
-    font-size: 0.7rem;
-    margin-top: 4px;
-  }
-  .assistant .prompt textarea {
-    height: 54px;
-  }
-}
-@media (max-width: 385px) {
-  .assistant .suggestions button {
-    font-size: 0.76rem;
-    padding: 8px 9px;
-  }
-  .assistant .panel-inner {
-    padding-inline: 15px;
-  }
-  .assistant .switcher button {
-    font-size: 0.8rem;
-    padding-inline: 7px;
-  }
-}
-dialog[data-leaving]::backdrop {
-  animation: fade-back 0.18s ease-out both;
-}
-@keyframes fade-back {
-  to {
-    opacity: 0;
-  }
-}
 .bar-controls .talk[aria-current] {
   border-color: var(--accent);
   color: var(--accent);
 }
-@media (prefers-reduced-motion: no-preference) {
-  [data-motion="on"] .panel[open]::backdrop,
-  [data-motion="on"] .detail[open]::backdrop {
-    animation: backdrop-enter 0.32s ease-out;
-  }
-  [data-motion="on"] dialog[open][data-leaving]::backdrop {
-    animation: fade-back 0.18s ease-out both;
-  }
+/* One continuous flight. The dialog and scene start on the same paint. */
+[data-motion="on"] .portfolio {
+  --visor-duration: 400ms;
 }
-@keyframes backdrop-enter {
-  from {
+/* A bubble can still be in view when the hero is partially scrolled away. */
+[data-motion="on"] #hero:has(.space[data-flying]) {
+  overflow: clip visible;
+  z-index: 1;
+}
+/* Retain the timelines at their final frame so closing can reverse them in sync. */
+[data-motion="on"] .space[data-flying] {
+  transform-origin: var(--visor-origin);
+  will-change: transform;
+  animation: visor-flight var(--visor-duration) linear both;
+}
+[data-motion="on"] .space[data-flying] .satellite {
+  animation: visor-bubbles var(--visor-duration) ease-out both;
+}
+[data-motion="on"] .space[data-flying] + .inside {
+  animation: visor-copy var(--visor-duration) ease-out both;
+}
+[data-motion="on"] .space[data-flying] .visor-image {
+  animation: visor-reflection var(--visor-duration) var(--ease) both;
+
+  transition: none;
+}
+[data-motion="on"] .detail.from-bubble[open]:not([data-leaving]) {
+  animation: visor-reveal var(--visor-duration) linear both;
+}
+[data-motion="on"] .detail.from-bubble[open]:not([data-leaving])::backdrop {
+  background: #020613;
+  animation: visor-backdrop var(--visor-duration) linear both;
+}
+.detail[data-returning] article {
+  pointer-events: none;
+}
+@keyframes visor-flight {
+  0% {
+    translate: 0 0;
+    transform: scale(1);
+  }
+  43%,
+  72% {
+    translate: var(--visor-center);
+  }
+  45% {
+    opacity: 1;
+  }
+  72% {
+    transform: scale(var(--visor-zoom));
+    opacity: 0;
+  }
+  73% {
+    transform: none;
+    translate: none;
     opacity: 0;
   }
 }
-/* Keep the hit areas still while the artwork drifts inside them. */
-.rig .satellite {
-  animation-name: none;
-}
-.satellite span {
-  animation: orb-drift 5.5s ease-in-out infinite alternate;
-  animation-delay: inherit;
-}
-.satellite:is(:hover, :focus-visible, .held) span,
-.dragging .satellite span {
-  animation-play-state: paused;
-}
-.pilot.ready {
-  transition: none;
-}
-@keyframes orb-drift {
-  from {
-    translate: 0 -7%;
+@keyframes visor-reflection {
+  0% {
+    opacity: 0;
+    scale: 1;
   }
-  to {
-    translate: 0 7%;
+  25% {
+    opacity: 0.87;
+  }
+  58%,
+  100% {
+    scale: 1.54;
+  }
+}
+@keyframes visor-bubbles {
+  0% {
+    opacity: 1;
+  }
+  24%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes visor-copy {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  25%,
+  78% {
+    opacity: 0;
+  }
+}
+@keyframes visor-reveal {
+  0%,
+  39% {
+    transform: scale(0.54);
+    opacity: 0;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes visor-backdrop {
+  0%,
+  35% {
+    opacity: 0;
+  }
+  70%,
+  79% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.87;
   }
 }
 
-html:has(dialog[open]) .work .art img,
-html:has(dialog[open]) .work .axis b {
-  animation-play-state: paused;
-}
-.track-title {
-  display: grid;
-  gap: 3px;
-  text-align: left;
-}
-.panel .track-title small {
-  font-size: 0.79rem;
-  margin: 0;
-  color: var(--muted);
-}
-.music-level {
+.effects-level {
   display: flex;
   align-items: center;
   font-size: 0.84rem;
@@ -427,14 +458,14 @@ html:has(dialog[open]) .work .axis b {
   padding: 0 0 14px;
   color: var(--muted);
 }
-.music-level input {
+.effects-level input {
   min-width: 0;
   flex: 1;
   height: 28px;
   accent-color: var(--accent);
   cursor: pointer;
 }
-.music-level span {
+.effects-level span {
   min-width: 4ch;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -555,31 +586,6 @@ html:has(dialog[open]) .work .axis b {
     background: linear-gradient(transparent, var(--base));
   }
 }
-
-/* Keep timelines alive and ready to resume, with no animation work offscreen. */
-[data-motion="on"] #about:not(.in-view) .eclipse,
-[data-motion="on"] #about:not(.in-view) .eclipse i,
-[data-motion="on"] #about:not(.in-view) .eclipse i::after,
-[data-motion="on"] #experience:not(.in-view) .position div:first-child::before,
-[data-motion="on"] #contact:not(.in-view)::before,
-html:has(dialog[open]) :is(.eclipse, .eclipse i),
-html:has(dialog[open]) .eclipse i::after,
-html:has(dialog[open]) .position div:first-child::before,
-html:has(dialog[open]) #contact::before {
-  animation-play-state: paused;
-}
-.dust b {
-  will-change: opacity;
-}
-
-.assistant .references .evidence {
-  margin-top: 12px;
-  width: 100%;
-}
-.assistant .references .evidence p {
-  border-left: 2px solid var(--accent);
-  padding-left: 14px;
-  white-space: pre-line;
-  font-size: 0.89rem;
-  margin-top: 13px;
+.space {
+  contain: paint;
 }

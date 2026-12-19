@@ -1,40 +1,131 @@
 import { useEffect, useRef } from "react";
-import { Hand } from "lucide-react";
-import { camera, type State } from "@/lib/camera";
-export function Orbit({ state, change }: { state: State; change: (i: number) => void }) {
-  const el = useRef<HTMLDivElement>(null),
-    current = useRef(state),
-    ref = useRef<ReturnType<typeof camera> | null>(null);
+import type { CSSProperties, PointerEvent } from "react";
+import projects from "@/data/projects.json";
+import { artwork } from "@/lib/artwork";
+
+type Launch = (index: number, bubble: HTMLButtonElement) => void;
+
+function Bubble({ index, launch }: { index: number; launch: Launch }) {
+  const work = projects[index];
+  const ref = useRef<HTMLButtonElement>(null);
+  const drag = useRef<{
+    x: number;
+    y: number;
+    left: number;
+    top: number;
+    right: number;
+    bottom: number;
+  } | null>(null);
+  const moved = useRef(false);
+
   useEffect(() => {
-    current.current = state;
-    ref.current?.refresh();
-  }, [state]);
-  useEffect(() => {
-    const instance = camera(el.current!, () => current.current, change);
-    ref.current = instance;
-    return () => {
-      instance.close();
-      ref.current = null;
+    const button = ref.current!;
+    const reset = () => {
+      button.style.removeProperty("--dx");
+      button.style.removeProperty("--dy");
+      button.classList.remove("held");
+      drag.current = null;
     };
-  }, [change]);
-  const wave = () => window.dispatchEvent(new Event("sj-wave"));
+    window.addEventListener("resize", reset);
+    return () => window.removeEventListener("resize", reset);
+  }, []);
+
+  function start(e: PointerEvent<HTMLButtonElement>) {
+    moved.current = false;
+    if (!e.isPrimary || e.button !== 0 || e.pointerType === "touch") return;
+    const button = e.currentTarget;
+    const rect = button.getBoundingClientRect();
+    const area = button.parentElement!.getBoundingClientRect();
+    const dx = parseFloat(button.style.getPropertyValue("--dx")) || 0;
+    const dy = parseFloat(button.style.getPropertyValue("--dy")) || 0;
+    drag.current = {
+      x: e.clientX - dx,
+      y: e.clientY - dy,
+      left: Math.max(4, area.left - rect.width / 2) - rect.left + dx,
+      right: Math.min(innerWidth - 4, area.right + rect.width / 2) - rect.right + dx,
+      top: area.top - rect.top + dy,
+      bottom: area.bottom - rect.bottom + dy,
+    };
+    button.setPointerCapture(e.pointerId);
+  }
+  function move(e: PointerEvent<HTMLButtonElement>) {
+    const d = drag.current;
+    const button = e.currentTarget;
+    if (!d || !button.hasPointerCapture(e.pointerId)) return;
+    const x = e.clientX - d.x,
+      y = e.clientY - d.y;
+    if (
+      !moved.current &&
+      Math.hypot(
+        x - (parseFloat(button.style.getPropertyValue("--dx")) || 0),
+        y - (parseFloat(button.style.getPropertyValue("--dy")) || 0),
+      ) < 5
+    )
+      return;
+    moved.current = true;
+    button.classList.add("held");
+    button.style.setProperty("--dx", Math.max(d.left, Math.min(x, d.right)) + "px");
+    button.style.setProperty("--dy", Math.max(d.top, Math.min(y, d.bottom)) + "px");
+  }
+
   return (
-    <div ref={el} className="world">
-      <div className="tour-sky" />
-      <div className="nebula" aria-hidden="true" />
-      <div className="sunrise" aria-hidden="true" />
-      <div className="deck" aria-hidden="true">
-        <div />
-        <i />
+    <button
+      ref={ref}
+      type="button"
+      className={"satellite s" + index}
+      data-work={work.id}
+      aria-haspopup="dialog"
+      aria-label={"Explore " + work.title}
+      style={{ "--light": work.accent } as CSSProperties}
+      onPointerDown={start}
+      onPointerMove={move}
+      onLostPointerCapture={(e) => {
+        drag.current = null;
+        e.currentTarget.classList.remove("held");
+      }}
+      onClick={(e) => {
+        if (!moved.current || !e.detail) launch(index, e.currentTarget);
+      }}
+    >
+      <span>
+        <img src={artwork(work)} width="900" height="545" alt="" draggable={false} />
+      </span>
+      <b>{work.title}</b>
+    </button>
+  );
+}
+
+export function Orbit({ launch }: { launch: Launch }) {
+  return (
+    <div className="space">
+      <i className="zenith" aria-hidden="true" />
+      <picture className="planet">
+        <source media="(max-width: 800px)" srcSet="/orbit/earth-small.webp" />
+        <img src="/orbit/earth.webp" fetchPriority="high" alt="" />
+      </picture>
+      <div className="rig">
+        <div className="orbit-plane">
+          <div className="orbit-lines" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </div>
+          <div className="float">
+            <div className="visor-image" aria-hidden="true" />
+            <img
+              className="poster"
+              alt="Astronaut floating above Earth"
+              fetchPriority="high"
+              width={1248}
+              height={1248}
+              src="/orbit/pilot.webp"
+            />
+          </div>
+          {projects.map((work, index) => (
+            <Bubble key={work.id} index={index} launch={launch} />
+          ))}
+        </div>
       </div>
-      <div className="suit-poster" aria-hidden="true">
-        <img src="/orbit/pilot.webp" width="1248" height="1248" alt="" />
-      </div>
-      <canvas className="camera" aria-hidden="true" />
-      <i hidden className="spark" />
-      <button className="greet" onFocus={wave} onMouseEnter={wave} onClick={wave}>
-        <Hand size={16} /> Say hello
-      </button>
     </div>
   );
 }

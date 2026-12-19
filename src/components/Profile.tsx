@@ -1,133 +1,86 @@
+import { BadgeCheck, FileText } from "lucide-react";
 import profile from "@/data/profile.json";
 import certs from "@/data/certifications.json";
 import skills from "@/data/skills.json";
-import projects from "@/data/projects.json";
-import lab from "@/data/lab.json";
 import { ResumeLink } from "./Identity";
-import type { Demo, SetDemo } from "@/lib/flight";
-const sockets = [
-  ["Backend", "resumeiq", "Prisma · PostgreSQL · REST APIs"],
-  ["AI", "city", "Human review · Role-based access"],
-  ["Data", "air", "Python · Pandas · Streamlit"],
-  ["Interfaces", "eco", "React · TypeScript · Responsive design"],
-];
-export function Profile({ d, set }: { d: Demo; set: SetDemo }) {
-  const [topic, id, decision] = sockets[d.skill],
-    item = projects.find((p) => p.id === id)!;
-  const role = profile.experience[d.role];
+
+export function About() {
   return (
-    <>
-      <section className="stop" id="about">
-        <div className="copy">
-          <small className="kicker">About / New Delhi</small>
-          <h2 tabIndex={-1}>Behind the suit</h2>
-          <p>
-            I’m Shreyansh Jain, a BCA student at Maharaja Agrasen Institute of Management Studies
-            (MAIMS).
+    <section className="band" id="about" aria-labelledby="about-title">
+      <div className="eclipse" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
+      <div className="wrap block-section split">
+        <div className="reveal">
+          <h2 id="about-title">
+            About me<span>.</span>
+          </h2>
+          <p className="lead">
+            I’m Shreyansh, a BCA student at Maharaja Agrasen Institute of Management Studies in New
+            Delhi.
           </p>
           <p>{profile.about}</p>
-          <div className="row">
-            <button aria-expanded={d.note} onClick={() => set({ note: !d.note })}>
-              Campus notebook
-            </button>
+          <p>{profile.leadership}</p>
+          <div id="resume" className="actions">
             <ResumeLink />
+            <a className="github-link" href={profile.resume.url} target="_blank" rel="noreferrer">
+              <FileText size={17} />
+              View PDF
+            </a>
           </div>
-          {d.note && <p>{profile.leadership}</p>}
         </div>
-      </section>
-      <section className="stop" id="skills">
-        <div className="copy">
-          <small className="kicker">Skills / Workbench</small>
-          <h2 tabIndex={-1}>How I build</h2>
-          <div className="switches">
-            {sockets.map(([title], i) => (
-              <button key={title} aria-pressed={d.skill === i} onClick={() => set({ skill: i })}>
-                {title}
-              </button>
-            ))}
-          </div>
-          <div className="evidence-note">
-            <h3>
-              {topic} · {item.title}
-            </h3>
-            <p>{decision}</p>
-            <a href={"#" + id}>View project ↓</a>
-          </div>
-          <details>
-            <summary>Full toolkit</summary>
-            {skills.map((s) => (
-              <p key={s.category}>
-                <strong>{s.category}</strong>
-                <br />
-                {s.items}
-              </p>
-            ))}
-          </details>
-          <details id="lab">
-            <summary>Project lab</summary>
-            {lab.map((p) => (
-              <div key={p.id} id={p.id}>
-                <h3>
-                  {p.title} · {p.role}
-                </h3>
-                {p.repo && (
-                  <a
-                    className="lab-link"
-                    href={"https://github.com/sj-builds/" + p.repo}
-                    rel="noopener noreferrer"
-                    target="_blank"
-                  >
-                    GitHub ↗
-                  </a>
-                )}
-              </div>
-            ))}
-          </details>
+        <div id="skills" className="skill-list reveal">
+          <h3>My toolkit</h3>
+          {skills.map((skill) => (
+            <div className="skill" key={skill.category}>
+              <h4>{skill.category}</h4>
+              <p>{skill.items}</p>
+            </div>
+          ))}
         </div>
-      </section>
-      <section className="stop" id="experience">
-        <div className="copy">
-          <small className="kicker">Experience & education</small>
-          <h2 tabIndex={-1}>My timeline</h2>
-          <div className="rail">
-            {profile.experience.map((e, i) => (
-              <button key={e.title} aria-pressed={i === d.role} onClick={() => set({ role: i })}>
-                {e.org.split(" · ")[0]}
-              </button>
-            ))}
+      </div>
+    </section>
+  );
+}
+
+export function Experience() {
+  return (
+    <section
+      className="block-section wrap journey"
+      id="experience"
+      aria-labelledby="experience-title"
+    >
+      <h2 className="reveal" id="experience-title">
+        Experience<span>.</span>
+      </h2>
+      {profile.experience.map((job) => (
+        <article className="position reveal" key={job.title}>
+          <div>{job.period}</div>
+          <div>
+            <h3>{job.title}</h3>
+            <strong>{job.org}</strong>
           </div>
-          <div className="evidence-note" role="status">
-            <small>
-              {role.title.startsWith("Bachelor")
-                ? "Education"
-                : role.title.includes("Member")
-                  ? "Student leadership"
-                  : "Internship"}{" "}
-              · {role.period}
-            </small>
-            <h3>{role.title}</h3>
-            <p>{role.org}</p>
-            <p>{role.summary}</p>
-          </div>
-          <details>
-            <summary>Chronological list</summary>
-            {[...profile.experience].reverse().map((e) => (
-              <p key={e.title}>
-                {e.period} · {e.title} · {e.org}
-              </p>
-            ))}
-          </details>
-          <details id="certs">
-            <summary>Certifications</summary>
-            {certs.map((c) => (
-              <p key={c.title}>
-                {c.title} · {c.issuer} · {c.year}
-              </p>
-            ))}
-          </details>
-          <ResumeLink />
-        </div>
-      </section>
-    </>
+          <p>{job.summary}</p>
+        </article>
+      ))}
+      <details id="certs" className="credentials reveal">
+        <summary>
+          <BadgeCheck />
+          Certifications
+          <span />
+        </summary>
+        <ul>
+          {certs.map((cert) => (
+            <li key={cert.title}>
+              <strong>{cert.title}</strong>
+              <span>{cert.issuer}</span>
+              <span>{cert.year}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </section>
   );
 }

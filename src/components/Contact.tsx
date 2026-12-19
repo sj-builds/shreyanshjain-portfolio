@@ -16,11 +16,10 @@ import profile from "@/data/profile.json";
 import { contactEndpoint } from "@/lib/contactMode";
 import { useOnline } from "@/lib/offline";
 import { playCue } from "@/lib/effects";
-import { ContactOrbit } from "./ContactOrbit";
 
 type Challenge = { id: string; email: string; message: string; expires: number; resend: number };
 
-export function Contact({ active: visible = false }: { active?: boolean }) {
+export function Contact() {
   const online = useOnline();
   const [copied, setCopied] = useState("");
   const [challenge, setChallenge] = useState<Challenge>();
@@ -65,15 +64,45 @@ export function Contact({ active: visible = false }: { active?: boolean }) {
   useEffect(() => {
     if (!delivered) return;
     const frame = requestAnimationFrame(() => {
-      if (!form.current?.closest(".in-view")) return;
-      form.current.querySelector<HTMLElement>(".signal-again")?.focus({ preventScroll: true });
+      form.current?.querySelector<HTMLElement>(".signal-again")?.focus({ preventScroll: true });
       status.current?.scrollIntoView({ block: "center", behavior: "instant" });
     });
     return () => cancelAnimationFrame(frame);
   }, [delivered]);
+  // Some mobile browsers leave the document height unchanged when the keyboard opens.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    let frame = 0;
+    function revealField() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const field = document.activeElement;
+        if (
+          !viewport ||
+          viewport.scale !== 1 ||
+          !(field instanceof HTMLElement) ||
+          !form.current?.contains(field) ||
+          !field.matches("input,textarea")
+        )
+          return;
+        const rect = field.getBoundingClientRect();
+        const bottom = viewport.offsetTop + viewport.height - 12;
+        const top = viewport.offsetTop + 12;
+        if (rect.bottom > bottom && rect.height < bottom - top)
+          window.scrollBy({ top: rect.bottom - bottom, behavior: "instant" });
+        else if (rect.top < top) window.scrollBy({ top: rect.top - top, behavior: "instant" });
+      });
+    }
+    viewport.addEventListener("resize", revealField);
+    return () => {
+      viewport.removeEventListener("resize", revealField);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
   // Keep the recovery actions visible on compact screens.
   useEffect(() => {
-    if (!failure || !notice || !visible) return;
+    if (!failure || !notice) return;
     const frame = requestAnimationFrame(() => {
       const el = status.current;
       if (!el) return;
@@ -84,7 +113,7 @@ export function Contact({ active: visible = false }: { active?: boolean }) {
       if (needed > 0) window.scrollBy({ top: Math.ceil(needed), behavior: "instant" });
     });
     return () => cancelAnimationFrame(frame);
-  }, [failure, notice, visible, challenge]);
+  }, [failure, notice, challenge]);
   async function preflight() {
     if (!online || checked.current) return;
     checked.current = true;
@@ -236,7 +265,6 @@ export function Contact({ active: visible = false }: { active?: boolean }) {
         form.current?.reset();
         setMessageLength(0);
         setDelivered(true);
-        window.dispatchEvent(new Event("sj-delivered"));
         playCue("delivered");
         setNotice("Email verified. I’ve received your message and I’ll contact you shortly.");
       } else throw new Error("Unexpected reply");
@@ -275,12 +303,8 @@ export function Contact({ active: visible = false }: { active?: boolean }) {
     void send(challenge ? "verify" : "request");
   }
   return (
-    <section
-      id="contact"
-      className={visible ? "stop in-view" : "stop"}
-      aria-labelledby="contact-title"
-    >
-      <div className="copy contact-copy">
+    <section id="contact" className="band" aria-labelledby="contact-title">
+      <div className="wrap block-section split contact-copy">
         <div className="contact-text">
           <h2 id="contact-title" tabIndex={-1}>
             Let’s talk<span id="contact-period">.</span>
@@ -318,7 +342,6 @@ export function Contact({ active: visible = false }: { active?: boolean }) {
           aria-busy={!!busy}
         >
           <div className="signal-sky">
-            <ContactOrbit delivered={delivered} />
             <div
               className="signal-caption"
               key={delivered ? "sent" : challenge ? "verify" : "draft"}

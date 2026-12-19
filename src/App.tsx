@@ -1,25 +1,17 @@
-import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { playCue } from "./lib/effects";
-import { useMusic } from "./lib/music";
-import { cueFor, vibrate } from "./lib/feedback";
-import { NavBar, Quick } from "./components/NavBar";
-import { Hero as HeroView } from "./components/Hero";
-import { Orbit } from "./components/Orbit";
-import { Projects as ProjectsView } from "./components/Projects";
-import { Profile as ProfileView } from "./components/Profile";
-import { Contact as ContactView } from "./components/Contact";
-import { Controls } from "./components/Controls";
-import { SocialLinks as SocialLinksView } from "./components/Identity";
-import { Assistant as AssistantView } from "./components/Assistant";
-import { ids, initial, chapterFrom, type Demo } from "./lib/flight";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { playCue, useEffects } from "./lib/effects";
+import { Assistant } from "./components/Assistant";
 import type { Action } from "./lib/guide";
-import { createScroll } from "./lib/scroll";
-const Hero = memo(HeroView);
-const Profile = memo(ProfileView);
-const Projects = memo(ProjectsView);
-const Contact = memo(ContactView);
-const SocialLinks = memo(SocialLinksView);
-const Assistant = memo(AssistantView, (prev, next) => !prev.active && !next.active);
+import { cueFor, vibrate } from "./lib/feedback";
+import { NavBar } from "./components/NavBar";
+import { Hero } from "./components/Hero";
+import { Projects, type ProjectDialogHandle } from "./components/Projects";
+import { About, Experience } from "./components/Profile";
+import { Contact } from "./components/Contact";
+import { Logo, SocialLinks } from "./components/Identity";
+
+import { Controls } from "./components/Controls";
+import projects from "@/data/projects.json";
 function enabled(key: string, defaultValue: boolean) {
   if (typeof window === "undefined") return defaultValue;
   try {
@@ -68,342 +60,151 @@ export function App() {
   const [enabledMotion, setMotion] = useState(savedMotion);
   const motion = interactive && enabledMotion;
 
-  const [index, change] = useState(0),
-    [d, update] = useState(initial),
-    [panel, popup] = useState<"quick" | "settings" | "projects" | null>(null);
-  const [chat, open] = useState(false),
-    [brief, request] = useState(0),
-    [listening, listen] = useState(false),
-    [reading, read] = useState(false);
-  const [theme, setTheme] = useState(savedTheme),
-    [haptics, touch] = useState(() => enabled("sj-touch", true));
-  const { sound, toggleSound, getVolume, setVolume, error, track } = useMusic();
-  const [scroller] = useState(createScroll);
-  const interrupt = scroller.cancel;
-  const restore = useRef<HTMLElement | null>(null),
-    previous = useRef<{ y: number; d: Demo; hash: string; focus: HTMLElement | null }[]>([]);
-  const set = useCallback((part: Partial<Demo>) => update((old) => ({ ...old, ...part })), []);
-  const go = useCallback(
-    (id: string, instant = false, push = true, focus = true) => {
-      const el = document.getElementById(id);
-      if (!el || !ids.includes(id)) return;
-      interrupt();
-      popup(null);
-      if (push && location.hash !== "#" + id) {
-        const visible = document.querySelector<HTMLElement>(".world")?.dataset.stop;
-        if (visible && visible !== id && !location.hash.startsWith("#case/")) {
-          history.replaceState({ at: scrollY, viewport: innerHeight }, "", "#" + visible);
-        }
-        history.pushState({}, "", "#" + id);
-      }
-      scroller.to(
-        el.offsetTop,
-        !instant && document.documentElement.dataset.motion === "on",
-        () => {
-          if (focus) el.querySelector<HTMLElement>("h1,h2")?.focus({ preventScroll: true });
-        },
-      );
-    },
-    [scroller, interrupt],
-  );
-  const route = useCallback(
-    (animate = false) => {
-      const hash = location.hash,
-        id = chapterFrom(hash);
-      if (hash === "#case/vault" || hash === "#projects") {
-        history.replaceState({}, "", "#projects");
-        popup("projects");
-        return;
-      }
-      if (hash.startsWith("#case/")) history.replaceState({}, "", "#" + id);
-      popup(null);
-      open(false);
-      if (hash === "#lab" || hash === "#certs") {
-        document.getElementById(hash.slice(1))?.setAttribute("open", "");
-        go(hash === "#lab" ? "skills" : "experience", !animate, false);
-        return;
-      }
-      go(id, true, false, false);
-    },
-    [go],
-  );
+  const [theme, setTheme] = useState(savedTheme);
+  const [haptics, setHaptics] = useState(() => enabled("sj-touch", true));
+  const [panel, popup] = useState<"settings" | "guide" | null>(null);
+  const viewer = useRef<ProjectDialogHandle>(null);
+  const trail = useRef<number[]>([]);
+  const { sound, toggleSound, error } = useEffects();
   useEffect(() => {
-    if (!interactive) return;
-    const prev = history.scrollRestoration;
-    history.scrollRestoration = "manual";
-    if (location.hash) route();
-    const hide = () => {
-      if (document.hidden) interrupt();
-    };
-    const pop = () => {
-      interrupt();
-      route();
-      const saved = history.state;
-      if (Number.isFinite(saved?.at) && saved.viewport === innerHeight)
-        scrollTo({ top: saved.at, behavior: "instant" });
-    };
+    const update = () => setMotion(savedMotion());
+    // Preserve earlier links to project detail pages.
+    function followLegacyLink() {
+      const hash = location.hash;
+      if (!hash.startsWith("#case/") && hash !== "#vault" && hash !== "#orbit") return;
+      const id = hash.slice(6);
+      const target =
+        hash === "#orbit" ? "hero" : projects.some((p) => p.id === id) ? id : "projects";
+      history.replaceState(history.state, "", "#" + target);
+      document.getElementById(target)?.scrollIntoView({ behavior: "instant" });
+    }
+    followLegacyLink();
+    window.addEventListener("hashchange", followLegacyLink);
+    preference?.addEventListener("change", update);
     const key = (e: KeyboardEvent) => {
       if (
-        e.metaKey ||
+        e.key !== "/" ||
         e.ctrlKey ||
         e.altKey ||
-        e.defaultPrevented ||
+        e.metaKey ||
         document.querySelector("dialog[open]") ||
-        (e.target as Element).closest(
-          e.key === "/"
-            ? "input:not([type=range]),textarea,select,[contenteditable]"
-            : "input,textarea,select,[contenteditable]",
-        )
+        (e.target as Element)?.closest?.("input,textarea,[contenteditable]")
       )
         return;
-      if (
-        [
-          " ",
-          "ArrowUp",
-          "ArrowDown",
-          "PageUp",
-          "PageDown",
-          "Home",
-          "End",
-          "Escape",
-          "ArrowLeft",
-          "ArrowRight",
-          "/",
-        ].includes(e.key)
-      )
-        interrupt();
-      if (e.key === "/") {
-        e.preventDefault();
-        open(true);
-        playCue("orbit");
-        restore.current = document.activeElement as HTMLElement;
-      }
-      if (e.key === "Escape") {
-        open(false);
-        popup(null);
-      }
-      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-        const i = ids.indexOf(
-          document.querySelector<HTMLElement>(".world")?.dataset.stop ?? "hero",
-        );
-        const id = ids[i + (e.key === "ArrowRight" ? 1 : -1)];
-        if (id) {
-          e.preventDefault();
-          go(id);
-        }
-      }
+      e.preventDefault();
+      popup("guide");
     };
-    const settings = () => setMotion(savedMotion());
-    preference?.addEventListener("change", settings);
-    const controller = new AbortController(),
-      { signal } = controller;
-    for (const type of ["touchstart", "pointerdown", "focusin"])
-      window.addEventListener(
-        type,
-        (e) => {
-          const el = e.target;
-          if (type !== "focusin" || (el instanceof Element && el.matches("textarea,input,select")))
-            interrupt();
-        },
-        { signal, passive: true },
-      );
-    window.addEventListener("orientationchange", interrupt, { signal });
-    document.addEventListener("visibilitychange", hide, { signal });
-    window.addEventListener("popstate", pop, { signal });
-    document.addEventListener("keydown", key, { signal });
+    window.addEventListener("keydown", key);
     return () => {
-      controller.abort();
-      preference?.removeEventListener("change", settings);
-      history.scrollRestoration = prev;
-      interrupt();
+      preference?.removeEventListener("change", update);
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("hashchange", followLegacyLink);
     };
-  }, [go, interactive, interrupt, route]);
+  }, []);
+  useEffect(() => {
+    document.documentElement.dataset.motion = motion ? "on" : "off";
+  }, [motion]);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     try {
       localStorage.setItem("sj-theme", theme);
     } catch {
-      /* session */
+      /* Session only. */
     }
   }, [theme]);
-  useEffect(() => {
-    document.documentElement.dataset.motion = motion ? "on" : "off";
-    if (!motion) return;
-    const fine = matchMedia("(any-pointer: fine)");
-    const wheel = (event: WheelEvent) => {
-      if (fine.matches) scroller.wheel(event);
-      else interrupt();
-    };
-    window.addEventListener("wheel", wheel, { passive: false });
-    return () => {
-      window.removeEventListener("wheel", wheel);
-      interrupt();
-    };
-  }, [motion, scroller, interrupt]);
-  function back() {
-    const item = previous.current.pop();
-    if (!item) return;
-    interrupt();
-    update(item.d);
-    open(false);
-    history.replaceState({}, "", item.hash || location.pathname);
-    requestAnimationFrame(() => {
-      scroller.to(item.y, motion, () => item.focus?.focus({ preventScroll: true }));
-    });
+  function toggle() {
+    setMotion(!motion);
+    try {
+      localStorage.setItem("sj-motion", motion ? "off" : "on");
+    } catch {
+      /* Session only. */
+    }
   }
   function act(a: Action) {
-    interrupt();
-    if (a.type === "back") return back();
+    popup(null);
     if (a.type === "theme") {
       setTheme(a.value);
       return;
     }
-    previous.current = [
-      ...previous.current.slice(-7),
-      {
-        y: scrollY,
-        d,
-        hash: "#" + ids[index],
-        focus: restore.current ?? document.querySelector<HTMLElement>("#" + ids[index] + " h2"),
-      },
-    ];
-    open(false);
-    popup(null);
-    if (a.type === "skill") set({ skill: a.slot });
-    go(a.id);
+    if (a.type === "back") {
+      window.scrollTo({ top: trail.current.pop() ?? 0 });
+      return;
+    }
+    const target =
+      a.type === "skill"
+        ? document.querySelectorAll<HTMLElement>("#skills .skill")[a.slot]
+        : document.getElementById(a.id === "orbit" ? "hero" : a.id);
+    if (!target) return;
+    trail.current = [...trail.current.slice(-7), window.scrollY];
+    if (target instanceof HTMLDetailsElement) target.open = true;
+    target.scrollIntoView({ block: "start" });
   }
-  const ask = useCallback(
-    (isBrief = false) => {
-      restore.current = document.activeElement as HTMLElement;
-      interrupt();
-      open(true);
-      if (isBrief) request((n) => n + 1);
-    },
-    [interrupt],
-  );
-  const briefHero = useCallback(() => ask(true), [ask]);
   return (
     <div
-      className="portfolio follow-sj"
+      className="portfolio"
       onClickCapture={(e) => {
-        const el = (e.target as Element).closest<HTMLElement>("a,button,summary");
+        const el = (e.target as Element).closest("button,a,summary");
         if (!el) return;
         if (haptics) vibrate(cueFor(el));
-        if (!el.closest(".signal-form,.address,.sound-toggle,.setting,.orbit-chat"))
-          playCue(
-            el.matches(".greet")
-              ? "wave"
-              : el.matches(".ask,.brief")
-                ? "orbit"
-                : el.matches(".xray")
-                  ? "xray"
-                  : el.matches(".follow")
-                    ? "visor-in"
-                    : el.matches(".switches button,.rail button")
-                      ? "target"
-                      : "select",
-          );
-        const href = el.getAttribute("href");
-        interrupt();
-        if (href === "#projects") {
-          e.preventDefault();
-          popup("projects");
-          return;
-        }
-        if (href === "#lab" || href === "#certs") {
-          e.preventDefault();
-          history.pushState({}, "", href);
-          route(true);
-          return;
-        }
-        if (!href?.startsWith("#") || e.ctrlKey || e.metaKey || e.shiftKey) return;
-        e.preventDefault();
-        popup(null);
-        open(false);
-        go(chapterFrom(href));
+        if (
+          !el.closest(
+            ".signal-form,.address,.sound-toggle,.setting,.orbit-chat,.satellite,.work button,.detail button",
+          )
+        )
+          playCue(el.matches(".ask") ? "orbit" : "select");
       }}
     >
-      <a className="skip" href="#resumeiq">
+      <a className="skip" href="#projects">
         Skip to projects
       </a>
-      <Orbit change={change} state={{ d, motion, listening, reading, busy: !!panel || chat }} />
-      <NavBar
-        sound={sound}
-        toggleSound={toggleSound}
-        settings={() => popup("settings")}
-        ask={() => ask()}
-        quick={() => popup("quick")}
-      />
-      {error && <div className="audio-notice">Music unavailable. Tap the speaker to retry.</div>}
+      <NavBar sound={sound} toggleSound={toggleSound} settings={() => popup("settings")} />
+      {error && !panel && (
+        <span className="audio-notice" role="status">
+          Sound effects unavailable. Tap the speaker to retry.
+        </span>
+      )}
       <main>
-        <Hero brief={briefHero} />
-        <Projects />
-        <Profile d={d} set={set} />
-        <section className="stop" id="orbit">
-          <div className="copy">
-            <small className="kicker">Ask Orbit Local guide</small>
-            <h2 tabIndex={-1}>What interests you?</h2>
-            <p>Ask about my experience, compare projects or find the right GitHub link.</p>
-            <div className="row">
-              <button className="mint ask" onClick={() => ask()}>
-                Ask Orbit /
-              </button>
-              <button className="brief" onClick={() => ask(true)}>
-                Recruiter brief
-              </button>
-            </div>
-            <p>Try “Which projects can I visit?”</p>
-          </div>
-        </section>
-        <Contact active={ids[index] === "contact"} />
+        <Hero
+          launch={(i, bubble) => viewer.current?.open(projects[i], bubble)}
+          ask={() => popup("guide")}
+        />
+        <Projects motion={motion} viewer={viewer} />
+        <About />
+        <Experience />
+        <Contact />
       </main>
-      <footer className="finish">
+      <footer className="wrap">
+        <Logo />
+        <span suppressHydrationWarning>© {new Date().getFullYear()} Shreyansh Jain</span>
         <SocialLinks />
-        <span>© {new Date().getFullYear()} Shreyansh Jain</span>
-        <a href="#hero">Back to orbit ↑</a>
       </footer>
-
-      {(panel === "quick" || panel === "projects") && (
-        <Quick workOnly={panel === "projects"} close={() => popup(null)} />
+      {interactive && (
+        <Assistant
+          active={panel === "guide"}
+          close={() => popup(null)}
+          act={act}
+          canBack={trail.current.length > 0}
+          chapter={location.hash.slice(1) || "hero"}
+        />
       )}
       {panel === "settings" && (
         <Controls
           close={() => popup(null)}
           motion={motion}
-          toggle={() => {
-            try {
-              localStorage.setItem("sj-motion", motion ? "off" : "on");
-            } catch {
-              /* session */
-            }
-            setMotion(!motion);
-          }}
+          toggle={toggle}
           sound={sound}
           setSound={toggleSound}
           audioError={error}
-          getVolume={getVolume}
-          setVolume={setVolume}
           theme={theme}
           setTheme={setTheme}
           haptics={haptics}
           setHaptics={(v) => {
-            touch(v);
+            setHaptics(v);
             save("sj-touch", v);
+            if (v) vibrate("switch");
           }}
         />
       )}
-      <Assistant
-        active={chat}
-        close={() => open(false)}
-        brief={brief}
-        sound={sound}
-        track={track}
-        act={act}
-        listen={listen}
-        read={read}
-        canBack={!!previous.current.length}
-        chapter={ids[index]}
-      />
     </div>
   );
 }

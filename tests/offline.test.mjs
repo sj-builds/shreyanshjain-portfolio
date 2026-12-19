@@ -4,14 +4,14 @@ import { runInNewContext } from "node:vm";
 import { portfolioWorker } from "../scripts/portfolio-worker.mjs";
 
 const origin = "https://portfolio.test";
-const music = "/music/blue-hour.mp3";
+const cue = "/audio/orbit/visor-in.wav";
 const pdf = "/documents/resume.pdf";
 const assets = [
   "/assets/index-abc.js",
   "/assets/index-abc.css",
   "/assets/meshWorker-abc.js",
   "/work/eco.mesh",
-  music,
+  cue,
   pdf,
 ];
 
@@ -45,7 +45,7 @@ function fixture() {
     if (failure === path || path === "/")
       return new Response("<html>Home</html>", { headers: { "Content-Type": "text/html" } });
     return new Response("0123456789", {
-      headers: { "Content-Type": path === music ? "audio/mpeg" : "application/pdf" },
+      headers: { "Content-Type": path === cue ? "audio/wav" : "application/pdf" },
     });
   }
   runInNewContext("(" + portfolioWorker.toString() + ")(scope,'current',assets)", {
@@ -104,7 +104,7 @@ test("Cold reopen uses the saved root, assets and a shared-link query with no ne
   for (const path of ["/", "/#projects", "/?utm_source=share", "/index.html"]) {
     assert.match(await (await f.get(path)).text(), /Home/);
   }
-  for (const path of assets.filter((p) => p !== music && !p.endsWith(".mesh")))
+  for (const path of assets.filter((p) => p !== cue && !p.endsWith(".mesh")))
     assert.equal((await f.get(path)).status, 200);
   assert.deepEqual(f.requests, []);
   f.scope.navigator.onLine = true;
@@ -143,12 +143,12 @@ test("An interrupted upgrade keeps the previous offline copy until a retry succe
 test("Offline media supports bounded, open, suffix and unsatisfiable byte ranges", async () => {
   const f = fixture();
   await f.event("install");
-  assert.ok(!f.requests.includes(music));
-  await f.get(music);
+  assert.ok(!f.requests.includes(cue));
+  await f.get(cue);
   f.scope.navigator.onLine = false;
   for (const [path, range, body, expected] of [
-    [music, "bytes=0-1", "01", "0-1"],
-    [music, "bytes=5-", "56789", "5-9"],
+    [cue, "bytes=0-1", "01", "0-1"],
+    [cue, "bytes=5-", "56789", "5-9"],
     [pdf, "bytes=-3", "789", "7-9"],
     [pdf, "bytes=7-99", "789", "7-9"],
   ]) {
@@ -159,8 +159,8 @@ test("Offline media supports bounded, open, suffix and unsatisfiable byte ranges
     assert.equal(await r.text(), body);
   }
   assert.equal((await f.get(pdf, "bytes=30-40")).status, 416);
-  assert.equal((await f.get(music, "bytes=-0")).status, 416);
-  assert.equal(await (await f.get(music)).text(), "0123456789");
+  assert.equal((await f.get(cue, "bytes=-0")).status, 416);
+  assert.equal(await (await f.get(cue)).text(), "0123456789");
 });
 
 test("An HTML rewrite cannot stand in for a missing asset. Reconnection repairs only that file", async () => {
