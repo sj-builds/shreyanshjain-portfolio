@@ -1,19 +1,25 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { playCue } from "./lib/effects";
 import { useMusic } from "./lib/music";
 import { cueFor, vibrate } from "./lib/feedback";
 import { NavBar, Quick, type Playback } from "./components/NavBar";
-import { Hero } from "./components/Hero";
+import { Hero as HeroView } from "./components/Hero";
 import { Orbit } from "./components/Orbit";
-import { Case, Projects } from "./components/Projects";
-import { Profile } from "./components/Profile";
-import { Contact } from "./components/Contact";
+import { Projects as ProjectsView } from "./components/Projects";
+import { Profile as ProfileView } from "./components/Profile";
+import { Contact as ContactView } from "./components/Contact";
 import { Controls } from "./components/Controls";
-import { SocialLinks } from "./components/Identity";
-import { Assistant } from "./components/Assistant";
+import { SocialLinks as SocialLinksView } from "./components/Identity";
+import { Assistant as AssistantView } from "./components/Assistant";
 import { ids, initial, chapterFrom, smooth, captions, type Demo } from "./lib/flight";
 import type { Action } from "./lib/guide";
-import projects from "@/data/projects.json";
+// Only the chapter controls need to reconcile on every camera crossing.
+const Hero = memo(HeroView);
+const Profile = memo(ProfileView);
+const Projects = memo(ProjectsView);
+const Contact = memo(ContactView);
+const SocialLinks = memo(SocialLinksView);
+const Assistant = memo(AssistantView, (prev, next) => !prev.active && !next.active);
 function enabled(key: string, defaultValue: boolean) {
   if (typeof window === "undefined") return defaultValue;
   try {
@@ -64,8 +70,7 @@ export function App() {
 
   const [index, change] = useState(0),
     [d, update] = useState(initial),
-    [page, view] = useState(""),
-    [panel, popup] = useState<"quick" | "settings" | null>(null);
+    [panel, popup] = useState<"quick" | "settings" | "projects" | null>(null);
   const [chat, open] = useState(false),
     [brief, request] = useState(0),
     [listening, listen] = useState(false),
@@ -79,7 +84,6 @@ export function App() {
     restore = useRef<HTMLElement | null>(null),
     previous = useRef<{ y: number; d: Demo; hash: string; focus: HTMLElement | null }[]>([]);
   const set = useCallback((part: Partial<Demo>) => update((old) => ({ ...old, ...part })), []);
-  const current = projects.find((p) => p.id === page);
   const interrupt = useCallback(() => {
     cancelAnimationFrame(movement.current);
     play((v) => (v === "play" ? "paused" : v));
@@ -89,8 +93,13 @@ export function App() {
     if (!el || !ids.includes(id)) return;
     cancelAnimationFrame(movement.current);
     popup(null);
-    view("");
-    if (push && location.hash !== "#" + id) history.pushState({}, "", "#" + id);
+    if (push && location.hash !== "#" + id) {
+      const visible = document.querySelector<HTMLElement>(".world")?.dataset.stop;
+      if (visible && visible !== id && !location.hash.startsWith("#case/")) {
+        history.replaceState({ at: scrollY, viewport: innerHeight }, "", "#" + visible);
+      }
+      history.pushState({}, "", "#" + id);
+    }
     const y = scrollY,
       to = Math.min(document.documentElement.scrollHeight - innerHeight, el.offsetTop);
     const end = () => {
@@ -101,7 +110,11 @@ export function App() {
       end();
       return;
     }
-    if (Math.abs(y - to) > innerHeight * 1.65) {
+    const liveId = document.querySelector<HTMLElement>(".world")?.dataset.stop ?? "hero";
+    if (
+      Math.abs(ids.indexOf(id) - ids.indexOf(liveId)) > 1 ||
+      Math.abs(y - to) > innerHeight * 1.85
+    ) {
       document
         .querySelector(".world")
         ?.animate([{ opacity: 0.55 }, { opacity: 1 }], { duration: 245 });
@@ -110,7 +123,7 @@ export function App() {
     }
     const start = performance.now();
     const tick = (time: number) => {
-      const t = (time - start) / 860;
+      const t = Math.max(0, (time - start) / 960);
       if (t >= 1) return end();
       window.scrollTo({ top: y + (to - y) * smooth(0, 1, t), behavior: "instant" });
       movement.current = requestAnimationFrame(tick);
@@ -122,16 +135,12 @@ export function App() {
       id = chapterFrom(hash);
     if (hash === "#case/vault" || hash === "#projects") {
       history.replaceState({}, "", "#projects");
-      view("");
-      popup("quick");
+      popup("projects");
       return;
     }
-    const inspect = projects.find((p) => hash === "#case/" + p.id);
-    if (inspect) {
-      go(inspect.id, true, false, false);
-      view(inspect.id);
-      return;
-    }
+    if (hash.startsWith("#case/")) history.replaceState({}, "", "#" + id);
+    popup(null);
+    open(false);
     if (hash === "#lab" || hash === "#certs") {
       document.getElementById(hash.slice(1))?.setAttribute("open", "");
       go(hash === "#lab" ? "skills" : "experience", true, false);
@@ -151,6 +160,9 @@ export function App() {
     const pop = () => {
       interrupt();
       route();
+      const saved = history.state;
+      if (Number.isFinite(saved?.at) && saved.viewport === innerHeight)
+        scrollTo({ top: saved.at, behavior: "instant" });
     };
     const key = (e: KeyboardEvent) => {
       if (
@@ -267,7 +279,6 @@ export function App() {
     interrupt();
     update(item.d);
     open(false);
-    view("");
     history.replaceState({}, "", item.hash || location.pathname);
     requestAnimationFrame(() => {
       scrollTo({ top: item.y, behavior: "instant" });
@@ -295,47 +306,28 @@ export function App() {
         y: scrollY,
         d,
         hash: "#" + ids[index],
-        focus:
-          ids[index] === "air"
-            ? document.querySelector<HTMLElement>("#air .plot input")
-            : (restore.current ?? document.querySelector<HTMLElement>("#" + ids[index] + " h2")),
+        focus: restore.current ?? document.querySelector<HTMLElement>("#" + ids[index] + " h2"),
       },
     ];
     open(false);
     popup(null);
-    if (a.type === "case") {
-      history.pushState({ inspection: true }, "", "#case/" + a.id);
-      route();
-      return;
-    }
-    if (a.type === "step") set({ step: a.step, invalid: false });
-    if (a.type === "pollutant") set({ month: a.month, series: a.series, compare: a.compare });
     if (a.type === "skill") set({ skill: a.slot });
-    go(a.id, true);
-    if (a.type === "pollutant")
-      requestAnimationFrame(() =>
-        document.querySelector<HTMLElement>("#air .plot input")?.focus({ preventScroll: true }),
-      );
+    go(a.id);
   }
-  function ask(isBrief = false) {
-    restore.current = document.activeElement as HTMLElement;
-    interrupt();
-    open(true);
-    if (isBrief) request((n) => n + 1);
-  }
-  const start = () => {
+  const ask = useCallback(
+    (isBrief = false) => {
+      restore.current = document.activeElement as HTMLElement;
+      interrupt();
+      open(true);
+      if (isBrief) request((n) => n + 1);
+    },
+    [interrupt],
+  );
+  const briefHero = useCallback(() => ask(true), [ask]);
+  const start = useCallback(() => {
     open(false);
     play("play");
-  };
-  function closeCase() {
-    playCue("visor-out");
-    if (history.state?.inspection) history.back();
-    else {
-      history.replaceState({}, "", "#" + page);
-      view("");
-      document.querySelector<HTMLElement>("#" + page + " h2")?.focus({ preventScroll: true });
-    }
-  }
+  }, []);
   return (
     <div
       className="portfolio follow-sj"
@@ -355,14 +347,15 @@ export function App() {
                     ? "visor-in"
                     : el.matches(".forward")
                       ? "next"
-                      : el.matches(".model-target,.steps button")
+                      : el.matches(".switches button,.rail button")
                         ? "target"
                         : "select",
           );
         const href = el.getAttribute("href");
+        if (!el.closest(".transport")) interrupt();
         if (href === "#projects") {
           e.preventDefault();
-          popup("quick");
+          popup("projects");
           return;
         }
         if (href === "#lab" || href === "#certs") {
@@ -376,17 +369,13 @@ export function App() {
         interrupt();
         popup(null);
         open(false);
-        if (href.startsWith("#case/")) {
-          history.replaceState({}, "", "#" + chapterFrom(href));
-          history.pushState({ inspection: true }, "", href);
-          route();
-        } else go(chapterFrom(href));
+        go(chapterFrom(href));
       }}
     >
       <a className="skip" href="#resumeiq">
         Skip to projects
       </a>
-      <Orbit change={change} state={{ d, motion, listening, reading, busy: !!current }} set={set} />
+      <Orbit change={change} state={{ d, motion, listening, reading, busy: !!panel || chat }} />
       <NavBar
         sound={sound}
         toggleSound={toggleSound}
@@ -408,17 +397,14 @@ export function App() {
       />
       {error && <div className="audio-notice">Music unavailable. Tap the speaker to retry.</div>}
       <main>
-        <Hero motion={motion} brief={() => ask(true)} play={start} />
-        <Projects d={d} set={set} />
+        <Hero motion={motion} brief={briefHero} play={start} />
+        <Projects />
         <Profile d={d} set={set} />
         <section className="stop" id="orbit">
           <div className="copy">
-            <small className="kicker">Ask Orbit / Local guide</small>
+            <small className="kicker">Ask Orbit Local guide</small>
             <h2 tabIndex={-1}>What interests you?</h2>
-            <p>
-              Ask for a comparison, practise a technical interview or tell me which demonstration
-              you’d like to see.
-            </p>
+            <p>Ask about my experience, compare projects or find the right GitHub link.</p>
             <div className="row">
               <button className="mint ask" onClick={() => ask()}>
                 Ask Orbit /
@@ -427,18 +413,25 @@ export function App() {
                 Recruiter brief
               </button>
             </div>
-            <p>Try “Show me how ResumeIQ checks a PDF.”</p>
+            <p>Try “Which projects can I visit?”</p>
           </div>
         </section>
-        <Contact />
+        <Contact active={ids[index] === "contact"} />
       </main>
       <footer className="finish">
         <SocialLinks />
         <span>© {new Date().getFullYear()} Shreyansh Jain</span>
         <a href="#hero">Back to orbit ↑</a>
       </footer>
-      {current && <Case project={current} motion={motion} close={closeCase} />}
-      {panel === "quick" && <Quick motion={motion} close={() => popup(null)} play={start} />}
+
+      {(panel === "quick" || panel === "projects") && (
+        <Quick
+          workOnly={panel === "projects"}
+          motion={motion}
+          close={() => popup(null)}
+          play={start}
+        />
+      )}
       {panel === "settings" && (
         <Controls
           close={() => popup(null)}

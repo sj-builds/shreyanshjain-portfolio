@@ -1,46 +1,48 @@
-# Follow SJ review
+# Follow SJ portfolio review
 
-## What changed
+## Project navigation
 
-The previous [Delhi Pass build](https://github.com/sj-builds/shreyanshjain-portfolio/tree/6cb97c34c10e5244c3977569e7e61c24244d274f) put the air chart before the project gallery. Finding a particular example required a second trip into its case. This version puts the example directly in each project chapter. Quick view gives people who already know what they want direct links to examples, cases, the résumé and contact. The old retired-case URL opens that index.
+**View projects** opens a four-row list. The full camera tour includes the same four destinations. Project controls now open external pages. The old dashboard, PDF exercise, civic report and campus simulation are absent from the tour, project list, assistant controls and prerendered page. Quick view still covers all ten chapters. Older case links land on the corresponding chapter. The retired project route opens the project list.
 
-A shared camera follows document anchors. The mint period links the introduction to PDF validation, a civic report, a chart point, a simulated campus, a notebook, skills, the timeline, Orbit and contact. The dialogue and tour share the current demonstration state. In the muted walkthroughs, look for the diagram changing after each decision. Sampling for the recordings uses 15 frames per second, scripted scroll increments and reading holds. The recordings are for visual review and give no timing guarantees.
+| Project | Public site | Source |
+| --- | --- | --- |
+| ResumeIQ | Private | Private |
+| LokSrijan | No verified public site | [GitHub](https://github.com/sj-builds/LokSrijan) |
+| NCRAirLens | [Streamlit](https://ncrairlens.streamlit.app/) | [GitHub](https://github.com/sj-builds/delhi-air-quality-dashboard) |
+| EcoTwin AI | [Vercel](https://ecotwin-ai-inky.vercel.app/) | [GitHub](https://github.com/sj-builds/ecotwin-ai) |
 
-The local review folder is `.cache/follow`. Open `index.html` there to compare the five original live captures per screen with the revised layout, see the ten stops and nine midpoints per screen and play the two walkthroughs. Those files stay local and outside the public build.
+Public link checks cover reachability. The external applications have their own release and testing processes. The existing résumé PDF still mentions Secure Password Vault and Gemini reports. Its contents have been left intact.
 
-## Evidence and editorial choices
+## Motion and rendering
 
-- **ResumeIQ** uses the supplied fictional sample. The walkthrough illustrates the steps, including rejection before storage. No PDF is uploaded, parsed or persisted by the demo. The source is private. I could not confirm deployed career reports or Gemini functionality and omitted those claims.
-- **LokSrijan** shows a reviewer deciding whether two reports describe the same problem. The records are fictional. The [role checks](https://github.com/sj-builds/LokSrijan/commit/01ad8879e329003c3a89eba24d3a3c3dc315ac4b) support the personal contribution.
-- **NCRAirLens** uses the [2024 monthly report](https://github.com/sj-builds/delhi-air-quality-dashboard/blob/1b340293bd669eb7133131cf5fd1bcc0a6d3095a/reports/monthly_pollution_summary.csv). The PM2.5 means of available observations are 27.7 µg/m³ for August and 247.9 µg/m³ for November. The chart makes no current AQI claim.
-- **EcoTwin AI** uses the [campus data](https://github.com/sj-builds/ecotwin-ai/blob/main/src/data/campusData.ts) as a simulation. Electricity is shown in kWh and occupancy in percent. The [mobile navigation change](https://github.com/sj-builds/ecotwin-ai/commit/c06762ffc1c1fa9802cd16457fde54469036d47e) documents the contribution to a team prototype.
-- The two lab entries are Digital Detective and the NUTRIPACK proposal. The Java internship with VaultofCodes describes the task manager. The existing downloadable PDF still contains Secure Password Vault and claims about Gemini reports. It remains unchanged pending an approved revised résumé. The retired case, poster and meshes have been removed from public project listings and build assets.
+The camera reads the latest scroll position once per animation frame. Native wheel and touch input interrupt guided movement. The articulated astronaut, procedural planets, star field and profile objects share one WebGL 2 context. The notebook and selectors stay in GPU memory. Only a selection change updates their geometry. The camera adapts to slow frames, uses the smaller astronaut for low-memory or offline sessions and offers a poster when WebGL is unavailable.
 
-## Design study
+Reduced motion preserves navigation. Hidden tabs and open dialogs pause idle motion. The service worker includes the small rig and skips the archived gallery assets. Audio requests begin only after opt-in. The first off-network visit needs an earlier successful online load.
 
-The continuity of [Yogi Suria](https://www.awwwards.com/sites/yogi-suria-one-thread) informed the travelling period. [Continuance](https://www.awwwards.com/sites/continuance) prompted the astronaut’s direct responses to visitors. I adapted the pacing of [Monet 100](https://www.awwwards.com/sites/monet-100) into reading holds, used [Where Opportunity Takes Root](https://www.awwwards.com/sites/where-opportunity-takes-root) as a reference for revealing a chart progressively and borrowed the idea of a fast index from [Artemii Lebedev](https://www.awwwards.com/sites/artemii-lebedev-1). The artwork and interaction code come from this project.
+## Performance sample
 
-## Reproduce the checks
+A local production build in Chrome on Intel Iris Xe recorded a 16.7 ms median and 16.8 ms 95th percentile frame interval over 540 normal and 216 faster frames. Largest contentful paint in this run was 2.22 s. Local loading times vary and do not predict public network performance. The 4× CPU-throttled stress run recorded a 16.7 ms median and 33.3 ms 95th percentile, down from 50.1 ms before the last optimizations. The slowest phone frame was 66.7 ms. The desktop stress run had a 17.0 ms 95th percentile and one interval of 266.5 ms. The largest pauses occurred on first visits to chapters during rapid full-page jumps. The camera keeps the 3D scene running and temporarily suppresses text fades and form decorations at high scroll speeds. These are browser animation-frame intervals, not a guarantee of displayed frame rate.
 
-Use Node 22.12 or later. Run `npm ci`, then `npm run dev`. For an offline-capable local copy, run `npm run build` and `npm run preview -- --host 127.0.0.1 --port 4175 --strictPort`. Vite preview serves the static files only. The verified contact and inbox APIs require their server environment.
+## Browser coverage
 
-The browser script uses a separately available `playwright-core` and a local Chrome installation. With the above preview running, execute `node scripts/check-orbit.mjs chromium` from the repository root. The script refuses to send a real contact request by intercepting that route. It writes its screenshots under `.cache/follow/chromium`. Instructions to regenerate both GLBs and the interactive project meshes are in [the artwork guide](README.md).
+- Chrome reached all ten chapters at 320×568, 390×844, 844×390, 768×1024, 1024×768, 1366×768, 1440×900, 2560×1080 and 683×384. The check covers link visibility, keyboard focus, browser history, settings, audio requests, tour interruption, assistant navigation and denied microphone access.
+- Edge covered ten stops and nine camera reversals on desktop and in touch emulation. Chrome also exercised offline navigation, WebGL context restoration, the poster fallback and JavaScript-disabled access.
+- The scroll stress test crosses ten chapters in 24 frames and reverses repeatedly for 240 frames. It also sends wheel bursts and touch swipes and interrupts a guided movement. The phone profile uses 4× CPU throttling, emulates 2 GB device memory and renders at double pixel density. This is a lab workload on Windows with Intel Iris Xe graphics. Frame intervals vary with CPU and GPU load. Physical iOS and Android devices and Safari were outside this run.
+- The contact integration test sends browser requests to the actual route handler with in-memory storage and intercepted mail. It covers invalid input, offline recovery, mail failure, editing, expiry, resending, rejection of a superseded code, verification, clearing the form and notice visibility on phone and desktop layouts. The live GET readiness endpoint returned HTTP 200 and ready. No message was sent to a real recipient.
 
-### Results on this machine
+## Reproduce locally
 
-- Installed dependencies, ran both TypeScript configurations, ESLint, the 31 Node tests, the Vite production build and the standalone build. The guide tests use all 24 supplied scenarios for ID and evidence checks with additional assertions and browser checks for individual behaviors.
-- Chrome 159 on Windows reached ten chapters at 320×568, 390×844, 844×390, 768×1024, 1024×768, 1366×768, 1440×900, 2560×1080 and 683×384. The last is a reflow proxy for a 1366×768 viewport at 200%. Phone, tablet and touch were emulated. Actual browser zoom, assistive technology and physical phones still need separate checks.
-- Fresh links to each stop, three rapid touch gestures over the suit, touch selection of the chart, all nine interrupted transitions, full reverse traversal, history, case reload, keyboard focus restoration, Quick view, inspector controls, themes, reduced motion, tour interruption, resume, restart and exit were exercised. Loading audio made zero requests before opt-in, then 13 distinct requests for the score and effects. Audio quality on physical devices remains unchecked.
-- With JavaScript disabled the HTML displayed the name, ten chapters and twelve table rows. A cached visit ran an offline Orbit command and the fictional extraction. Losing WebGL and restoring it recovered the stage. With WebGL disabled and GLBs blocked, the poster and software case viewer remained usable.
-- In a 100-turn browser comparison, the newest 24 exchanges remained visible. Clear reset the project reference. An adversarial job description stayed local. A denied microphone left typing available. A remote refusal sent nothing. A mocked consented request contained only two approved IDs and a simulated 429 retained the local answer. Contact and provider behavior used test doubles. No live mail, production database writes or paid inference ran.
-- Chrome reported its built-in language model unavailable. The optional SmolLM2 worker downloaded the pinned model after an explicit click, verified its SHA-256 digest and selected a supporting ResumeIQ sentence with networking disabled. I interrupted a second run and verified cache deletion. The device model and real remote generation remain unverified.
+Use Node 22.12 or later and install the locked dependencies with `npm ci`. Run `npm run lint`, `npm run typecheck`, `npm test` and `npm run build`. Serve the result with `npm run preview -- --host 127.0.0.1 --port 4175 --strictPort`.
 
-### Local performance
+The optional browser checks require Chrome and a resolvable `playwright-core`. Run them separately for timing measurements. The local static preview has no mail or database service.
 
-This is a headless Chrome lab sample at 1366×768 on Intel Iris Xe via ANGLE. A cold local preview recorded 2.304 s largest contentful paint and zero measured layout shift. A continuous rapid scroll over 216 animation intervals recorded a 16.7 ms median and 83.2 ms 95th percentile. A slower pass over 540 intervals measured 16.7 ms and 33.3 ms respectively, with 2.164 s largest contentful paint and zero measured shift. The long tail can cause visible stutter. The on-device worker run recorded a 16.7 ms median and 16.8 ms 95th percentile across 613 animation intervals while the guide was open. The measurements cover animation callbacks. Actual display timing can vary. No field Core Web Vitals or representative INP sample was collected.
+```powershell
+node scripts/check-orbit.mjs chromium
+node scripts/check-graphics.mjs
+node scripts/check-scroll.mjs
+$env:CHECK_CONTACT_UI = '1'
+node --import tsx --test tests/contact.test.mjs
+$env:CHECK_CONTACT_UI = $null
+```
 
-The production JS entry measured about 109 kB gzipped. The normal rig contains 98,084 triangles in 2,295,312 bytes and the smaller one 35,536 triangles in 894,764 bytes. Both use 24 joint parts. The optional runtime, model weights, audio and case meshes stay out of the initial offline download.
-
-### Remaining limits
-
-The astronaut uses articulated rigid parts and inverse kinematics. Several gestures use a projected light, geometric props and fades. The notebook, tools and transitions approximate the full storyboard. There is no deforming fabric or physical contact simulation, and some close travel shots crop the boots. The no-WebGL fallback reuses a single suit poster with the real chapter controls. Small roof targets also have a full-size text list. Local multilingual search covers the supported topics and can miss unfamiliar phrasing. The small optional model is restricted to source details. The browser’s own model, when available, is managed by the browser.
+Screenshots from the browser and form checks stay in `.cache/polish` and are excluded from the repository and production build.

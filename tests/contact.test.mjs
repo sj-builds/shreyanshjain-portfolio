@@ -335,3 +335,23 @@ test("Expiry and SMTP failure never mark unsent drafts as delivered", async () =
   assert.equal(draft.verificationTokenHash, null);
   failMail = false;
 });
+
+// Optional browser integration uses the same in-memory database and intercepted mail.
+if (process.env.CHECK_CONTACT_UI === "1") {
+  test("The portfolio form can verify and recover through the real contact handler", async () => {
+    delete process.env.CONTACT_PASSKEYS;
+    const { checkContact } = await import("../scripts/check-contact.mjs");
+    await checkContact({
+      sample,
+      handle: (body, method) => request(contact, body, method),
+      latestCode: () => sent.at(-1).text.match(/is (\d{6})/)[1],
+      expire: () => {
+        draft.verificationExpires = new Date(0);
+      },
+      fail: (offline) => {
+        failMail = offline;
+      },
+      delivered: () => draft.verified,
+    });
+  });
+}

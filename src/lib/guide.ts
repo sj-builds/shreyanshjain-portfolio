@@ -1,17 +1,14 @@
 export type Action =
-  | { type: "go" | "case"; id: string }
+  | { type: "go"; id: string }
   | { type: "back" }
   | { type: "pause" }
   | { type: "resume" }
   | { type: "theme"; value: string }
-  | { type: "pollutant"; id: "air"; month: number; series: "pm25" | "pm10"; compare: boolean }
-  | { type: "step"; id: "resumeiq"; step: number }
   | { type: "skill"; id: "skills"; slot: number };
 
 import profile from "../data/profile.json";
 import projects from "../data/projects.json";
 import skills from "../data/skills.json";
-import air from "../data/ncrairlens-2024.json";
 import index from "../data/guide-index.json";
 import { ids } from "./flight";
 export const facts = index.rows;
@@ -104,18 +101,6 @@ export function valid(a: unknown): a is Action {
   switch (o.type) {
     case "go":
       return count === 2 && ids.some((i) => i === o.id);
-    case "case":
-      return count === 2 && projects.some((p) => p.id === o.id);
-    case "step":
-      return count === 3 && o.id === "resumeiq" && integer(o.step, 4);
-    case "pollutant":
-      return (
-        count === 5 &&
-        o.id === "air" &&
-        (o.series === "pm25" || o.series === "pm10") &&
-        integer(o.month, 12) &&
-        typeof o.compare === "boolean"
-      );
     case "skill":
       return count === 3 && o.id === "skills" && integer(o.slot, 4);
     case "theme":
@@ -137,6 +122,7 @@ export type Answer = {
   offer?: Action;
   pdf?: boolean;
   contact?: boolean;
+  destinations?: string[];
   localOnly?: boolean;
   interview?: string;
   choices?: boolean;
@@ -199,10 +185,6 @@ export function compare(q: string): Answer {
     offer: { type: "go", id: "skills" },
   };
 }
-const months =
-  "January February March April May June July August September October November December".split(
-    " ",
-  );
 export function answer(input: string, memory: Memory = { related: [] }): Answer {
   const q = normalize(input).slice(0, 4500),
     has = (r: RegExp) => r.test(q);
@@ -222,7 +204,7 @@ export function answer(input: string, memory: Memory = { related: [] }): Answer 
   });
   const go = (id: string): Action => ({ type: "go", id });
   const unclear = () => ({
-    ...result("Which project do you mean? Choose a walkthrough."),
+    ...result("Which project do you mean? Choose a project."),
     choices: true,
   });
   if (has(/match (this|the|a|my)|job description|requirements:|job match/)) return compare(q);
@@ -322,26 +304,37 @@ export function answer(input: string, memory: Memory = { related: [] }): Answer 
       go("city"),
       explicit,
     );
-  if (has(/which.*(try|live)|live demos|which.*demo/)) {
-    const list = prev.length ? prev : projects.map((p) => p.id);
-    return result(
-      list
-        .map((id) => {
-          const p = projects.find((x) => x.id === id);
-          return (
-            byId(id)!.title +
-            " — " +
-            (p?.demo
-              ? "public demo and local example"
-              : p
-                ? "local walkthrough only"
-                : "lab entry only")
-          );
-        })
-        .join("\n"),
-      list,
-    );
+  if (has(/which.*(try|visit|live|public|link)|live demos|which.*demo/)) {
+    const list = prev.length && has(/those|them|these/) ? prev : projects.map((p) => p.id);
+    return {
+      ...result(
+        list
+          .map((id) => {
+            const p = projects.find((x) => x.id === id);
+            return (
+              byId(id)!.title +
+              " — " +
+              (p?.demo
+                ? "project site and GitHub"
+                : p?.repo || id === "digital-detective"
+                  ? "GitHub"
+                  : "private or unpublished")
+            );
+          })
+          .join("\n"),
+        [],
+      ),
+      destinations: list,
+      related: list,
+    };
   }
+  if (has(/python/) && !entities.length)
+    return result(
+      "I used Python for NCRAirLens and proposed it for NUTRIPACK.",
+      ["air", "nutripack"],
+      go("air"),
+      explicit,
+    );
   if (has(/postgres/))
     return result(
       "ResumeIQ uses PostgreSQL with Prisma for records. LokSrijan uses it in the civic workflow. I used PostgreSQL for saved investigations in Digital Detective.",
@@ -351,12 +344,12 @@ export function answer(input: string, memory: Memory = { related: [] }): Answer 
     return result(
       "Start with ResumeIQ. I check untrusted PDFs before extraction and encrypt the cleaned text before storing it. In LokSrijan I added role checks for reviewers.",
       ["resumeiq", "city"],
-      { type: "step", id: "resumeiq", step: 0 },
+      go("resumeiq"),
       explicit,
     );
   if (has(/live|github|source code|repository|public link/) && refs[0] === "resumeiq")
     return result(
-      "ResumeIQ’s source is private. There’s a local fictional walkthrough here and no verified public deployment or live Gemini report.",
+      "ResumeIQ’s source is private. No public project link is available.",
       ["resumeiq"],
       go("resumeiq"),
     );
@@ -366,7 +359,7 @@ export function answer(input: string, memory: Memory = { related: [] }): Answer 
       ["backend", "ai", "data", "interface"].findIndex((s) => q.includes(s)),
     );
     return result(
-      "Choose a workbench socket for project evidence.",
+      "Select a skill to see related work.",
       ["Web development"],
       { type: "skill", id: "skills", slot },
       explicit,
@@ -389,7 +382,9 @@ export function answer(input: string, memory: Memory = { related: [] }): Answer 
     return result(f.title + " · " + f.text, [id], go("experience"), explicit);
   }
   if (
-    has(/location|who is shreyansh|about|based|available|where.*live|कौन|परिचय/) &&
+    has(
+      /location|who is shreyansh|^about$|show (me )?about|based|available|where.*live|कौन|परिचय/,
+    ) &&
     !entities.length
   )
     return result(
@@ -401,34 +396,21 @@ export function answer(input: string, memory: Memory = { related: [] }): Answer 
       explicit,
     );
   if (
-    has(/august|november|pm2|pm10|प्रदूषण/) ||
-    (refs[0] === "air" && months.some((m) => q.includes(m.toLowerCase())))
-  ) {
-    const series = has(/pm\s*10/) ? "pm10" : "pm25",
-      month = months.findIndex((m) => q.includes(m.toLowerCase()));
-    const comparison = (has(/august/) && has(/november/)) || has(/compare/) || month < 0;
-    const selected = comparison ? 10 : month;
-    const data = (i: number) => months[i] + " " + air.months[i][series].toFixed(1) + " µg/m³";
-    const readings = comparison
-      ? data(7) + (hinglish ? " aur " : " · ") + data(10)
-      : data(selected);
+    has(/pm2|pm10|प्रदूषण|delhi air/) ||
+    (refs[0] === "air" && has(/month|chart|reading|november|august/))
+  )
     return result(
-      (hindi
-        ? "दिल्ली के 2024 के ऐतिहासिक मासिक औसत"
+      hindi
+        ? "दिल्ली के आँकड़ों के लिए NCRAirLens का लिंक खोलें।"
         : hinglish
-          ? "Delhi ke 2024 ke monthly averages, station readings se"
-          : "Delhi’s historical monthly means from available station observations in 2024") +
-        " · " +
-        (series === "pm25" ? "PM2.5" : "PM10") +
-        " · " +
-        readings,
+          ? "Delhi ka air quality project NCRAirLens hai. Project aur GitHub links wahaan hain."
+          : "For Delhi air quality data, follow the project link on NCRAirLens.",
       ["air"],
-      { type: "pollutant", id: "air", month: selected, series, compare: comparison },
+      go("air"),
       explicit,
     );
-  }
-  if (has(/^(show|open|go to) (the )?projects$/))
-    return result("The four examples start with ResumeIQ.", ["resumeiq"], go("resumeiq"), true);
+  if (has(/^(show( me)?|open|go to) (the |my |your )?projects[.!?]?$/))
+    return result("Selected work starts with ResumeIQ.", ["resumeiq"], go("resumeiq"), true);
   if (
     has(/(?:that|this) (?:part|one|case|project)|open the project|\bit\b|this project|\bthose\b/) &&
     !refs.length
@@ -443,18 +425,8 @@ export function answer(input: string, memory: Memory = { related: [] }): Answer 
       ))
   ) {
     const item = byId(id)!;
-    const target: Action =
-      has(/case study|open case/) && item.actions.includes("case")
-        ? { type: "case", id }
-        : go(item.chapter);
+    const target = go(item.chapter);
     if (id === "resumeiq") {
-      const step = has(/clean/)
-        ? 2
-        : has(/protect|encrypt|retain|keep|storage/)
-          ? 3
-          : has(/extract/) && !has(/invalid/)
-            ? 1
-            : 0;
       const text = has(/invalid|fail/)
         ? "An invalid PDF stops at validation. Nothing is extracted or stored."
         : has(/gemini|report/)
@@ -464,12 +436,7 @@ export function answer(input: string, memory: Memory = { related: [] }): Answer 
             : hinglish
               ? "ResumeIQ pehle PDF check karta hai. Clean text encrypt karke record mein rakhta hai."
               : item.text;
-      return result(
-        text,
-        [id],
-        target.type === "case" ? target : { type: "step", id: "resumeiq", step },
-        explicit && !has(/github/),
-      );
+      return result(text, [id], target, explicit && !has(/github/));
     }
     if (id === "eco")
       return result(

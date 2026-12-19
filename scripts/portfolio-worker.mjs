@@ -4,7 +4,7 @@ export function portfolioWorker(scope, version, assets) {
   const name = prefix + version;
   const files = new Set(assets);
   const optional = (path) =>
-    /^(?:\/assets\/(?:inferenceWorker|wllama)-|\/music\/|\/audio\/|\/work\/.*\.mesh$|\/orbit\/pilot(?:-lite)?\.glb$)/.test(
+    /^(?:\/assets\/(?:inferenceWorker|wllama)-|\/music\/|\/audio\/|\/orbit\/pilot\.glb$)/.test(
       path,
     );
   const core = ["/", ...assets.filter((path) => path.startsWith("/assets/index-"))];

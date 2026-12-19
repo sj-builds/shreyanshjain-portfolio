@@ -15,12 +15,15 @@ export function camera(stage: HTMLElement, read: () => State, change: (i: number
   const canvas = stage.querySelector("canvas")!,
     sky = stage.querySelector<HTMLElement>(".tour-sky")!,
     dot = stage.querySelector<HTMLElement>(".spark")!,
-    beam = stage.querySelector<SVGPathElement>(".sample-beam path")!;
-  const hot = Array.from(stage.querySelectorAll<HTMLButtonElement>(".model-target"));
+    greet = stage.querySelector<HTMLButtonElement>(".greet")!,
+    light = stage.querySelector<HTMLElement>(".nebula")!,
+    dawn = stage.querySelector<HTMLElement>(".sunrise")!;
+  const drift = [0, 0],
+    pointer = [0, 0];
+  const fine = matchMedia("(hover:hover) and (pointer:fine)");
   const sections = stops.map((s) => document.getElementById(s.id)!);
   const from = document.getElementById("name-period")!,
     to = document.getElementById("contact-period")!;
-  const air = document.querySelector<HTMLElement>("#air .plot")!;
   const m = matchMedia("(max-width:759px) and (orientation:portrait), (max-width:580px)");
   const gl = window.WebGL2RenderingContext;
   const nav = navigator as Navigator & {
@@ -28,7 +31,10 @@ export function camera(stage: HTMLElement, read: () => State, change: (i: number
     deviceMemory?: number;
   };
   let low =
-    !!nav.connection?.saveData || (nav.deviceMemory ?? 8) < 4 || navigator.hardwareConcurrency < 4;
+    !navigator.onLine ||
+    !!nav.connection?.saveData ||
+    (nav.deviceMemory ?? 8) < 4 ||
+    navigator.hardwareConcurrency < 4;
   let anchors: number[] = [],
     bounds: DOMRect,
     hero: V,
@@ -45,7 +51,14 @@ export function camera(stage: HTMLElement, read: () => State, change: (i: number
     slow = 0,
     cool = 0,
     quality = 0,
-    revision = 0;
+    revision = 0,
+    height = 1,
+    radius = 12,
+    lastY = -1,
+    rushingUntil = 0,
+    published = -1,
+    lastMotion = false,
+    lastStage = -1;
   let renderer: ReturnType<typeof suit>,
     lost = false,
     paused = false,
@@ -58,6 +71,9 @@ export function camera(stage: HTMLElement, read: () => State, change: (i: number
     return [box.left + box.width / 2, box.top + box.height / 2 - top];
   };
   function measure() {
+    lastY = -1;
+    height = innerHeight;
+    radius = from.offsetWidth * 0.85;
     bounds = stage.getBoundingClientRect();
     w = bounds.width;
     h = bounds.height;
@@ -84,6 +100,7 @@ export function camera(stage: HTMLElement, read: () => State, change: (i: number
     refresh();
   }
   function fallback() {
+    lastY = -1;
     renderer?.dispose();
     renderer = undefined;
     stage.classList.remove("rendered");
@@ -91,19 +108,19 @@ export function camera(stage: HTMLElement, read: () => State, change: (i: number
   async function load() {
     if (!gl || lost) return;
     const key = ++revision;
+    if (!navigator.onLine && !navigator.serviceWorker?.controller) return;
     try {
-      const images = Array.from(stage.querySelectorAll<HTMLImageElement>(".mirrors img"));
       const [module, bytes] = await Promise.all([
         import("./suit"),
         fetch("/orbit/pilot" + (low ? "-lite" : "") + ".glb", { signal }).then((r) => {
           if (!r.ok) throw Error();
           return r.arrayBuffer();
         }),
-        Promise.all(images.map((img) => img.decode().catch(() => {}))),
       ]);
       if (signal.aborted || key !== revision || lost) return;
       renderer?.dispose();
-      renderer = module.suit(canvas, bytes, images);
+      renderer = module.suit(canvas, bytes, low);
+      lastY = -1;
       refresh();
     } catch {
       if (!signal.aborted && key === revision) {
@@ -115,8 +132,9 @@ export function camera(stage: HTMLElement, read: () => State, change: (i: number
       }
     }
   }
-  const place = (el: HTMLElement, v: V) => {
-    el.style.transform = "translate3d(" + v[0] + "px," + v[1] + "px,0) translate(-50%,-50%)";
+  const place = (el: HTMLElement, v: V, scale = 1) => {
+    el.style.transform =
+      "translate3d(" + v[0] + "px," + v[1] + "px,0) translate(-50%,-50%) scale(" + scale + ")";
   };
   function render(now: number) {
     frame = 0;
@@ -126,46 +144,118 @@ export function camera(stage: HTMLElement, read: () => State, change: (i: number
       { motion, d } = state;
     const delta = prev ? now - prev : 0;
     prev = now;
-    if (motion && !focus) time += Math.min(delta, 65) / 1000;
-    const { index, p: raw } = interval(anchors, scrollY);
+    const moving = motion && !focus && !state.busy;
+    if (moving) time += Math.min(delta, 52) / 1000;
+    if (!motion) {
+      time = 0;
+      drift.fill(0);
+    } else if (moving) {
+      const follow = 1 - Math.exp(-Math.min(60, delta) / 175);
+      drift[0] += (pointer[0] - drift[0]) * follow;
+      drift[1] += (pointer[1] - drift[1]) * follow;
+    }
+    const y = Math.max(0, window.scrollY);
+    const { index, p: raw } = interval(anchors, y);
     const total = (anchors[index + 1] ?? 0) - anchors[index];
-    const travel = m.matches ? Math.max(160, innerHeight - h - top - 40) : innerHeight;
+    const mobile = m.matches;
+    const travel = mobile ? Math.max(150, height - h - top - 26) : height;
     const p =
-      (m.matches || index) && total > travel ? Math.max(0, 1 - ((1 - raw) * total) / travel) : raw;
-    sections[0].style.setProperty(
-      "--opening",
-      String(index ? 0 : motion ? 1 - smooth(0.125, 0.325, p) : 1),
-    );
-    const path = pathAt(index, p, m.matches, !motion);
+      (mobile || index) && total > travel ? Math.max(0, 1 - ((1 - raw) * total) / travel) : raw;
+    const path = pathAt(index, p, mobile, !motion);
     const { active, grip, arc } = path;
+    // Always render the current scroll sample, but avoid publishing skipped chapters
+    // to React while a fast fling is crossing multiple sections in a few frames.
+    const rushing =
+      moving &&
+      !!renderer &&
+      lastY >= 0 &&
+      delta > 0 &&
+      Math.abs(y - lastY) > height * Math.min(34, delta) * 0.004;
+    if (rushing) rushingUntil = now + 115;
+    const fast = moving && !!renderer && now < rushingUntil;
+    if (stage.classList.contains("rushing") !== fast) stage.classList.toggle("rushing", fast);
     if (last !== active) {
       stage.dataset.stop = stops[active].id;
       last = active;
+    }
+    if (published !== active && (!rushing || published === -1)) {
+      published = active;
       change(active);
     }
-    const mobile = m.matches;
-    stage.style.setProperty("--side", String(Math.min(1, Math.max(0, (path.x - 0.32) / 0.36))));
-    stage.style.setProperty("--lamp", state.listening || state.reading ? "1.65" : "1");
     if (mobile) {
-      path.x = 0.5 + (path.x - 0.5) * 0.59;
+      path.x = 0.5 + (path.x - 0.5) * 0.63;
       path.height *= 0.87;
     } else if (w / h < 1.34) path.height *= 0.85;
     if (!mobile) {
-      path.x += (index === 4 ? 1 - path.u : path.next === 4 ? path.u : 0) * -0.028;
-      const shift = (i: number) => (i === 2 || i === 6 || i === 7 ? 0.035 : 0);
+      const shift = (i: number) => (i === 6 || i === 7 ? 0.035 : 0);
       path.x += mix(shift(index), shift(path.next), path.u);
     }
-    const off = mobile
-      ? 0
-      : index === 0
-        ? Math.max(0, scrollY - (sections[0].offsetHeight - innerHeight))
-        : 0;
-    const origin = mobile ? [w * 0.43, h * 0.61] : [hero[0], hero[1] - off];
+    const off = mobile ? y : index === 0 ? Math.max(0, y - (anchors[1] - height)) : 0;
+    const origin = [hero[0], hero[1] - off];
+    const destination = [finish[0], finish[1] + anchors[9] - y];
     const end = mobile
       ? [w * 0.5, h * 0.6]
       : index === 8
-        ? [finish[0], Math.min(h * 0.58, finish[1] + anchors[9] - scrollY)]
+        ? [finish[0], Math.min(h * 0.58, destination[1])]
         : finish;
+    const update =
+      y !== lastY || motion !== lastMotion || (!mobile && motion && !fast && lastStage === -1);
+    if (update) {
+      lastY = y;
+      lastMotion = motion;
+      const phase = index + path.u;
+      const home = 1 - smooth(0.02, 0.98, phase);
+      const arrival = smooth(8.05, 8.99, phase);
+      const opening = index ? 0 : motion ? 1 - smooth(0.14, 0.34, p) : 1;
+      sections[0].style.setProperty("--opening", String(opening));
+      if (!mobile)
+        stage.style.setProperty("--side", String(Math.min(1, Math.max(0, (path.x - 0.32) / 0.36))));
+      if (!renderer) {
+        stage.style.setProperty("--lx", path.x * 100 + "%");
+        stage.style.setProperty("--ly", path.y * 100 + "%");
+        stage.style.setProperty(
+          "--suit",
+          Math.min(h * path.height * 1.16, w * (mobile ? 0.75 : 0.39)) + "px",
+        );
+      }
+      sky.style.opacity = String(0.24 + 0.76 * Math.max(home, arrival));
+      dawn.style.opacity = String(arrival * 0.76);
+      // Keep the full-resolution Earth on a stable layer. Parallax comes from
+      // the star field, rim light and camera, without resampling the entire sky.
+      light.style.transform = "translate3d(" + (path.x - 0.5) * 85 + "%," + 3 * path.turn + "%,0)";
+      light.style.opacity = String(0.09 + 0.62 * (1 - home - arrival) + 0.13 * arc);
+
+      const nameHome = index === 0 && (motion ? p < 0.15 : active === 0);
+      const contactHome = active === 9 && (!motion || index === 9 || p > 0.74);
+      from.style.opacity = nameHome ? "1" : "0";
+      to.style.opacity = contactHome ? "1" : "0";
+      const hideSpark = nameHome || contactHome,
+        hideGreeting = active !== 0 || grip > 0.04;
+      if (dot.hidden !== hideSpark) dot.hidden = hideSpark;
+      if (greet.hidden !== hideGreeting) greet.hidden = hideGreeting;
+      if (!greet.hidden)
+        place(greet, [
+          w * path.x,
+          h * path.y + Math.min(h * path.height * 0.55, w * 0.19, h * 0.355),
+        ]);
+      // Apply only a short edge fade. Live forms and keyboard focus keep full contrast.
+      const nextStage = mobile || !motion || fast ? -1 : index;
+      if (lastStage !== nextStage) {
+        if (lastStage >= 0)
+          for (const n of [lastStage, lastStage + 1])
+            sections[n]?.style.removeProperty("--arrival");
+        lastStage = nextStage;
+      }
+      if (nextStage >= 0) {
+        if (index)
+          sections[index].style.setProperty("--arrival", String(1 - 0.84 * smooth(0.26, 0.59, p)));
+        sections[index + 1]?.style.setProperty(
+          "--arrival",
+          String(0.16 + 0.84 * smooth(0.42, 0.73, p)),
+        );
+      }
+    }
+
     const pos = renderer?.draw(
       w,
       h,
@@ -178,118 +268,55 @@ export function camera(stage: HTMLElement, read: () => State, change: (i: number
       quality,
       origin,
       end,
-      0,
+      drift,
     );
     stage.classList.toggle("rendered", !!pos);
-    const side = stops[active].textSide === "left" ? -1 : 1;
-    stage.style.setProperty("--lx", path.x * 100 + "%");
-    stage.style.setProperty("--ly", path.y * 100 + "%");
-    stage.style.setProperty(
-      "--suit",
-      Math.min(h * path.height * 1.16, w * (mobile ? 0.75 : 0.39)) + "px",
-    );
-    sky.style.transform =
-      "translate3d(" +
-      (path.x - 0.5) * -9 +
-      "%," +
-      (arc * 3 + 2 * path.turn) +
-      "%,0) scale(" +
-      (1.07 + 0.065 * arc) +
-      ")";
-    const proxy = [w * path.x, h * path.y],
-      hand = pos?.hand ?? [proxy[0] - h * 0.18, proxy[1] - h * 0.1];
-    const light = pos?.light ?? [proxy[0] + side * h * 0.23, proxy[1]];
-    const point = pos?.point ?? light;
-    const chosen = air.querySelector(".chosen");
-    const chart = chosen && active === 3 && !mobile ? center(chosen) : light;
-    const target = active === 0 ? origin : active === 9 ? end : active === 3 ? chart : light;
-    const amount = motion ? smooth(0.17, 0.32, p) * (1 - smooth(0.62, 0.746, p)) : 0;
-    let loc = blend(target, hand, amount);
-    if (index === 0 && mobile && motion)
-      loc = blend([hero[0], hero[1] - scrollY], hand, smooth(0.15, 0.32, p));
-    if (mobile && index === 0 && p > 0.62) loc = blend(hand, light, smooth(0.62, 0.74, p));
-    if (active === 9 && index === 8 && motion)
-      loc = blend(
-        hand,
-        [center(to)[0], center(to)[1] + to.offsetHeight * 0.36],
-        smooth(0.58, 0.75, p),
-      );
-    const nameHome = index === 0 && (motion ? p < 0.15 : active === 0);
-    const contactHome = active === 9 && (!motion || index === 9 || p > 0.74);
-    from.style.opacity = nameHome ? "1" : "0";
-    to.style.opacity = contactHome ? "1" : "0";
-    dot.hidden = nameHome || contactHome || (!mobile && active === 3 && amount < 0.001);
-    dot.style.setProperty(
-      "--radius",
-      mix(active === 0 || active === 9 ? from.offsetWidth * 0.85 : 10, 12, grip) + "px",
-    );
-    place(dot, loc);
-    const horizon = stage.querySelector<SVGPathElement>(".horizon-guide")!;
-    const reveal = index === 2 && p > 0.3 && p < 0.78 && motion && !mobile;
-    if (reveal && pos) {
-      const b = air.getBoundingClientRect(),
-        u = smooth(0.37, 0.63, p),
-        a = pos.head;
-      horizon.setAttribute(
-        "d",
-        "M" +
-          mix(a[0] - pos.size * 0.65, b.left, u) +
-          " " +
-          mix(a[1], b.bottom, u) +
-          " Q" +
-          mix(a[0], b.left + b.width / 2, u) +
-          " " +
-          mix(a[1] - 40, b.bottom, u) +
-          " " +
-          mix(a[0] + pos.size * 0.65, b.right, u) +
-          " " +
-          mix(a[1], b.bottom, u),
-      );
+    if (!dot.hidden) {
+      const hand = pos?.hand ?? [w * path.x - h * 0.18, h * path.y - h * 0.1];
+      const signal = pos?.light ?? [
+        w * path.x + (stops[active].textSide === "left" ? -1 : 1) * h * 0.23,
+        h * path.y,
+      ];
+      const target = active === 0 ? origin : active === 9 ? destination : signal;
+      const loc = blend(target, hand, grip);
+      const size = mix(active === 0 || active === 9 ? radius : 9, 12, grip);
+      place(dot, loc, (size / 12) * (state.listening || state.reading ? 1.65 : 1));
     }
-    horizon.style.opacity = reveal
-      ? String(smooth(0.3, 0.42, p) * (1 - smooth(0.67, 0.78, p)))
-      : "0";
-    const show = active > 0 && active < 8 && grip < 0.9;
-    beam.parentElement!.style.opacity = show ? String((1 - grip) * 0.8) : "0";
-    if (show) {
-      const start = active === 3 && pos ? pos.head : point,
-        elbow = (start[0] + target[0]) * 0.5;
-      beam.setAttribute(
-        "d",
-        "M" + start.join(" ") + " Q" + elbow + " " + (target[1] - 22) + " " + target.join(" "),
-      );
-    }
-    if (index === 2)
-      air.style.setProperty(
-        "--trace",
-        String(motion ? smooth(0.63, 0.75, p) : Number(active === 3)),
-      );
-    else air.style.setProperty("--trace", "1");
-    for (const [i, button] of hot.entries()) {
-      const pt = pos?.hot[i];
-      button.hidden = !pt || active !== 4 || arc > 0.05;
-      if (pt && active === 4) place(button, pt);
-    }
-    const greet = stage.querySelector<HTMLButtonElement>(".greet")!;
-    greet.hidden = active !== 0 || grip > 0.04;
-    place(greet, [proxy[0], proxy[1] + Math.min(h * path.height * 0.55, w * 0.19, h * 0.355)]);
-    if (motion && pos && now > cool && delta > 0 && delta < 200 && !state.busy) {
+    if (moving && pos && now > cool && delta > 0 && delta < 200) {
       slow = Math.max(0, slow + (delta > 31 ? 1 : -0.45));
-      if (slow > 50) {
+      // Adapt sooner during sustained fast input. Keep the buffer stable on healthy frames.
+      if (slow > (now < rushingUntil ? 9 : 40)) {
         slow = 0;
         quality++;
-        cool = now + 4200;
+        cool = now + (now < rushingUntil ? 1500 : 4200);
         if (quality === 3 && !low) {
           low = true;
           void load();
-        } else if (quality >= 4) fallback();
+        } else if (quality >= 4 && delta > 58) {
+          fallback();
+          refresh();
+        }
       }
     }
-    if (motion && !focus && !document.querySelector(".detail[open]") && renderer) refresh();
+    if (moving && renderer) refresh();
   }
   const ro = new ResizeObserver(resize);
   for (const el of [stage, ...sections]) ro.observe(el);
   on(window, "resize", resize);
+  on(window, "online", () => {
+    if (!renderer && !lost) void load();
+  });
+  window.addEventListener(
+    "pointermove",
+    (e) => {
+      if (!fine.matches || e.pointerType !== "mouse" || m.matches || focus || !read().motion)
+        return;
+      pointer[0] = e.clientX / w - 0.5;
+      pointer[1] = e.clientY / h - 0.5;
+    },
+    { passive: true, signal },
+  );
+  on(document, "pointerleave", () => pointer.fill(0));
   on(window, "scroll", refresh);
   on(document, "visibilitychange", () => {
     prev = 0;

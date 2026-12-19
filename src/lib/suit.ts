@@ -1,6 +1,9 @@
 import { pose, rotation, rot, add, sub, blend, mul, slerp, type V } from "./pose";
-import { stops, smooth, mark, type Demo, type Path } from "./flight";
+import { initial, stops, smooth, mark, type Demo, type Path } from "./flight";
 import { prop } from "./props";
+import { cosmos } from "./cosmos";
+import projects from "../data/projects.json";
+const colors = projects.map((p) => p.accent.split(",").map((c) => Number(c) / 255));
 // The exporter packs one indexed primitive per joint. Coordinates are in the
 // original camera basis (metres), with the pivot as each node's local origin.
 type GLB = {
@@ -38,7 +41,7 @@ precision highp float;
 in vec3 n,local,view;
 in vec4 material;
 in vec3 albedo;
-uniform sampler2D art;
+
 uniform vec3 accent;
 uniform float reflection,slide,detail,transfer,glass;
 out vec4 frag;
@@ -59,6 +62,7 @@ void main(){
  float power=mix(145.,12.,rough);
  vec3 c=albedo*lit*(1.-metal*.49)+albedo*material.w*4.;
  c+=(.10+.56*metal)*(shine(N,V,key,power)+vec3(.27,.59,1.)*shine(N,V,rim,power)*2.5+blue*shine(N,V,earth,power));
+ c+=accent*reflection*.27*max(0.,dot(N,normalize(vec3(.55,.72,.25))));
  c+=blue*fresnel*(.19+.18*metal);
  if(material.b>.5){
    vec3 R=reflect(-V,N);
@@ -75,9 +79,9 @@ void main(){
    }
    c+=fresnel*mix(blue,accent,reflection)*(.36+reflection);
    if(reflection>0.){
-     vec2 st=vec2(.5)+vec2(-.69,-1.10)*uv*(1.+.22*dot(uv,uv));
-     vec4 img=texture(art,st);
-     c=mix(c,pow(img.rgb,vec3(2.2))*.9+c*.25,reflection*img.a);
+     vec2 place=vec2(uv.x-.42,uv.y-.13);
+     float d=length(place);
+     c+=accent*(.29*(1.-smoothstep(.20,.21,d))+.29*exp(-abs(d-.2)*25.)+.3*exp(-abs(length(place*vec2(1.,3.))-.37)*51.))*reflection;
    }
  }
  frag=vec4(pow(min(vec3(1.),c),vec3(.4545)),glass);
@@ -86,7 +90,7 @@ export function suit(
   canvas: HTMLCanvasElement,
   bytes: ArrayBuffer,
 
-  targets: HTMLImageElement[],
+  low: boolean,
 ) {
   const data = new DataView(bytes);
   if (data.getUint32(0, true) !== 0x46546c67) throw Error("Missing suit");
@@ -94,7 +98,7 @@ export function suit(
   const doc: GLB = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 20, size)));
   const gl = canvas.getContext("webgl2", {
     alpha: true,
-    antialias: true,
+    antialias: !low,
     powerPreference: "low-power",
   });
   if (!gl) return;
@@ -149,28 +153,7 @@ export function suit(
     };
   });
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, payload, gl.STATIC_DRAW);
-  const textures = targets.map((image) => {
-    const tex = gl.createTexture()!;
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    if (image.naturalWidth)
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-    else
-      gl.texImage2D(
-        gl.TEXTURE_2D,
-        0,
-        gl.RGBA,
-        1,
-        1,
-        0,
-        gl.RGBA,
-        gl.UNSIGNED_BYTE,
-        new Uint8Array(4),
-      );
-    return tex;
-  });
+  const space = cosmos(gl);
   const u = Object.fromEntries(
     [
       "camera",
@@ -202,9 +185,20 @@ export function suit(
     gl.enableVertexAttribArray(i);
     gl.vertexAttribPointer(i, count, gl.FLOAT, false, 56, offset * 4);
   }
-  let last = "",
-    shape = prop(0, {} as Demo);
-  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  // Keep the three chapter props resident. A fling never rebuilds geometry.
+  const shapes = [5, 6, 7].map((i) => ({
+    ...prop(i, initial),
+    selected: mark(stops[i].id, initial),
+    offset: 0,
+  }));
+  let bytesNeeded = 0;
+  for (const item of shapes) {
+    item.offset = bytesNeeded;
+    bytesNeeded += item.data.byteLength;
+  }
+  gl.bufferData(gl.ARRAY_BUFFER, bytesNeeded, gl.DYNAMIC_DRAW);
+  for (const item of shapes) gl.bufferSubData(gl.ARRAY_BUFFER, item.offset, item.data);
+  gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   return {
     draw(
       width: number,
@@ -218,12 +212,12 @@ export function suit(
       quality: number,
       dot: V,
       end: V,
-      shift: number,
+      drift: V,
     ) {
       const ratio = Math.min(
         devicePixelRatio,
-        quality >= 2 ? 0.85 : quality ? 1 : 1.55,
-        2048 / width,
+        quality >= 2 ? 0.8 : quality ? 0.95 : low ? 1.18 : 1.62,
+        Math.sqrt((low ? 900000 : 1650000) / (width * height)),
       );
       const w = Math.round(width * ratio),
         h = Math.round(height * ratio);
@@ -234,30 +228,22 @@ export function suit(
       }
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       const { active, index, u: travel, arc, turn, grip, p } = path;
-      const mobile = width < 760 && height < width * 1.25;
-      const focus =
-        active === 1
-          ? 0.43 - Math.max(0, d.step) * 0.27
-          : active === 3
-            ? (5 - d.month) * 0.07
-            : active === 7
-              ? 0.24 - d.role * 0.12
-              : active === 4
-                ? 0.25 - d.building * 0.12
-                : 0;
+      const mobile = path.mobile;
+      const scene = active >= 1 && active <= 4;
+      const focus = active === 7 ? 0.24 - d.role * 0.12 : scene ? 0.08 : 0;
       const joints = pose(rig, doc.extras.sockets, path, time, wave, focus, listen, delivered);
       const focal = height / (2 * Math.tan((path.fov * Math.PI) / 360));
-      const extent = Math.min(height * path.height, width * (mobile ? 0.56 : 0.323));
+      const extent = Math.min(height * path.height, width * (mobile ? 0.566 : 0.327));
       const distance =
-        (5.28 * focal) / extent / (1 + arc * (mobile ? 0.09 : index === 2 ? 1.2 : 0.48));
+        (5.28 * focal) / extent / (1 + arc * (mobile ? 0.075 : index === 2 ? 0.49 : 0.295));
       const a = stops[index],
         b = stops[path.next];
       const camera = slerp(
-        rotation(path.pitch, (a.textSide === "right" ? 0.55 : 0) + 0.25 * turn, 0),
-        rotation(path.pitch, (b.textSide === "right" ? 0.55 : 0) + 0.25 * turn, 0),
+        rotation(path.pitch, (a.textSide === "right" ? 0.55 : 0) + 0.36 * turn, 0),
+        rotation(path.pitch, (b.textSide === "right" ? 0.55 : 0) + 0.36 * turn, 0),
         travel,
       );
-      const aim = [turn * 0.18, arc * (index === 2 ? 0.88 : 0.23), arc * 0.26];
+      const aim = [turn * 0.18, arc * (index === 2 ? 0.31 : 0.13), arc * 0.26];
       const size = focal / distance;
       const project = (v: V) => {
         const [x, y, z] = rot(camera, sub(v, aim));
@@ -269,16 +255,41 @@ export function suit(
         path.y * height + Math.sin(time * 1.13) * 4,
       ];
       const match = index === 0 ? smooth(0.05, 0.31, p) * (1 - smooth(0.32, 0.64, p)) : 0;
-      if (index === 0 && path.lead > 0 && travel < 1) center = blend(center, sub(dot, palm), match);
+      if (!mobile && index === 0 && path.lead > 0 && travel < 1)
+        center = blend(center, sub(dot, palm), match);
       if (index === 8 && !mobile)
         center = blend(
           center,
           sub(end, palm),
           smooth(0.38, 0.62, p) * (1 - smooth(0.62, 0.75, p)) * grip,
         );
-      center[1] += shift;
+      center[0] += drift[0] * (1 - grip) * 7;
+      center[1] += drift[1] * (1 - grip) * 5;
       if (mobile) center[1] -= arc * Math.max(0, center[1] + extent * 0.65 - height);
       const screen = (v: V) => add(center, project(v));
+      const side = [1, 4, 5, 8].includes(active) ? 1 : -1;
+      const point = screen(joints[side < 0 ? "leftPoint" : "rightPoint"].pos);
+      const tint = colors[active - 1] ?? [0.12, 0.96, 0.81];
+      const reveal = scene ? 1 - smooth(0.06, 0.37, travel) + smooth(0.6, 0.94, travel) : 0;
+      const radius =
+        Math.min(
+          size * (active === 2 ? 0.95 : 0.87),
+          width * (mobile ? 0.085 : 0.057),
+          height * 0.116,
+        ) *
+        (0.6 + 0.4 * reveal);
+      const planet = [
+        Math.max(
+          radius * 1.71,
+          Math.min(width - radius * 1.71, point[0] + side * size * (side > 0 ? 0.61 : 0.27)),
+        ),
+        Math.max(
+          radius * 1.5 + (mobile ? 0 : Math.min(94, height * 0.12)),
+          point[1] - radius * 1.46 + Math.sin(time * 0.68) * size * 0.052,
+        ),
+      ];
+      space?.draw(width, height, ratio, path, time, tint, planet, radius, reveal, quality);
+      gl.useProgram(program);
       gl.uniform4f(
         u.projection,
         (2 * focal) / width,
@@ -289,17 +300,13 @@ export function suit(
       gl.uniform1f(u.distanceZ, distance);
       gl.uniform3fv(u.aim, aim);
       gl.uniform4fv(u.camera, camera);
-      gl.uniform1f(u.transfer, index === 2 ? arc : 0.04);
+      gl.uniform1f(u.transfer, arc * 0.33);
       gl.uniform1f(u.slide, 0.04 * Math.sin(time * 0.67) + 0.1 * arc);
       gl.uniform1f(u.detail, quality < 2 ? 1 : 0);
-      gl.uniform1f(
-        u.reflection,
-        active > 0 && active < 5 ? 0.39 * smooth(0, 0.18, Math.abs(0.5 - travel)) : 0,
-      );
-      gl.uniform3fv(u.accent, [0.1, 0.99, 0.88]);
+      gl.uniform1f(u.reflection, reveal * 0.58);
+      gl.uniform3fv(u.accent, tint);
       gl.uniform1f(u.scale, 1);
       gl.uniform1f(u.glass, 1);
-      gl.bindTexture(gl.TEXTURE_2D, textures[Math.max(0, Math.min(3, active - 1))]);
       for (const part of parts) {
         const frame = joints[part.name];
         gl.uniform3fv(u.pivot, frame.pos);
@@ -311,58 +318,51 @@ export function suit(
           joints[index !== 8 && stops[index].textSide === "right" ? "rightGrip" : "leftGrip"].pos,
         ),
         helmet = screen(add(joints.head.pos, [1.09, 0.64, 0.52]));
-      const tag = [active, mark(stops[active].id, d), d.other, d.invalid].join(":");
-      if (tag !== last) {
-        shape = prop(active, d);
-        last = tag;
-        gl.bindBuffer(gl.ARRAY_BUFFER, mesh);
-        gl.bufferData(gl.ARRAY_BUFFER, shape.data, gl.DYNAMIC_DRAW);
+      const shape = shapes[active - 5];
+      if (!shape) {
+        gl.bindVertexArray(null);
+        return { hand, light: active === 8 ? helmet : point, center };
       }
-      const side = [1, 4, 5, 8].includes(active) ? 1 : -1;
-      const point = screen(joints[side < 0 ? "leftPoint" : "rightPoint"].pos);
-      const table = active === 2 || active === 4;
-      const scale = active === 3 ? 0.73 : active === 1 ? 1.18 : active === 4 ? 0.94 : 1;
+      const selected = mark(stops[active].id, d);
+      if (selected !== shape.selected) {
+        const updated = prop(active, d);
+        // Each variant uses the same boxes. Only their colors and socket change.
+        shape.light = updated.light;
+        shape.selected = selected;
+        gl.bindBuffer(gl.ARRAY_BUFFER, mesh);
+        gl.bufferSubData(gl.ARRAY_BUFFER, shape.offset, updated.data);
+      }
+      const scale = 1;
       const tilt = rotation(
-        table ? -0.86 : active === 5 ? -0.23 : 0.04,
+        active === 5 ? -0.23 : 0.04,
         -path.yaw + 0.2 * side + turn * 0.75,
-        table ? -0.1 : turn * 0.15,
+        turn * 0.15,
       );
-      const target = add(joints[side < 0 ? "leftPoint" : "rightPoint"].pos, [
-        side * (table ? 0.17 : 0.36),
-        table ? -0.72 : -0.36,
+      const origin = add(joints[side < 0 ? "leftPoint" : "rightPoint"].pos, [
+        side * 0.35,
+        -0.36,
         0.47,
       ]);
-      const origin = add(target, [0, active === 1 ? -0.24 + Math.max(0, d.step) * 0.15 : 0, 0]);
       const projectProp = (v: V) => screen(add(origin, rot(tilt, mul(v, scale))));
-      const light = active === 8 ? helmet : projectProp(shape.light);
+      const light = projectProp(shape.light);
       if (shape.data.length) {
         gl.enable(gl.BLEND);
         gl.bindVertexArray(object);
         gl.uniform1f(u.scale, scale);
-        gl.uniform1f(u.glass, (active === 1 ? 0.83 : 1) * smooth(0, 0.25, Math.abs(0.5 - travel)));
+        gl.uniform1f(u.glass, smooth(0, 0.25, Math.abs(0.5 - travel)));
         gl.uniform4fv(u.joint, tilt);
         gl.uniform3fv(u.pivot, origin);
-        gl.drawArrays(gl.TRIANGLES, 0, shape.data.length / 14);
+        gl.drawArrays(gl.TRIANGLES, shape.offset / 56, shape.data.length / 14);
         gl.disable(gl.BLEND);
       }
       gl.bindVertexArray(null);
-      return {
-        hand,
-        point,
-        light,
-        helmet,
-        center,
-        hot: shape.hot.map(projectProp),
-        size,
-        head: screen(add(joints.head.pos, [0.14, 0.78, 1.39])),
-        palm,
-      };
+      return { hand, light, center };
     },
     dispose() {
       gl.deleteBuffer(mesh);
       gl.deleteVertexArray(object);
       for (const { vao } of parts) gl.deleteVertexArray(vao);
-      for (const tex of textures) gl.deleteTexture(tex);
+      space?.dispose();
       gl.deleteBuffer(buffer);
       gl.deleteBuffer(elements);
       gl.deleteProgram(program);

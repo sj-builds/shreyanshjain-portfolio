@@ -5,7 +5,7 @@ import { interval, pathAt, chapterFrom, stops, ids, initial } from "../src/lib/f
 import { pose, solveArm } from "../src/lib/pose.ts";
 import { prop } from "../src/lib/props.ts";
 import projects from "../src/data/projects.json" with { type: "json" };
-import air from "../src/data/ncrairlens-2024.json" with { type: "json" };
+
 test("Chapter anchors settle and reverse", () => {
   assert.equal(new Set(ids).size, 10);
   assert.deepEqual(
@@ -45,20 +45,5 @@ test("Both physical rigs keep their pivots, fingers and visor surfaces", () => {
   }
   const result = solveArm([0, 0, 0], [1, 0, 0], [2, 0, 0], [9, 0, 0], [0, -1, 0]);
   assert.ok(Math.abs(Math.hypot(...result.joint) - 1) < 1e-6);
-  assert.equal(prop(4, initial).hot.length, 5);
-});
-test("All twelve monthly means match the Delhi report in order", () => {
-  assert.equal(air.unit, "µg/m³");
-  assert.deepEqual(
-    air.months.map((m) => m.month),
-    Array.from({ length: 12 }, (_, i) => "2024-" + String(i + 1).padStart(2, "0")),
-  );
-  assert.deepEqual(
-    air.months.map((m) => +m.pm25.toFixed(1)),
-    [205.6, 102.5, 77.9, 71.7, 91.5, 61.9, 39.3, 27.7, 42.6, 112, 247.9, 170],
-  );
-  assert.deepEqual(
-    air.months.map((m) => +m.pm10.toFixed(1)),
-    [329.3, 204.5, 178.8, 201.1, 247.9, 197.3, 93.6, 65.5, 103.1, 246.3, 394.4, 279],
-  );
+  for (let i = 1; i <= 4; i++) assert.equal(prop(i, initial).data.length, 0);
 });

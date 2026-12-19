@@ -3,7 +3,7 @@
   "handle": "shreyansh.sys",
   "roles": ["BCA Student", "Full Stack Developer", "Cybersecurity Enthusiast"],
   "bio": "I build full-stack apps and AI tools in New Delhi.",
-  "about": "When a résumé upload ends, what should the app keep? I learned that deleting the PDF still leaves the extracted text to protect. That’s why I built validation and encryption into ResumeIQ.",
+  "about": "I work across backend development, data and application security. Building ResumeIQ got me interested in how software handles personal information.",
   "location": "New Delhi, India",
   "email": "shreyansh.security@gmail.com",
   "resume": {

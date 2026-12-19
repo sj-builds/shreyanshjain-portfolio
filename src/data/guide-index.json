@@ -1,17 +1,16 @@
 {
-  "version": "30ac742c7f34",
+  "version": "b1487d149668",
   "rows": [
     {
       "id": "resumeiq",
       "title": "ResumeIQ",
       "project": "resumeiq",
       "chapter": "resumeiq",
-      "text": "I validate the document before parsing, clean the extracted text and encrypt it before saving the record. This private project is illustrated with fictional data. The sample never uploads a file or writes a record. PDF parsing, Input validation, Prisma, PostgreSQL.",
-      "status": "Private project · sample",
-      "evidence": "#case/resumeiq",
+      "text": "I validate the document before parsing, clean the extracted text and encrypt it before saving the record. The source is private. PDF parsing, Input validation, Prisma, PostgreSQL.",
+      "status": "Private project",
+      "evidence": "#resumeiq",
       "actions": [
-        "go",
-        "case"
+        "go"
       ]
     },
     {
@@ -23,8 +22,7 @@
       "status": "Hackathon prototype",
       "evidence": "https://github.com/sj-builds/LokSrijan",
       "actions": [
-        "go",
-        "case"
+        "go"
       ]
     },
     {
@@ -36,8 +34,7 @@
       "status": "Historical dashboard",
       "evidence": "https://github.com/sj-builds/delhi-air-quality-dashboard",
       "actions": [
-        "go",
-        "case"
+        "go"
       ]
     },
     {
@@ -49,8 +46,7 @@
       "status": "Team prototype · simulation",
       "evidence": "https://github.com/sj-builds/ecotwin-ai",
       "actions": [
-        "go",
-        "case"
+        "go"
       ]
     },
     {
@@ -60,7 +56,7 @@
       "chapter": "skills",
       "text": "I built the backend APIs for a six-person game team. Players sign in with JWTs and resume investigations from PostgreSQL. The server checks scores before accepting a result.",
       "status": "Media literacy game",
-      "evidence": "#lab",
+      "evidence": "https://github.com/sj-builds/Digital-Detective",
       "actions": [
         "go"
       ]
@@ -82,7 +78,7 @@
       "title": "Shreyansh Jain",
       "project": "",
       "chapter": "about",
-      "text": "I build full-stack apps and AI tools in New Delhi. When a résumé upload ends, what should the app keep? I learned that deleting the PDF still leaves the extracted text to protect. That’s why I built validation and encryption into ResumeIQ.",
+      "text": "I build full-stack apps and AI tools in New Delhi. I work across backend development, data and application security. Building ResumeIQ got me interested in how software handles personal information.",
       "status": "Profile",
       "evidence": "#about",
       "actions": [

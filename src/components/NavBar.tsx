@@ -82,7 +82,7 @@ export function NavBar({
         </button>
         <button onClick={quick} className="here" aria-label="Chapter index">
           <b>{String(i + 1).padStart(2, "0")} / 10</b>
-          <span>{now.title}</span>
+          <span>{now.id === "experience" ? "Experience" : now.title}</span>
         </button>
         <div className="ticks">
           {stops.map((s, n) => (
@@ -105,7 +105,7 @@ export function NavBar({
           {next ? (
             <>
               <small>Next</small>
-              <span>{next.title}</span>
+              <span>{next.id === "experience" ? "Experience" : next.title}</span>
               <ArrowRight size={18} />
             </>
           ) : (
@@ -141,10 +141,12 @@ export function NavBar({
   );
 }
 export function Quick({
+  workOnly,
   close,
   play,
   motion,
 }: {
+  workOnly: boolean;
   close: () => void;
   play: () => void;
   motion: boolean;
@@ -157,7 +159,7 @@ export function Quick({
   }, []);
   return (
     <dialog
-      className="panel outline"
+      className={"panel outline" + (workOnly ? " work-list" : "")}
       ref={ref}
       aria-labelledby="quick-label"
       onCancel={close}
@@ -166,37 +168,43 @@ export function Quick({
       }}
     >
       <div className="panel-inner">
-        <button className="dismiss" aria-label="Close quick view" onClick={close}>
+        <button
+          className="dismiss"
+          aria-label={workOnly ? "Close selected work" : "Close quick view"}
+          onClick={close}
+        >
           <X />
         </button>
-        <h2 id="quick-label">Quick view</h2>
-        <div className="links">
-          <a href={profile.resume.url} target="_blank" rel="noreferrer">
-            Résumé ↗
-          </a>
-          <a href="#contact">Contact</a>
-          {motion && (
-            <button
-              onClick={() => {
-                close();
-                play();
-              }}
-            >
-              Play tour
-            </button>
-          )}
-        </div>
+        <h2 id="quick-label">{workOnly ? "Selected work" : "Quick view"}</h2>
+        {!workOnly && (
+          <div className="links">
+            <a href={profile.resume.url} target="_blank" rel="noreferrer">
+              Résumé ↗
+            </a>
+            <a href="#contact">Contact</a>
+            {motion && (
+              <button
+                onClick={() => {
+                  close();
+                  play();
+                }}
+              >
+                Play tour
+              </button>
+            )}
+          </div>
+        )}
         {stops.map((s) => {
           const p = projects.find((p) => s.id === p.id);
+          if (workOnly && !p) return null;
           return (
             <div className="stop-link" key={s.id}>
               <a href={"#" + s.id}>
-                <small>{String(s.order).padStart(2, "0")}</small> {s.title}
+                <small>{String(workOnly ? s.order - 1 : s.order).padStart(2, "0")}</small> {s.title}
               </a>
               {p && (
-                <div className="links">
-                  <a href={"#" + p.id}>Try example</a>
-                  {<Links p={p} />}
+                <div className="links destinations">
+                  <Links p={p} />
                 </div>
               )}
             </div>

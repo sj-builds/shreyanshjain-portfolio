@@ -4,14 +4,14 @@ import skills from "@/data/skills.json";
 import projects from "@/data/projects.json";
 import lab from "@/data/lab.json";
 import { ResumeLink } from "./Identity";
-import type { ExampleProps } from "./Examples";
+import type { Demo, SetDemo } from "@/lib/flight";
 const sockets = [
-  ["Backend", "resumeiq", "Reject an invalid PDF before passing its contents to a parser."],
-  ["AI", "city", "Let a human reviewer decide whether two reports describe one problem."],
-  ["Data", "air", "Compare monthly means using the station observations available for each month."],
-  ["Interfaces", "eco", "Make it possible to switch between campus views on a narrow screen."],
+  ["Backend", "resumeiq", "Prisma · PostgreSQL · REST APIs"],
+  ["AI", "city", "Human review · Role-based access"],
+  ["Data", "air", "Python · Pandas · Streamlit"],
+  ["Interfaces", "eco", "React · TypeScript · Responsive design"],
 ];
-export function Profile({ d, set }: ExampleProps) {
+export function Profile({ d, set }: { d: Demo; set: SetDemo }) {
   const [topic, id, decision] = sockets[d.skill],
     item = projects.find((p) => p.id === id)!;
   const role = profile.experience[d.role];
@@ -51,7 +51,7 @@ export function Profile({ d, set }: ExampleProps) {
               {topic} · {item.title}
             </h3>
             <p>{decision}</p>
-            <a href={"#" + id}>Try the example ↗</a>
+            <a href={"#" + id}>View project ↓</a>
           </div>
           <details>
             <summary>Full toolkit</summary>
@@ -70,7 +70,16 @@ export function Profile({ d, set }: ExampleProps) {
                 <h3>
                   {p.title} · {p.role}
                 </h3>
-                <p>{p.detail}</p>
+                {p.repo && (
+                  <a
+                    className="lab-link"
+                    href={"https://github.com/sj-builds/" + p.repo}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    GitHub ↗
+                  </a>
+                )}
               </div>
             ))}
           </details>

@@ -4,7 +4,8 @@
     "role": "Media literacy game",
     "detail": "I built the backend APIs for a six-person game team. Players sign in with JWTs and resume investigations from PostgreSQL. The server checks scores before accepting a result.",
     "tech": ["JWT authentication", "PostgreSQL", "REST APIs"],
-    "id": "digital-detective"
+    "id": "digital-detective",
+    "repo": "Digital-Detective"
   },
   {
     "title": "NUTRIPACK",

@@ -15,7 +15,13 @@ test("Initial HTML includes the public profile, project summaries and résumé",
   assert.match(body, /Maharaja Agrasen Institute of Management Studies/);
   assert.match(body, /href="\/documents\/Shreyansh_Jain_Resume.pdf"/);
   assert.match(body, /<form[^>]+inert=""/);
+  assert.doesNotMatch(
+    body,
+    /Try example|How it works|air-chart|role="slider"|\/work\/|sample-resume|#case\/|Compare August|model-target/,
+  );
   for (const p of projects) {
+    if (p.demo) assert.ok(body.includes('href="' + p.demo + '"'));
+    if (p.repo) assert.ok(body.includes('href="https://github.com/sj-builds/' + p.repo + '"'));
     assert.ok(body.includes(p.title) && body.includes(p.summary));
     assert.ok(body.includes('id="' + p.id + '"'));
   }

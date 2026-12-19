@@ -43,7 +43,7 @@ test("Recruiter, source boundaries, private status, PDF and lab", () => {
 });
 test("Navigation, anaphora, comparison, typos and language choices", () => {
   assert.equal(scenario("wrong-title")[0].action.id, "resumeiq");
-  assert.equal(scenario("navigate")[0].action.step, 0);
+  assert.deepEqual(scenario("navigate")[0].action, { type: "go", id: "resumeiq" });
   const chain = scenario("context");
   assert.match(chain[1].text, /encrypt/);
   assert.match(chain[2].text, /Nothing is extracted/);
@@ -58,18 +58,15 @@ test("Navigation, anaphora, comparison, typos and language choices", () => {
   ]);
   for (const k of ["dates", "hinglish"]) {
     const [r] = scenario(k);
-    assert.equal(r.action.compare, true);
-    assert.match(r.text, /27.7.*247.9/);
+    assert.deepEqual(r.action, { type: "go", id: "air" });
+    assert.doesNotMatch(r.text, /µg|27.7|247.9/);
   }
   assert.match(scenario("hinglish")[0].text, /aur/);
   assert.match(scenario("hindi")[0].text, /सिमुलेशन/);
   assert.equal(scenario("hindi")[0].action.id, "eco");
   assert.match(scenario("evidence")[0].text, /mobile navigation/);
   const [a, b, c] = scenario("return");
-  assert.deepEqual(
-    [a.action.month, a.action.series, b.action.id, c.action.type],
-    [10, "pm10", "eco", "back"],
-  );
+  assert.deepEqual([a.action.id, b.action.id, c.action.type], ["air", "eco", "back"]);
 });
 test("Local job data cannot dispatch commands. Unknown skills are gaps", () => {
   const [r] = scenario("pasted-data");
@@ -79,7 +76,7 @@ test("Local job data cannot dispatch commands. Unknown skills are gaps", () => {
   assert.match(r.text, /Python — NCRAirLens/);
   assert.match(
     walk("Where have you used PostgreSQL?", "Which of those can I try?")[1].text,
-    /local walkthrough.*\n.*local walkthrough.*\n.*lab entry/,
+    /private.*\n.*GitHub.*\n.*GitHub/,
   );
   assert.equal(scenario("arguments")[0].action, undefined);
   for (const a of [
@@ -92,6 +89,18 @@ test("Local job data cannot dispatch commands. Unknown skills are gaps", () => {
     "<a>",
   ])
     assert.ok(!valid(a));
+});
+test("Project questions link out and retired demo actions cannot run", () => {
+  const links = answer("Which projects can I visit?");
+  assert.deepEqual(links.destinations, ["resumeiq", "city", "air", "eco"]);
+  assert.ok(!links.action);
+  for (const command of [
+    { type: "pollutant", id: "air", month: 10, series: "pm10", compare: true },
+    { type: "step", id: "resumeiq", step: 0 },
+    { type: "case", id: "air" },
+  ])
+    assert.equal(valid(command), false);
+  assert.doesNotMatch(JSON.stringify(facts), /fictional walkthrough|#case|local example/i);
 });
 test("A hundred questions retain the selected project without transcript storage", () => {
   const memory = { related: [] };

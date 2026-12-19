@@ -3,12 +3,13 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
 const engines = createRequire(import.meta.url)("playwright-core");
-const engine = process.argv[2] ?? "chromium";
+const channel = process.argv[2] ?? "chromium";
+const engine = channel === "msedge" ? "chromium" : channel;
 const root = "http://127.0.0.1:4175/";
-const out = ".cache/follow/" + engine;
+const out = ".cache/polish/smoke-" + channel;
 mkdirSync(out, { recursive: true });
 const browser = await engines[engine].launch(
-  engine === "chromium" ? { channel: "chrome", args: ["--enable-unsafe-swiftshader"] } : {},
+  engine === "chromium" ? { channel: channel === "msedge" ? "msedge" : "chrome" } : {},
 );
 try {
   const context = await browser.newContext({
@@ -20,6 +21,10 @@ try {
   const errors = [],
     audio = [];
   p.on("pageerror", (e) => errors.push(e.message));
+  p.on("console", (m) => {
+    if (m.type() === "error" && !/status of 400/.test(m.text()))
+      errors.push(m.text().slice(0, 160));
+  });
   p.on("request", (req) => {
     if (/\/(audio|music)\//.test(req.url())) audio.push(req.url());
   });
@@ -34,11 +39,6 @@ try {
     await wait(110);
   };
   const click = (selector) => p.locator(selector).first().click();
-  const close = async () => {
-    await p.keyboard.press("Escape");
-    await p.waitForSelector(".detail[open]", { state: "detached" });
-  };
-  const title = () => p.locator("#project-title").innerText();
   let submits = 0;
   await p.route("**/api/contact", (route) => {
     if (route.request().method() === "GET") return route.fulfill({ json: { ready: true } });
@@ -55,6 +55,15 @@ try {
   });
 
   await p.addInitScript(() => {
+    const proto = globalThis.WebGL2RenderingContext?.prototype;
+    if (proto) {
+      const link = proto.linkProgram;
+      proto.linkProgram = function (program) {
+        link.call(this, program);
+        if (!this.getProgramParameter(program, this.LINK_STATUS))
+          throw new Error(this.getProgramInfoLog(program));
+      };
+    }
     window.SpeechRecognition = class {
       start() {
         this.onerror();
@@ -68,6 +77,11 @@ try {
   };
   const at = async (id) => p.waitForSelector('.world[data-stop="' + id + '"]');
   await goto();
+  if (engine === "chromium") await p.waitForSelector(".world.rendered");
+  await click('.start a[href="#projects"]');
+  await p.waitForSelector(".work-list[open]");
+  assert.equal(await p.locator(".work-list .stop-link").count(), 4);
+  await p.keyboard.press("Escape");
   const ids = await p.locator("main .stop").evaluateAll((els) => els.map((e) => e.id));
   assert.deepEqual(ids, [
     "hero",
@@ -110,8 +124,22 @@ try {
         });
         return [box.y < nav.bottom - 2, wrong.map((w) => w.textContent)];
       }, id);
-      if (overflow[0] || overflow[1].length) console.log("Review", width, id, overflow);
-      if (["hero", "resumeiq"].includes(id)) await shot(id + width);
+      assert.deepEqual(
+        overflow,
+        [false, []],
+        "Layout overflow " + width + " " + id + " " + JSON.stringify(overflow),
+      );
+      if (["resumeiq", "city", "air", "eco"].includes(id)) {
+        const fits = await p
+          .locator("#" + id + " .destinations")
+          .evaluate(
+            (el) =>
+              el.getBoundingClientRect().bottom <=
+              document.querySelector(".tourbar").getBoundingClientRect().top + 1,
+          );
+        assert.ok(fits, "Project actions obscured at " + width + " on " + id);
+      }
+      if (["hero", "resumeiq", "air", "contact"].includes(id)) await shot(id + width);
     }
   }
   console.log("All ten stops reached at nine sizes");
@@ -119,40 +147,31 @@ try {
   await scroll("#hero");
   await click(".follow");
   await at("resumeiq");
-  await click(".run");
-  await click(".run");
-  await click(".run");
-  assert.equal(await p.locator(".diff pre").count(), 2);
-  await click(".run");
-  assert.match(await p.locator(".paper").innerText(), /encrypt/);
-  await click(".bench .switches button:last-child");
-  await click(".run");
-  assert.match(await p.locator(".paper").innerText(), /Nothing is extracted/);
-  assert.equal(await p.locator(".steps button:disabled").count(), 3);
-  await click(".bench .row button:last-child");
+  assert.equal(await p.locator(".project").count(), 4);
+  assert.equal(
+    await p
+      .locator(
+        ".project :is(input,button,details,table,canvas,iframe),.case,.air-chart,.viewer,.model-target",
+      )
+      .count(),
+    0,
+  );
+  assert.equal(await p.locator("#resumeiq .private").count(), 1);
+  assert.equal(await p.locator(".project .visit").count(), 2);
+  assert.equal(await p.locator(".project .source").count(), 3);
+  for (const link of await p.locator(".project a").all()) {
+    assert.equal(await link.getAttribute("target"), "_blank");
+    assert.match(await link.getAttribute("href"), /^https:\/\//);
+    assert.match(await link.getAttribute("rel"), /noreferrer/);
+  }
   await click(".quick");
+  assert.equal(await p.locator(".outline .destinations a").count(), 5);
   await click('.outline a[href="#city"]');
   await at("city");
-  await click(".reports button");
-  assert.match(await p.locator(".reports [role=status]").innerText(), /1 issue/);
-  await click(".reports button:last-child");
-  await click(".reports button:nth-child(2)");
-  assert.match(await p.locator(".reports [role=status]").innerText(), /2 issues/);
   await click(".forward");
   await at("air");
-  await p.locator(".plot input").press("Home");
-  assert.match(await p.locator(".month-readout").innerText(), /205.6/);
-  await click(".air-chart>button");
-  assert.match(await p.locator(".air-chart [role=status]").innerText(), /247.9/);
-  await click(".chart-foot summary");
-  assert.equal(await p.locator("#air tbody tr").count(), 12);
-  await click(".chart-foot summary");
   await click(".forward");
   await at("eco");
-  await click(".campus .switches button");
-  await p.selectOption(".campus select", "1");
-  assert.equal(await p.locator(".meter-pair b").count(), 2);
-  await click(".campus .row button");
   await click(".forward");
   await at("about");
   await click("#about button");
@@ -165,27 +184,13 @@ try {
   await click(".rail button:last-child");
   assert.match(await p.locator("#experience .evidence-note").innerText(), /Excel/);
   for (const id of ["resumeiq", "city", "air", "eco"]) {
-    await scroll("#" + id);
-    await click('a[href="#case/' + id + '"]');
-    await p.waitForSelector(".case[open]");
-    console.log("Case", await title());
-    if (id === "resumeiq") {
-      await p.waitForSelector(".model-tools");
-      await click(".xray");
-      await click('[aria-label="Immersive view"]');
-      await p.setViewportSize({ width: 390, height: 844 });
-      await shot("immersive");
-      await click('[aria-label="Exit immersive view"]');
-      await p.setViewportSize({ width: 1366, height: 768 });
-    }
-    await close();
+    await goto("#case/" + id);
+    await at(id);
+    await p.waitForFunction((id) => location.hash === "#" + id, id);
+    assert.equal(await p.locator("dialog[open]").count(), 0);
   }
-  await goto("#case/air");
-  await p.waitForSelector(".case[open]");
-  assert.equal(await title(), "NCRAirLens");
   await p.reload();
-  await p.waitForSelector(".case[open]");
-  await close();
+  await at("eco");
   await goto("#case/vault");
   await p.waitForSelector(".outline[open]");
   assert.ok(p.url().endsWith("#projects"));
@@ -202,14 +207,16 @@ try {
     await p.locator(".orbit-chat textarea").press("Enter");
     await wait(170);
   };
+  await ask("Which projects can I visit?");
+  assert.equal(await p.locator(".orbit-chat .destinations a").count(), 5);
+  await p.keyboard.press("Escape");
   await ask("Show me the November PM10 chart.");
   await at("air");
   await ask("Open EcoTwin AI.");
   await at("eco");
   await ask("Take me back.");
   await at("air");
-  assert.match(await p.locator(".month-readout").innerText(), /November.*394.4/);
-  assert.equal(await p.evaluate(() => document.activeElement.matches(".plot input")), true);
+  assert.equal(await p.evaluate(() => document.activeElement.matches("#air h2")), true);
   await ask("Compare ResumeIQ and LokSrijan.");
   await shot("compare");
   await click('[aria-label="Dictate one question"]');
@@ -236,6 +243,7 @@ try {
   await p.fill('[name="otp"]', "123456");
   await click(".code-entry [type=submit]");
   await p.waitForSelector(".signal-again");
+  assert.equal(await p.locator("#contact.in-view").count(), 1);
   assert.equal(await p.locator(".signal-trace").count(), 1);
   assert.equal(submits, 3);
   assert.equal(audio.length, 0);

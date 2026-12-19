@@ -21,7 +21,7 @@ function add(id, title, text, chapter, project = "", status = "Profile", evidenc
     text,
     status,
     evidence,
-    actions: cases.includes(project) ? ["go", "case"] : ["go"],
+    actions: ["go"],
   });
 }
 for (const p of projects)
@@ -32,9 +32,18 @@ for (const p of projects)
     p.id,
     p.id,
     p.status,
-    p.repo ? "https://github.com/sj-builds/" + p.repo : "#case/" + p.id,
+    p.repo ? "https://github.com/sj-builds/" + p.repo : "#" + p.id,
   );
-for (const p of lab) add(p.id, p.title, p.detail, "skills", p.id, p.role, "#lab");
+for (const p of lab)
+  add(
+    p.id,
+    p.title,
+    p.detail,
+    "skills",
+    p.id,
+    p.role,
+    p.repo ? "https://github.com/sj-builds/" + p.repo : "#lab",
+  );
 add("about", bio.name, bio.bio + " " + bio.about, "about");
 add("campus", "Campus work", bio.leadership, "about");
 for (const role of bio.experience)

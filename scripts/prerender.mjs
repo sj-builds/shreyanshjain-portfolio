@@ -74,6 +74,7 @@ export function renderPortfolio(template) {
         name: p.title,
         author: person,
         description: p.summary,
+        ...(p.demo ? { url: p.demo } : {}),
         ...(p.repo ? { codeRepository: github + "/" + p.repo } : {}),
         isPartOf: page,
       })),

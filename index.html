@@ -5,8 +5,20 @@
 
     <meta charset="UTF-8" />
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/display.woff2" />
-    <link rel="preload" as="image" href="/orbit/earth.webp" media="(min-width:801px)" />
-    <link rel="preload" as="image" href="/orbit/earth-small.webp" media="(max-width:800px)" />
+    <link
+      rel="preload"
+      as="image"
+      fetchpriority="high"
+      href="/orbit/earth.webp"
+      media="(min-width:760px), (min-width:581px) and (orientation:landscape)"
+    />
+    <link
+      rel="preload"
+      as="image"
+      fetchpriority="high"
+      href="/orbit/earth-small.webp"
+      media="(max-width:759px) and (orientation:portrait), (max-width:580px)"
+    />
 
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
 
@@ -20,7 +32,7 @@
 
     <meta
       name="description"
-      content="Explore Shreyansh Jain’s software engineering portfolio. Try ResumeIQ, LokSrijan, NCRAirLens and EcoTwin AI with an astronaut guide."
+      content="Explore Shreyansh Jain’s software engineering portfolio, including ResumeIQ, LokSrijan, NCRAirLens and EcoTwin AI."
     />
 
     <meta name="application-version" content="2.0.0" />
@@ -81,7 +93,7 @@
 
     <meta
       property="og:description"
-      content="Explore Shreyansh Jain’s software engineering portfolio. Try ResumeIQ, LokSrijan, NCRAirLens and EcoTwin AI with an astronaut guide."
+      content="Explore Shreyansh Jain’s software engineering portfolio, including ResumeIQ, LokSrijan, NCRAirLens and EcoTwin AI."
     />
 
     <meta property="og:url" content="https://shreyanshjain.vercel.app/" />
@@ -115,7 +127,7 @@
 
     <meta
       name="twitter:description"
-      content="Explore Shreyansh Jain’s software engineering portfolio. Try ResumeIQ, LokSrijan, NCRAirLens and EcoTwin AI with an astronaut guide."
+      content="Explore Shreyansh Jain’s software engineering portfolio, including ResumeIQ, LokSrijan, NCRAirLens and EcoTwin AI."
     />
 
     <meta name="twitter:image" content="https://shreyanshjain.vercel.app/images/og-image.png" />

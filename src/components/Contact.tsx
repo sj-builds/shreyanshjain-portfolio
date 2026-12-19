@@ -20,7 +20,7 @@ import { ContactOrbit } from "./ContactOrbit";
 
 type Challenge = { id: string; email: string; message: string; expires: number; resend: number };
 
-export function Contact() {
+export function Contact({ active: visible = false }: { active?: boolean }) {
   const online = useOnline();
   const [copied, setCopied] = useState("");
   const [challenge, setChallenge] = useState<Challenge>();
@@ -38,6 +38,7 @@ export function Contact() {
   useEffect(() => setInteractive(true), []);
   const input = useRef<HTMLInputElement>(null);
   const active = useRef(false);
+  const status = useRef<HTMLParagraphElement>(null);
   const checked = useRef(false);
   const preflightRevision = useRef(0);
   const seconds = (end: number) => Math.max(0, Math.ceil((end - now) / 1000));
@@ -61,6 +62,28 @@ export function Contact() {
       setUnavailable(false);
     }
   }, [online]);
+  useEffect(() => {
+    if (!delivered) return;
+    const frame = requestAnimationFrame(() => {
+      if (!form.current?.closest(".in-view")) return;
+      form.current.querySelector<HTMLElement>(".signal-again")?.focus({ preventScroll: true });
+      status.current?.scrollIntoView({ block: "center", behavior: "instant" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [delivered]);
+  // Keep errors clear of the fixed chapter bar, including on compact phones.
+  useEffect(() => {
+    if (!failure || !notice || !visible) return;
+    const frame = requestAnimationFrame(() => {
+      const el = status.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const edge = document.querySelector(".tourbar")?.getBoundingClientRect().top ?? innerHeight;
+      const needed = rect.bottom + (challenge ? 14 : 70) - edge;
+      if (needed > 0) window.scrollBy({ top: Math.ceil(needed), behavior: "instant" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [failure, notice, visible, challenge]);
   async function preflight() {
     if (!online || checked.current) return;
     checked.current = true;
@@ -214,9 +237,6 @@ export function Contact() {
         setDelivered(true);
         window.dispatchEvent(new Event("sj-delivered"));
         playCue("delivered");
-        requestAnimationFrame(() =>
-          form.current?.querySelector<HTMLElement>(".signal-again")?.focus(),
-        );
         setNotice("Email verified. I’ve received your message and I’ll contact you shortly.");
       } else throw new Error("Unexpected reply");
     } catch {
@@ -233,12 +253,32 @@ export function Contact() {
       setBusy("");
     }
   }
+  const feedback = (
+    <p
+      id="delivery-status"
+      ref={status}
+      role="status"
+      className={"response " + (failure ? "failed" : "")}
+    >
+      {!online && challenge
+        ? "You’re offline. Reconnect to verify your code or request a new one."
+        : notice ||
+          (unavailable && !busy
+            ? "Verification is temporarily unavailable. You can still send your draft by email."
+            : "")}
+    </p>
+  );
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (challenge && (!left || code.length !== 6)) return;
     void send(challenge ? "verify" : "request");
   }
   return (
-    <section id="contact" className="stop" aria-labelledby="contact-title">
+    <section
+      id="contact"
+      className={visible ? "stop in-view" : "stop"}
+      aria-labelledby="contact-title"
+    >
       <div className="copy contact-copy">
         <div className="contact-text">
           <h2 id="contact-title" tabIndex={-1}>
@@ -389,6 +429,7 @@ export function Contact() {
                   <input
                     ref={input}
                     name="otp"
+                    aria-describedby="delivery-status"
                     autoComplete="one-time-code"
                     inputMode="numeric"
                     type="text"
@@ -401,6 +442,7 @@ export function Contact() {
                   />
                 </span>
               </label>
+              {feedback}
               <div className="submit-line">
                 <button
                   disabled={!online || !!busy || !left || code.length !== 6}
@@ -451,14 +493,7 @@ export function Contact() {
               strokeWidth={1.4}
             />
           )}
-          <p role="status" className={"response " + (failure ? "failed" : "")}>
-            {!online && challenge
-              ? "You’re offline. Reconnect to verify your code or request a new one."
-              : notice ||
-                (unavailable && !busy
-                  ? "Verification is temporarily unavailable. You can still send your draft by email."
-                  : "")}
-          </p>
+          {!challenge && feedback}
           {delivered && (
             <button className="signal-again btn" type="button" onClick={edit}>
               Write another message

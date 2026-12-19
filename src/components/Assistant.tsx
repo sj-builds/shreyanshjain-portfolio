@@ -5,6 +5,7 @@ import { availability, generate, install } from "@/lib/localModel";
 import { localWorker, modelState } from "@/lib/offlineModel";
 import { modelCache } from "@/lib/modelStorage";
 import profile from "@/data/profile.json";
+import { Links } from "./Projects";
 import projects from "@/data/projects.json";
 type Speech = {
   start: () => void;
@@ -336,7 +337,7 @@ export function Assistant({
           </button>
         </div>
         <div className="transcript" ref={transcript}>
-          {offline === "ready" && !response?.links.length && (
+          {offline === "ready" && (!response?.links.length || response.localOnly) && (
             <button disabled={pending} onClick={() => void optional("delete")}>
               Delete local model
             </button>
@@ -346,9 +347,9 @@ export function Assistant({
               <h3>What would you like to explore?</h3>
               {[
                 "Recruiter brief",
-                "Show ResumeIQ’s validation",
+                "Show the projects",
                 "Compare LokSrijan and EcoTwin",
-                "August aur November ka PM2.5 dikhao",
+                "Which projects have a public link?",
               ].map((t) => (
                 <button key={t} onClick={() => send(t, false)}>
                   {t}
@@ -360,6 +361,15 @@ export function Assistant({
             <article key={i}>
               <small>{question}</small>
               <p aria-live={i === history.length - 1 ? "polite" : "off"}>{a.text}</p>
+              {a.destinations?.map((id) => {
+                const p = projects.find((item) => item.id === id);
+                return p && (p.demo || p.repo) ? (
+                  <div key={id} className="destinations">
+                    <strong>{p.title}</strong>
+                    <Links p={p} />
+                  </div>
+                ) : null;
+              })}
               <div className="references">
                 {a.links.map((k) => {
                   const f = facts.find((s) => s.id === k);
