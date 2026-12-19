@@ -4,6 +4,7 @@ import { Assistant } from "./components/Assistant";
 import type { Action } from "./lib/guide";
 import { cueFor, vibrate } from "./lib/feedback";
 import { NavBar } from "./components/NavBar";
+import { AmbientSky } from "./components/AmbientSky";
 import { Hero } from "./components/Hero";
 import { Projects, type ProjectDialogHandle } from "./components/Projects";
 import { About, Experience } from "./components/Profile";
@@ -154,6 +155,7 @@ export function App() {
           playCue(el.matches(".ask") ? "orbit" : "select");
       }}
     >
+      <AmbientSky />
       <a className="skip" href="#projects">
         Skip to projects
       </a>

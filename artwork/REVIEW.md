@@ -4,7 +4,7 @@
 
 The home page uses a rendered astronaut. Scrolling moves the camera toward the visor and lifts the gallery into view. The browser test checks the middle of the zoom, entry to the gallery, reversal and the fallback for browsers without ScrollTimeline. Each of the four project buttons opens a native dialog. The visor transition can reverse while it is opening. The gallery opens the same content directly. With reduced motion, both paths open immediately. Project links come from `src/data/projects.json`.
 
-The browser check covers desktop drag, tapping, Escape during a zoom, project navigation, external link targets, settings, opt-in sound effects, the assistant, rapid scroll changes and a return to the top. It checks that the page starts with only the astronaut drifting and no audio requests and never fetches a soundtrack or 3D model.
+The browser check covers desktop drag, tapping, Escape during a zoom, project navigation, external link targets, settings, opt-in sound effects, the assistant, rapid scroll changes and a return to the top. It checks the astronaut, Earth and drifting star layers at the top of the page, verifies that ambient motion pauses during a project dialog and checks the moving sky behind the gallery and contact form. Reduced motion disables these animations. No audio loads before opt-in and the page never fetches a soundtrack or 3D model.
 
 ## Rapid scrolling
 

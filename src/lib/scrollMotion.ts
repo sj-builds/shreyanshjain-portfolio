@@ -142,6 +142,13 @@ export function useScrollMotion(enabled: boolean) {
         [{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 1 }],
         true,
       );
+      play(
+        stage.querySelector(".ambient-sky")!,
+        pin,
+        pin + travel * 0.6,
+        [{ opacity: 1 }, { opacity: 0 }],
+        true,
+      );
       play(lines, pin, pin + travel * 0.37, [{ opacity: 0.9 }, { opacity: 0 }], true);
       play(
         bubbles,

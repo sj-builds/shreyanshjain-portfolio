@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { CSSProperties, PointerEvent } from "react";
+import { AmbientSky } from "./AmbientSky";
 import projects from "@/data/projects.json";
 import { artwork, earthImage } from "@/lib/artwork";
 
@@ -109,6 +110,7 @@ export function Orbit({ launch }: { launch: Launch }) {
       <picture className="planet">
         <img {...earthImage} decoding="async" fetchPriority="high" />
       </picture>
+      <AmbientSky />
       <div className="rig">
         <div className="orbit-plane">
           <div className="orbit-lines" aria-hidden="true">

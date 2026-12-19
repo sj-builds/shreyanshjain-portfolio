@@ -1,0 +1,217 @@
+/* Stars live behind the content. No canvas, full-screen animated gradient,
+   per-frame JS or extra image downloads. */
+.portfolio {
+  isolation: isolate;
+}
+.ambient-sky {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  overflow: clip;
+  contain: strict;
+  --starlight: var(--ice);
+  --brightness: 0.58;
+}
+.portfolio > .ambient-sky {
+  position: fixed;
+  z-index: -1;
+  height: 100lvh;
+}
+.space > .ambient-sky {
+  --brightness: 0.95;
+}
+#contact .ambient-sky {
+  z-index: -1;
+}
+[data-motion="on"] .ambient-sky {
+  display: block;
+}
+/* Keep the flight camera on the parent. The slight overscan keeps every
+   edge covered, including the wide crop used in portrait orientation. */
+[data-motion="on"] :is(.planet, .contact-horizon) img {
+  animation: horizon-drift 22s ease-in-out -8s alternate infinite;
+}
+[data-motion="on"] .contact-horizon img {
+  animation-direction: alternate-reverse;
+}
+@keyframes horizon-drift {
+  from {
+    transform: translate3d(-0.55%, 0.45%, 0) scale(1.014);
+  }
+  to {
+    transform: translate3d(0.7%, -0.6%, 0) scale(1.047);
+  }
+}
+
+/* A bright point, its diffraction spikes and a scatter of fainter stars.
+   The shadows stay fixed on their small layer while the layer drifts. */
+.ambient-sky i {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  color: var(--starlight);
+  background: #fff;
+  box-shadow:
+    0 0 6px 1px currentColor,
+    0 0 17px 2px currentColor,
+    -39px 26px 1px -0.2px currentColor,
+    34px -57px 0 -0.5px #f6fbff,
+    72px -24px 1px -0.25px currentColor,
+    -115px -50px 0 -0.4px #e3efff,
+    -80px 65px 0 -0.4px #fff,
+    -29px -72px 1px currentColor,
+    48px 64px 0 -0.45px currentColor,
+    86px 39px 1px 0.1px #e3edff,
+    126px -12px 0 -0.4px #fff;
+  animation: stellar-drift var(--period, 16s) ease-in-out var(--phase, -2s) infinite alternate;
+}
+.ambient-sky i::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  background:
+    radial-gradient(ellipse 48% 4% at center, #fff, transparent),
+    radial-gradient(ellipse 4% 50% at center, #fff, transparent);
+}
+.ambient-sky i:nth-child(1) {
+  top: 19%;
+  left: 23%;
+}
+.ambient-sky i:nth-child(2) {
+  top: 9%;
+  left: 71%;
+  rotate: 134deg;
+  --phase: -9s;
+  --period: 12s;
+}
+.ambient-sky i:nth-child(3) {
+  top: 51%;
+  left: 45%;
+  rotate: 46deg;
+  --phase: -13s;
+  --period: 21s;
+}
+.ambient-sky i:nth-child(4) {
+  top: 62%;
+  left: 94%;
+  rotate: 191deg;
+  --phase: -5s;
+  --period: 14s;
+}
+.ambient-sky i:nth-child(5) {
+  top: 76%;
+  left: 6%;
+  rotate: 18deg;
+  --phase: -17s;
+  --period: 19s;
+}
+.ambient-sky i:nth-child(6) {
+  top: 88%;
+  left: 69%;
+  rotate: 285deg;
+  --phase: -6s;
+  --period: 18s;
+}
+@keyframes stellar-drift {
+  0% {
+    transform: translate3d(-28px, 17px, 0);
+    opacity: 0.14;
+  }
+  24%,
+  70% {
+    opacity: var(--brightness);
+  }
+  44%,
+  100% {
+    opacity: 0.27;
+  }
+  100% {
+    transform: translate3d(32px, -21px, 0);
+  }
+}
+.shooting-star {
+  position: absolute;
+  left: 64%;
+  top: 12%;
+  width: clamp(65px, 10vw, 145px);
+  height: 1px;
+  background: linear-gradient(90deg, #fff, var(--ice) 9%, transparent);
+  rotate: -26deg;
+  transform-origin: left;
+  animation: meteor-pass 14s linear 1.5s infinite both;
+}
+.shooting-star::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: white;
+  box-shadow:
+    0 0 5px 1px var(--ice),
+    0 0 14px 2px var(--accent);
+}
+@keyframes meteor-pass {
+  0% {
+    transform: translateX(0) scaleX(0.3);
+    opacity: 0;
+  }
+  2% {
+    opacity: var(--brightness);
+  }
+  7% {
+    transform: translateX(-25vw) scaleX(1);
+    opacity: var(--brightness);
+  }
+  12%,
+  100% {
+    transform: translateX(-43vw) scaleX(0.15);
+    opacity: 0;
+  }
+}
+.portfolio > .ambient-sky .shooting-star {
+  top: 25%;
+  left: 85%;
+  animation-delay: -6s;
+  animation-duration: 21s;
+}
+#contact .shooting-star {
+  top: 4%;
+  left: 47%;
+  animation-delay: -12s;
+}
+@media (max-width: 600px) {
+  .ambient-sky i:nth-child(1) {
+    left: 81%;
+    top: 22%;
+  }
+  .ambient-sky i:nth-child(3) {
+    left: 12%;
+    top: 50%;
+  }
+  .ambient-sky i:nth-child(5) {
+    display: none;
+  }
+  .space .shooting-star {
+    top: 46%;
+    left: 86%;
+  }
+}
+/* Freeze ambient movement during a project flight and while covered. */
+[data-motion="on"] .visor-stage[inert] .planet img,
+[data-motion="on"] .visor-stage[inert] .ambient-sky > *,
+[data-motion="on"]
+  .portfolio:has(dialog[open])
+  :is(.ambient-sky > *, .planet img, .contact-horizon img) {
+  animation-play-state: paused;
+}
+@media print {
+  [data-motion="on"] .ambient-sky {
+    display: none;
+  }
+}

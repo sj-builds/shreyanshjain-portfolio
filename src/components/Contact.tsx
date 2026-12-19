@@ -12,6 +12,7 @@ import {
   CircleCheck,
   ArrowLeft,
 } from "lucide-react";
+import { AmbientSky } from "./AmbientSky";
 import profile from "@/data/profile.json";
 import { contactEndpoint } from "@/lib/contactMode";
 import { useOnline } from "@/lib/offline";
@@ -308,6 +309,7 @@ export function Contact() {
       <div className="contact-horizon" aria-hidden="true">
         <img {...earthImage} decoding="async" />
       </div>
+      <AmbientSky />
       <div className="wrap block-section split contact-copy">
         <div className="contact-text">
           <h2 id="contact-title" tabIndex={-1}>
