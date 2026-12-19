@@ -5,7 +5,6 @@ html:root {
 .follow-sj {
   --pad: clamp(24px, 6vw, 132px);
   --head: 78px;
-  --bar: 72px;
   --shade: #060d1ddd;
   --thin: 1px solid #b1deff38;
   --light: 98, 215, 255;
@@ -151,8 +150,7 @@ html:root {
 .links a:hover {
   color: var(--accent);
 }
-.skybar,
-.tourbar {
+.skybar {
   position: fixed;
   left: 0;
   right: 0;
@@ -163,8 +161,6 @@ html:root {
   z-index: 16;
   background: linear-gradient(var(--base), #040813ed);
   font-size: 14px;
-}
-.skybar {
   top: 0;
   height: var(--head);
   border-bottom: 1px solid #aad4ff16;
@@ -180,7 +176,6 @@ html:root {
 }
 .skybar button,
 .skybar a,
-.tourbar button,
 .row button,
 .row a,
 .switches button,
@@ -197,8 +192,7 @@ html:root {
   gap: 8px;
   white-space: normal;
 }
-.skybar button,
-.tourbar button {
+.skybar button {
   min-width: 44px;
 }
 .sky-actions {
@@ -231,22 +225,6 @@ html:root {
   color: var(--accent);
   padding-right: 20px;
 }
-.tourbar {
-  bottom: 0;
-  height: var(--bar);
-  border-top: var(--thin);
-  gap: 20px;
-}
-.tourbar .forward {
-  margin-left: auto;
-  gap: 10px;
-}
-.tourbar .here {
-  justify-content: start;
-  text-align: left;
-}
-.here b,
-.tourbar small,
 .copy .kicker,
 .stop-link small {
   font: 12px/1.5 var(--mono);
@@ -254,37 +232,12 @@ html:root {
   text-transform: uppercase;
   color: var(--accent);
 }
-.tourbar small {
-  color: var(--muted);
-}
-.ticks {
-  display: flex;
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  justify-content: center;
-}
-.ticks button {
-  width: 3.1vw;
-  min-width: 30px;
-}
-.ticks i {
-  width: 85%;
-  height: 2px;
-  background: #95a7cc5e;
-}
-.ticks [aria-current] i,
-.ticks button:hover i {
-  background: var(--accent);
-  height: 3px;
-  box-shadow: 0 0 13px #92f8ff80;
-}
 .stop {
   min-height: 100svh;
   position: relative;
   display: flex;
   align-items: center;
-  padding: calc(var(--head) + 28px) var(--pad) calc(var(--bar) + 28px);
+  padding: calc(var(--head) + 28px) var(--pad) calc(env(safe-area-inset-bottom, 0px) + 28px);
   pointer-events: none;
   scroll-margin: 0;
 }
@@ -320,7 +273,7 @@ html:root {
   display: flex;
   align-items: center;
   min-height: 100svh;
-  padding: calc(var(--head) + 14px) var(--pad) calc(var(--bar) + 12px);
+  padding: calc(var(--head) + 14px) var(--pad) calc(env(safe-area-inset-bottom, 0px) + 12px);
 }
 .opening.copy {
   width: min(48vw, 850px);
@@ -408,8 +361,7 @@ html:root {
 .row button,
 .row a,
 .switches button,
-.rail button,
-.transport button {
+.rail button {
   padding: 0 16px;
   min-height: 44px;
   border: var(--thin);
@@ -519,35 +471,9 @@ html:root {
 .finish {
   position: relative;
   z-index: 4;
-  padding: 0 var(--pad) calc(var(--bar) + 24px);
+  padding: 0 var(--pad) calc(env(safe-area-inset-bottom, 0px) + 24px);
   font-size: 14px;
   gap: 20px;
-}
-.transport {
-  position: fixed;
-  bottom: calc(var(--bar) + 10px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 18;
-  border: var(--thin);
-  padding: 10px 18px;
-  border-radius: 14px;
-  background: #071225f7;
-  max-width: 95vw;
-  width: max-content;
-}
-.transport p {
-  font-size: 14px;
-  text-align: center;
-}
-.transport .row {
-  justify-content: center;
-  gap: 5px;
-}
-.transport button {
-  background: none;
-  border: none;
-  color: var(--accent);
 }
 .panel .dismiss,
 .detail .dismiss {
@@ -590,9 +516,6 @@ html:root {
   .follow-sj {
     --pad: 4vw;
   }
-  .ticks {
-    display: none;
-  }
   .copy .kicker {
     font-size: 11px;
   }
@@ -610,10 +533,8 @@ html:root {
 @media (max-width: 759px) {
   .follow-sj {
     --head: 60px;
-    --bar: 58px;
   }
-  .skybar,
-  .tourbar {
+  .skybar {
     gap: 5px;
   }
   .skybar .brand {
@@ -638,33 +559,6 @@ html:root {
     padding: 0 8px;
     margin: 0;
     font-size: 13px;
-  }
-  .tourbar .here,
-  .tourbar .forward,
-  .here b {
-    font-size: 11px;
-    line-height: 1.3;
-    gap: 4px;
-    overflow-wrap: anywhere;
-  }
-  .tourbar .here {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .tourbar .forward {
-    max-width: 47%;
-    text-align: right;
-  }
-  .tourbar .forward small {
-    display: none;
-  }
-  .transport {
-    padding: 8px;
-    width: 95vw;
-  }
-  .transport button {
-    padding: 0 7px;
-    font-size: 12px;
   }
 }
 @media (max-width: 759px) and (orientation: portrait), (max-width: 580px) {
@@ -710,7 +604,8 @@ html:root {
   .stop,
   .intro-wrap {
     display: block;
-    padding: calc(var(--head) + var(--stage) + 16px) var(--pad) calc(var(--bar) + 28px);
+    padding: calc(var(--head) + var(--stage) + 16px) var(--pad)
+      calc(env(safe-area-inset-bottom, 0px) + 28px);
   }
   .stop .copy {
     width: 100%;
@@ -754,7 +649,7 @@ html:root {
   }
   .stop :is(button, input, a, textarea, summary, select) {
     scroll-margin-top: calc(var(--head) + var(--stage) + 12px);
-    scroll-margin-bottom: calc(var(--bar) + 18px);
+    scroll-margin-bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
   }
   .finish {
     gap: 6px;
@@ -763,11 +658,10 @@ html:root {
 @media (max-height: 570px) and (orientation: landscape) {
   .follow-sj {
     --head: 48px;
-    --bar: 46px;
   }
   .intro-wrap,
   .stop:not(#hero) {
-    padding-block: calc(var(--head) + 18px) calc(var(--bar) + 18px);
+    padding-block: calc(var(--head) + 18px) calc(env(safe-area-inset-bottom, 0px) + 18px);
   }
   .copy h1 {
     margin: 12px 0;
@@ -1208,48 +1102,28 @@ html:root {
 .project .copy:before {
   display: none;
 }
-.ticks button {
-  min-width: 0;
-  width: clamp(30px, 3vw, 62px);
-}
-.ticks i {
-  background: #a2bbd85c;
-  border-radius: 3px;
-}
-.tourbar .here {
-  max-width: 27vw;
-}
 .sky-actions > a,
 .world button.greet {
   background: #0c132355;
 }
-.follow-sj .tourbar,
 .follow-sj .skybar {
   background: #040813;
 }
-.follow-sj .tourbar .forward {
-  justify-content: flex-end;
-}
-.follow-sj .tourbar .forward svg,
 .destinations svg,
 .follow-sj .start a svg {
   flex-shrink: 0;
 }
-[data-motion="on"]
-  :is(.destinations a, .skybar a, .ticks i, .start a, .rail button, .switches button) {
+[data-motion="on"] :is(.destinations a, .skybar a, .start a, .rail button, .switches button) {
   transition:
     color 0.18s,
     background-color 0.24s,
     box-shadow 0.24s,
     border-color 0.25s;
 }
-[data-motion="on"] :is(.forward, .destinations a, .start a) svg:last-child {
+[data-motion="on"] :is(.destinations a, .start a) svg:last-child {
   transition: transform 0.3s cubic-bezier(0.2, 0.72, 0.31, 1);
 }
 @media (hover: hover) {
-  [data-motion="on"] .forward:hover svg {
-    transform: translateX(4px);
-  }
   [data-motion="on"] .destinations a:hover svg:last-child {
     transform: translate(2px, -2px);
   }
@@ -1316,9 +1190,6 @@ html:root {
     height: 16%;
     z-index: 1;
   }
-  .tourbar .here {
-    max-width: 38vw;
-  }
 }
 @media (max-width: 360px) {
   .project .destinations a {
@@ -1332,8 +1203,7 @@ html:root {
   .skybar .quick {
     padding: 0;
   }
-  .skybar,
-  .tourbar {
+  .skybar {
     padding: 0 12px;
   }
   .sky-actions > a {
@@ -1383,7 +1253,7 @@ html:root {
     margin-top: 17px;
   }
   .intro-wrap {
-    padding-block: calc(var(--head) + 10px) calc(var(--bar) + 10px);
+    padding-block: calc(var(--head) + 10px) calc(env(safe-area-inset-bottom, 0px) + 10px);
   }
   .opening.copy .links {
     margin-top: 1px;
@@ -1395,13 +1265,6 @@ html:root {
   .follow-sj .start a {
     padding: 0 12px;
     font-size: 13px;
-  }
-  .transport p {
-    margin: 0;
-    font-size: 12px;
-  }
-  .transport {
-    padding: 6px 10px;
   }
 }
 @media (orientation: landscape) and (min-width: 581px) and (max-width: 750px) {
@@ -1464,38 +1327,15 @@ html:root {
   }
   .intro-wrap,
   .stop:not(#hero) {
-    padding-block: calc(var(--head) + 18px) calc(var(--bar) + 18px);
+    padding-block: calc(var(--head) + 18px) calc(env(safe-area-inset-bottom, 0px) + 18px);
   }
   .follow-sj main .stop:not(#hero) {
     margin-top: 0;
   }
 }
-@media (max-width: 400px) {
-  .follow-sj .transport {
-    width: 98vw;
-    padding: 8px 4px;
-  }
-  .transport .row {
-    gap: 0;
-  }
-  .transport .row button {
-    padding-inline: 6px;
-    font-size: 12px;
-    gap: 3px;
-  }
-  .transport button svg {
-    display: none;
-  }
-  .transport p {
-    font-size: 13px;
-    margin: 2px 8px;
-  }
-}
-
-/* Keep the desktop form's primary action above the navigation rail. */
 @media (min-width: 960px) and (max-height: 850px) {
   .follow-sj main #contact {
-    padding-block: calc(var(--head) + 12px) calc(var(--bar) + 14px);
+    padding-block: calc(var(--head) + 12px) calc(env(safe-area-inset-bottom, 0px) + 14px);
   }
   #contact-title {
     font-size: clamp(38px, 6svh, 54px);
@@ -1545,7 +1385,7 @@ html:root {
   }
 }
 #contact :is(input, textarea, button, a) {
-  scroll-margin-block: calc(var(--head) + 28px) calc(var(--bar) + 14px);
+  scroll-margin-block: calc(var(--head) + 28px) calc(env(safe-area-inset-bottom, 0px) + 14px);
 }
 @media (max-width: 759px) and (orientation: portrait), (max-width: 580px) {
   #contact :is(input, textarea, button, a) {
@@ -1603,28 +1443,6 @@ html:root {
 .follow-sj .contact-copy .signal-form .submit-line small svg {
   flex-shrink: 0;
 }
-@media (max-width: 759px) and (orientation: portrait) {
-  .follow-sj:has(.transport) .opening .socials {
-    visibility: hidden;
-  }
-}
-@media (max-height: 570px) and (orientation: landscape) and (min-width: 581px) {
-  .follow-sj .transport {
-    bottom: auto;
-    left: auto;
-    right: 2vw;
-    transform: none;
-    top: calc(var(--head) + 6px);
-    max-width: 47vw;
-  }
-  .transport .row button {
-    font-size: 12px;
-    padding-inline: 5px;
-  }
-  .transport .row button svg {
-    display: none;
-  }
-}
 
 #contact .signal-form button.primary:not(:disabled):is(:hover, :focus-visible) {
   color: #031628;
@@ -1646,7 +1464,8 @@ html:root {
 }
 
 #delivery-status {
-  scroll-margin-block: calc(var(--head) + var(--stage, 0px)) var(--bar);
+  scroll-margin-block: calc(var(--head) + var(--stage, 0px))
+    max(12px, env(safe-area-inset-bottom, 0px));
 }
 @media (max-height: 665px) and (max-width: 580px) {
   .signal-form:focus-within #delivery-status {
@@ -1654,37 +1473,8 @@ html:root {
   }
 }
 
-/* During a fling the fixed scene stays live. Keep the rushing text layers cheap to paint. */
-.world.rushing ~ main .copy::before {
-  display: none;
-}
-.world.rushing
-  ~ main
-  :is(
-    .signal-form,
-    .signal-sky,
-    .btn,
-    .signal-field,
-    .address,
-    .signal-step,
-    .evidence-note,
-    .contact-orbit
-  ) {
-  box-shadow: none;
-  text-shadow: none;
-}
-.world.rushing ~ main #contact .signal-form {
-  background: #091322;
-  border-color: #253950;
-  box-shadow: none;
-}
-.world.rushing ~ main .contact-orbit {
-  visibility: hidden;
-}
-.world.rushing ~ main .signal-sky {
-  background: #0b1c2a;
-}
-.world.rushing ~ .tourbar .ticks i {
-  transition: none;
-  box-shadow: none;
+/* Keep scrolling independent of the decorative form animation. */
+.world.rushing ~ main .contact-orbit,
+.world.rushing ~ main .signal-stars {
+  animation-play-state: paused;
 }

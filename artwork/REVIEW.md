@@ -15,19 +15,27 @@ Public link checks cover reachability. The external applications have their own 
 
 ## Motion and rendering
 
-The camera reads the latest scroll position once per animation frame. Native wheel and touch input interrupt guided movement. The articulated astronaut, procedural planets, star field and profile objects share one WebGL 2 context. The notebook and selectors stay in GPU memory. Only a selection change updates their geometry. The camera adapts to slow frames, uses the smaller astronaut for low-memory or offline sessions and offers a poster when WebGL is unavailable.
+The camera reads the latest scroll position once per animation frame. Scrolling is continuous and controls the pace of the scene. There is no bottom navigation or timed playback. Internal links use a distance-based easing curve. Wheel steps share one animation target and reverse on a direction change. Touch scrolling, fine trackpad movement and browser zoom stay native. The articulated astronaut, procedural planets, star field and profile objects share one WebGL 2 context. The notebook and selectors stay in GPU memory. Only a selection change updates their geometry. The camera adapts to slow frames, uses the smaller astronaut for low-memory or offline sessions and offers a poster when WebGL is unavailable.
 
 Reduced motion preserves navigation. Hidden tabs and open dialogs pause idle motion. The service worker includes the small rig and skips the archived gallery assets. Audio requests begin only after opt-in. The first off-network visit needs an earlier successful online load.
 
-## Performance sample
+## Scroll timing
 
-A local production build in Chrome on Intel Iris Xe recorded a 16.7 ms median and 16.8 ms 95th percentile frame interval over 540 normal and 216 faster frames. Largest contentful paint in this run was 2.22 s. Local loading times vary and do not predict public network performance. The 4× CPU-throttled stress run recorded a 16.7 ms median and 33.3 ms 95th percentile, down from 50.1 ms before the last optimizations. The slowest phone frame was 66.7 ms. The desktop stress run had a 17.0 ms 95th percentile and one interval of 266.5 ms. The largest pauses occurred on first visits to chapters during rapid full-page jumps. The camera keeps the 3D scene running and temporarily suppresses text fades and form decorations at high scroll speeds. These are browser animation-frame intervals, not a guarantee of displayed frame rate.
+A Chrome test on Intel Iris Xe at 1366×768 scrolled from the introduction to Contact, returned to the top, then sent 18 wheel steps of 120 pixels. All three movements followed the requested direction and the wheel sequence ended at 2160 pixels.
+
+| Input | Median frame interval | 95th percentile | Longest interval |
+| --- | --- | --- | --- |
+| Contact link | 16.7 ms | 17.6 ms | 200 ms |
+| Back to orbit | 16.7 ms | 17.1 ms | 50 ms |
+| Wheel steps | 16.7 ms | 17.1 ms | 18.8 ms |
+
+A delayed frame can still cause a pause. Link transitions advance by at most 34 ms of animation per frame to reduce visible jumps after a delay. The separate stress test forces the page through every section in 24 frames and bypasses normal easing. Its first pass can stall while the browser draws new layers. These timings describe one local run.
 
 ## Browser coverage
 
-- Chrome reached all ten chapters at 320×568, 390×844, 844×390, 768×1024, 1024×768, 1366×768, 1440×900, 2560×1080 and 683×384. The check covers link visibility, keyboard focus, browser history, settings, audio requests, tour interruption, assistant navigation and denied microphone access.
+- Chrome reached all ten chapters at 320×568, 390×844, 844×390, 768×1024, 1024×768, 1366×768, 1440×900, 2560×1080 and 683×384. The check covers link visibility, keyboard focus, browser history, settings, audio requests, smooth in-page navigation, assistant navigation and denied microphone access.
 - Edge covered ten stops and nine camera reversals on desktop and in touch emulation. Chrome also exercised offline navigation, WebGL context restoration, the poster fallback and JavaScript-disabled access.
-- The scroll stress test crosses ten chapters in 24 frames and reverses repeatedly for 240 frames. It also sends wheel bursts and touch swipes and interrupts a guided movement. The phone profile uses 4× CPU throttling, emulates 2 GB device memory and renders at double pixel density. This is a lab workload on Windows with Intel Iris Xe graphics. Frame intervals vary with CPU and GPU load. Physical iOS and Android devices and Safari were outside this run.
+- The scroll stress test crosses ten chapters in 24 frames and reverses repeatedly for 240 frames. It also sends wheel bursts and touch swipes and interrupts a link transition. The phone profile uses 4× CPU throttling, emulates 2 GB device memory and renders at double pixel density. This is a lab workload on Windows with Intel Iris Xe graphics. Frame intervals vary with CPU and GPU load. Physical iOS and Android devices and Safari were outside this run.
 - The contact integration test sends browser requests to the actual route handler with in-memory storage and intercepted mail. It covers invalid input, offline recovery, mail failure, editing, expiry, resending, rejection of a superseded code, verification, clearing the form and notice visibility on phone and desktop layouts. The live GET readiness endpoint returned HTTP 200 and ready. No message was sent to a real recipient.
 
 ## Reproduce locally

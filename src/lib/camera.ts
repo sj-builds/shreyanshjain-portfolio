@@ -198,15 +198,14 @@ export function camera(stage: HTMLElement, read: () => State, change: (i: number
       : index === 8
         ? [finish[0], Math.min(h * 0.58, destination[1])]
         : finish;
-    const update =
-      y !== lastY || motion !== lastMotion || (!mobile && motion && !fast && lastStage === -1);
+    const update = y !== lastY || motion !== lastMotion;
     if (update) {
       lastY = y;
       lastMotion = motion;
       const phase = index + path.u;
       const home = 1 - smooth(0.02, 0.98, phase);
       const arrival = smooth(8.05, 8.99, phase);
-      const opening = index ? 0 : motion ? 1 - smooth(0.14, 0.34, p) : 1;
+      const opening = index ? 0 : motion ? 1 - smooth(0.16, 0.48, p) : 1;
       sections[0].style.setProperty("--opening", String(opening));
       if (!mobile)
         stage.style.setProperty("--side", String(Math.min(1, Math.max(0, (path.x - 0.32) / 0.36))));
@@ -239,7 +238,7 @@ export function camera(stage: HTMLElement, read: () => State, change: (i: number
           h * path.y + Math.min(h * path.height * 0.55, w * 0.19, h * 0.355),
         ]);
       // Apply only a short edge fade. Live forms and keyboard focus keep full contrast.
-      const nextStage = mobile || !motion || fast ? -1 : index;
+      const nextStage = mobile || !motion ? -1 : index;
       if (lastStage !== nextStage) {
         if (lastStage >= 0)
           for (const n of [lastStage, lastStage + 1])
@@ -248,10 +247,10 @@ export function camera(stage: HTMLElement, read: () => State, change: (i: number
       }
       if (nextStage >= 0) {
         if (index)
-          sections[index].style.setProperty("--arrival", String(1 - 0.84 * smooth(0.26, 0.59, p)));
+          sections[index].style.setProperty("--arrival", String(1 - 0.64 * smooth(0.24, 0.67, p)));
         sections[index + 1]?.style.setProperty(
           "--arrival",
-          String(0.16 + 0.84 * smooth(0.42, 0.73, p)),
+          String(0.36 + 0.64 * smooth(0.33, 0.73, p)),
         );
       }
     }

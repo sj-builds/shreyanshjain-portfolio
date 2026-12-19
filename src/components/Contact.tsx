@@ -71,14 +71,15 @@ export function Contact({ active: visible = false }: { active?: boolean }) {
     });
     return () => cancelAnimationFrame(frame);
   }, [delivered]);
-  // Keep errors clear of the fixed chapter bar, including on compact phones.
+  // Keep the recovery actions visible on compact screens.
   useEffect(() => {
     if (!failure || !notice || !visible) return;
     const frame = requestAnimationFrame(() => {
       const el = status.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
-      const edge = document.querySelector(".tourbar")?.getBoundingClientRect().top ?? innerHeight;
+      const viewport = window.visualViewport;
+      const edge = viewport ? viewport.offsetTop + viewport.height : innerHeight;
       const needed = rect.bottom + (challenge ? 14 : 70) - edge;
       if (needed > 0) window.scrollBy({ top: Math.ceil(needed), behavior: "instant" });
     });

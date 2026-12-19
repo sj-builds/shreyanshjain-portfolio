@@ -95,7 +95,7 @@ export function Assistant({
     stop();
     ref.current?.close();
     act(a);
-    if (a.type === "pause" || a.type === "theme" || a.type === "resume") close();
+    if (a.type === "theme") close();
   }
   function send(value: string, match = job) {
     const text = value.trim();
@@ -497,7 +497,7 @@ export function Assistant({
           <textarea
             aria-label={job ? "Job description" : "Ask a question"}
             placeholder={
-              job ? "Paste job requirements for a local comparison" : "Ask or direct the tour…"
+              job ? "Paste job requirements for a local comparison" : "Ask about this portfolio…"
             }
             value={q}
             maxLength={4500}

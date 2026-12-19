@@ -9,7 +9,7 @@ A React and TypeScript portfolio with ten chapters, four featured projects and a
 ## Explore
 
 - **View projects** opens the four featured entries with direct project and GitHub links where available. ResumeIQ is private. LokSrijan has a public repository. NCRAirLens and EcoTwin AI have both project and source links.
-- Scroll in either direction, use the chapter arrows or open **Quick view**. The four project stops have distinct planets, with links opening in a new tab. **Play tour** adds timed captions and optional narration. Enable sound for narration.
+- Scroll in either direction to move the camera. The page stays where you stop. **Quick view** and internal links ease to their destination. Wheel, touch or keyboard input interrupts that movement. Reduced motion keeps links immediate.
 - Link to a project with `#resumeiq`, `#city`, `#air` or `#eco`. Previous `#case/…` links resolve to their matching chapters. The retired project link opens the work list.
 - The speaker enables all sound. Settings provides independent effects and music levels. The score is **Blue Hour in Orbit**, an original 72 BPM instrumental composed for the portfolio. Its piano, pads, bass and room reflections were synthesized from scratch with no external samples or recordings. The track streams from this site only after a click. Playback pauses in background tabs and quiets during Orbit voice interactions. Each visit starts muted. Settings remembers volume, animation, vibration and the Aurora, Mars and Tokyo palettes. Motion follows the system preference until overridden. Vibration depends on browser and device support.
 

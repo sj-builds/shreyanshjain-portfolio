@@ -1,15 +1,7 @@
-import { ArrowDown, ArrowUpRight, Play } from "lucide-react";
+import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { SocialLinks } from "./Identity";
 import profile from "@/data/profile.json";
-export function Hero({
-  brief,
-  play,
-  motion,
-}: {
-  brief: () => void;
-  play: () => void;
-  motion: boolean;
-}) {
+export function Hero({ brief }: { brief: () => void }) {
   return (
     <section className="stop" id="hero" aria-labelledby="name">
       <div className="intro-wrap">
@@ -37,11 +29,6 @@ export function Hero({
             <button className="brief" onClick={brief}>
               Recruiter brief
             </button>
-            {motion && (
-              <button onClick={play}>
-                <Play size={14} /> Play tour
-              </button>
-            )}
           </div>
           <SocialLinks />
         </div>

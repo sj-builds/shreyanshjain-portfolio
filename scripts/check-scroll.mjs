@@ -80,11 +80,21 @@ try {
       }
     } else {
       await p.mouse.move(700, 330);
+      // A wheel step should travel in smaller increments and stop between anchors.
+      await p.mouse.wheel(0, 240);
+      await p.waitForFunction(() => scrollY > 0 && scrollY < 240);
+      await p.waitForFunction(() => Math.abs(scrollY - 240) < 1);
+      await p.mouse.wheel(0, 480);
+      await p.waitForFunction(() => scrollY > 260);
+      await p.mouse.wheel(0, -120);
+      const reversal = await p.evaluate(() => scrollY);
+      await p.waitForTimeout(520);
+      assert.ok((await p.evaluate(() => scrollY)) < reversal, "scroll should reverse immediately");
       for (let i = 0; i < 14; i++) await p.mouse.wheel(0, 720);
     }
     await p.waitForFunction(() => scrollY > 900);
     await p.keyboard.press("Home");
-    await p.waitForSelector('.world[data-stop="hero"]');
+    await p.waitForFunction(() => scrollY === 0);
     await p.locator(".follow").click();
     await p.waitForTimeout(155);
     await p.mouse.wheel(0, 3100);

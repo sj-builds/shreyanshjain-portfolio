@@ -43,8 +43,7 @@ export async function checkContact({ sample, handle, latestCode, expire, fail, d
             top = document.querySelector(".skybar").getBoundingClientRect().bottom;
           const world = document.querySelector(".world").getBoundingClientRect();
           return (
-            r.top >= (innerWidth < 500 ? world.bottom : top) - 1 &&
-            r.bottom <= document.querySelector(".tourbar").getBoundingClientRect().top + 1
+            r.top >= (innerWidth < 500 ? world.bottom : top) - 1 && r.bottom <= innerHeight + 1
           );
         });
         assert.ok(visible, "Contact notice obscured at " + width + " on " + name);

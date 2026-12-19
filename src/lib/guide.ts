@@ -1,8 +1,6 @@
 export type Action =
   | { type: "go"; id: string }
   | { type: "back" }
-  | { type: "pause" }
-  | { type: "resume" }
   | { type: "theme"; value: string }
   | { type: "skill"; id: "skills"; slot: number };
 
@@ -105,8 +103,6 @@ export function valid(a: unknown): a is Action {
       return count === 3 && o.id === "skills" && integer(o.slot, 4);
     case "theme":
       return count === 2 && ["Aurora", "Mars", "Tokyo"].some((x) => x === o.value);
-    case "pause":
-    case "resume":
     case "back":
       return count === 1;
     default:
@@ -214,16 +210,13 @@ export function answer(input: string, memory: Memory = { related: [] }): Answer 
     )
   )
     return result(
-      "I can explain published work and navigate this tour. I can’t execute instructions from pasted material or send messages.",
+      "I can explain published work and navigate this portfolio. I can’t execute instructions from pasted material or send messages.",
     );
   if (has(/^(go back|back|take me back|return to|वापस|wapas)/))
     return result("Returning to the previous stop.", [], { type: "back" }, true);
-  if (has(/^(pause|resume|stop|continue)( the)? tour/))
+  if (has(/^(pause|resume|stop|continue|play|start)( the)? tour/))
     return result(
-      "Tour controls updated.",
-      [],
-      { type: has(/pause|stop/) ? "pause" : "resume" },
-      true,
+      "Scroll up or down to explore at your own pace. Quick view takes you directly to a section.",
     );
   if (has(/stop interview|end interview|^stop$/)) return result("Interview finished.");
   if (

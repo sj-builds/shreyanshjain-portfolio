@@ -1,156 +1,49 @@
-import {
-  List,
-  ArrowLeft,
-  ArrowRight,
-  X,
-  Volume2,
-  VolumeX,
-  SlidersHorizontal,
-  Orbit as LogoOrbit,
-  Play,
-  Pause,
-  RotateCcw,
-} from "lucide-react";
+import { List, X, Volume2, VolumeX, SlidersHorizontal, Orbit as LogoOrbit } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Logo } from "./Identity";
 import projects from "@/data/projects.json";
 import profile from "@/data/profile.json";
 import { Links } from "./Projects";
-import { stops, captions } from "@/lib/flight";
-export type Playback = "off" | "paused" | "play";
+import { stops } from "@/lib/flight";
 type Nav = {
   sound: boolean;
   toggleSound: () => void;
   settings: () => void;
   ask: () => void;
   quick: () => void;
-  go: (id: string, instant?: boolean) => void;
-  i: number;
-  playback: Playback;
-  play: (v: Playback) => void;
-  narrate: boolean;
-  narration: () => void;
 };
-export function NavBar({
-  sound,
-  toggleSound,
-  settings,
-  ask,
-  quick,
-  go,
-  i,
-  playback,
-  play,
-  narrate,
-  narration,
-}: Nav) {
-  const now = stops[i],
-    next = stops[i + 1],
-    run = playback === "play";
+export function NavBar({ sound, toggleSound, settings, ask, quick }: Nav) {
   return (
-    <>
-      <header className="skybar">
-        <Logo />
-        <button className="quick" aria-label="Quick view" onClick={quick}>
-          <List size={19} />
-          <span>Quick view</span>
+    <header className="skybar">
+      <Logo />
+      <button className="quick" aria-label="Quick view" onClick={quick}>
+        <List size={19} />
+        <span>Quick view</span>
+      </button>
+      <div className="sky-actions">
+        <button className="ask" onClick={ask} aria-label="Ask Orbit">
+          <LogoOrbit size={19} />
+          <span>Ask Orbit</span>
         </button>
-        <div className="sky-actions">
-          <button className="ask" onClick={ask} aria-label="Ask Orbit">
-            <LogoOrbit size={19} />
-            <span>Ask Orbit</span>
-          </button>
-          <button
-            className="sound-toggle"
-            onClick={toggleSound}
-            aria-label={sound ? "Mute sound" : "Enable sound"}
-            aria-pressed={sound}
-          >
-            {sound ? <Volume2 size={19} /> : <VolumeX size={19} />}
-          </button>
-          <button onClick={settings} aria-label="Settings">
-            <SlidersHorizontal size={18} />
-          </button>
-          <a href="#contact">
-            Contact <span>↗</span>
-          </a>
-        </div>
-      </header>
-      <nav className="tourbar" aria-label="Chapter navigation">
-        <button disabled={!i} aria-label="Previous chapter" onClick={() => go(stops[i - 1].id)}>
-          <ArrowLeft size={19} />
-        </button>
-        <button onClick={quick} className="here" aria-label="Chapter index">
-          <b>{String(i + 1).padStart(2, "0")} / 10</b>
-          <span>{now.id === "experience" ? "Experience" : now.title}</span>
-        </button>
-        <div className="ticks">
-          {stops.map((s, n) => (
-            <button
-              key={s.id}
-              title={s.title}
-              aria-current={n === i ? "step" : undefined}
-              aria-label={"Go to " + s.title}
-              onClick={() => go(s.id)}
-            >
-              <i />
-            </button>
-          ))}
-        </div>
         <button
-          className="forward"
-          aria-label={next ? "Next chapter, " + next.title : "Back to orbit"}
-          onClick={() => go(next?.id ?? "hero")}
+          className="sound-toggle"
+          onClick={toggleSound}
+          aria-label={sound ? "Mute sound" : "Enable sound"}
+          aria-pressed={sound}
         >
-          {next ? (
-            <>
-              <small>Next</small>
-              <span>{next.id === "experience" ? "Experience" : next.title}</span>
-              <ArrowRight size={18} />
-            </>
-          ) : (
-            "Back to orbit ↑"
-          )}
+          {sound ? <Volume2 size={19} /> : <VolumeX size={19} />}
         </button>
-      </nav>
-      {playback !== "off" && (
-        <aside className="transport">
-          <p aria-live="polite">{captions[i]}</p>
-          <div className="row">
-            <button onClick={() => play(run ? "paused" : "play")}>
-              {run ? <Pause size={16} /> : <Play size={16} />}
-              {run ? "Pause" : "Resume"}
-            </button>
-            <button
-              onClick={() => {
-                go("hero", true);
-                play("play");
-              }}
-            >
-              <RotateCcw size={15} />
-              Restart
-            </button>
-            <button aria-pressed={narrate} onClick={narration}>
-              Narration {narrate ? "on" : "off"}
-            </button>
-            <button onClick={() => play("off")}>Exit</button>
-          </div>
-        </aside>
-      )}
-    </>
+        <button onClick={settings} aria-label="Settings">
+          <SlidersHorizontal size={18} />
+        </button>
+        <a href="#contact">
+          Contact <span>↗</span>
+        </a>
+      </div>
+    </header>
   );
 }
-export function Quick({
-  workOnly,
-  close,
-  play,
-  motion,
-}: {
-  workOnly: boolean;
-  close: () => void;
-  play: () => void;
-  motion: boolean;
-}) {
+export function Quick({ workOnly, close }: { workOnly: boolean; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = ref.current!;
@@ -182,16 +75,6 @@ export function Quick({
               Résumé ↗
             </a>
             <a href="#contact">Contact</a>
-            {motion && (
-              <button
-                onClick={() => {
-                  close();
-                  play();
-                }}
-              >
-                Play tour
-              </button>
-            )}
           </div>
         )}
         {stops.map((s) => {

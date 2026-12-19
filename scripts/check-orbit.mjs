@@ -82,6 +82,7 @@ try {
   await p.waitForSelector(".work-list[open]");
   assert.equal(await p.locator(".work-list .stop-link").count(), 4);
   await p.keyboard.press("Escape");
+  assert.equal(await p.locator('.tourbar,.transport,[aria-label="Chapter navigation"]').count(), 0);
   const ids = await p.locator("main .stop").evaluateAll((els) => els.map((e) => e.id));
   assert.deepEqual(ids, [
     "hero",
@@ -116,7 +117,7 @@ try {
         const nav = document.querySelector(".skybar").getBoundingClientRect();
         const wrong = [
           ...document.querySelectorAll(
-            "#" + id + " .copy button, .skybar button, .tourbar button, #" + id + " .copy a",
+            "#" + id + " .copy button, .skybar button, #" + id + " .copy a",
           ),
         ].filter((b) => {
           const r = b.getBoundingClientRect();
@@ -132,11 +133,7 @@ try {
       if (["resumeiq", "city", "air", "eco"].includes(id)) {
         const fits = await p
           .locator("#" + id + " .destinations")
-          .evaluate(
-            (el) =>
-              el.getBoundingClientRect().bottom <=
-              document.querySelector(".tourbar").getBoundingClientRect().top + 1,
-          );
+          .evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight + 1);
         assert.ok(fits, "Project actions obscured at " + width + " on " + id);
       }
       if (["hero", "resumeiq", "air", "contact"].includes(id)) await shot(id + width);
@@ -168,18 +165,18 @@ try {
   assert.equal(await p.locator(".outline .destinations a").count(), 5);
   await click('.outline a[href="#city"]');
   await at("city");
-  await click(".forward");
+  await scroll("#air");
   await at("air");
-  await click(".forward");
+  await scroll("#eco");
   await at("eco");
-  await click(".forward");
+  await scroll("#about");
   await at("about");
   await click("#about button");
-  await click(".forward");
+  await scroll("#skills");
   await at("skills");
   await click("#skills .switches button:last-child");
   assert.match(await p.locator("#skills .evidence-note").innerText(), /EcoTwin/);
-  await click(".forward");
+  await scroll("#experience");
   await at("experience");
   await click(".rail button:last-child");
   assert.match(await p.locator("#experience .evidence-note").innerText(), /Excel/);
@@ -224,7 +221,8 @@ try {
   await p.fill(".orbit-chat textarea", "What does it keep?");
   await click('.orbit-chat [aria-label="Ask"]');
   await p.keyboard.press("Escape");
-  await click(".forward");
+  await click(".quick");
+  await click('.outline a[href="#eco"]');
   await at("eco");
   await p.goBack();
   await at("air");
@@ -260,20 +258,20 @@ try {
   await click(".sound-toggle");
   await p.emulateMedia({ reducedMotion: "no-preference" });
   await scroll("#hero");
-  await p.getByRole("button", { name: "Play tour", exact: true }).click();
-  await p.mouse.wheel(0, 100);
-  await p.locator(".transport").getByText("Resume", { exact: true }).waitFor();
-  await p.locator(".transport").getByText("Resume", { exact: true }).click();
-  await p.locator(".transport").getByText("Pause", { exact: true }).waitFor();
-  await click(".forward");
-  await wait(950);
-  await at("resumeiq");
-  await p.locator(".transport").getByText("Restart").click();
-  await wait(250);
+  await p.waitForFunction(() => document.documentElement.dataset.motion === "on");
+  await click(".skybar a[href='#contact']");
+  await p.waitForFunction(
+    () => scrollY > 100 && scrollY < document.querySelector("#contact").offsetTop - 100,
+  );
+  await p.waitForFunction(() => document.activeElement.id === "contact-title");
+  await at("contact");
+  await click('.finish a[href="#hero"]');
+  await p.waitForFunction(() => scrollY === 0 && document.activeElement.id === "name");
   await at("hero");
-  await p.locator(".transport").getByText("Pause", { exact: true }).waitFor();
-  await p.locator(".transport").getByText("Exit").click();
-  assert.equal(await p.locator(".transport").count(), 0);
+  await p.keyboard.press("PageDown");
+  await p.waitForFunction(() => scrollY > 0);
+  await p.keyboard.press("Home");
+  await p.waitForFunction(() => scrollY === 0);
   for (const id of ids.slice().reverse()) {
     await scroll("#" + id);
     await at(id);

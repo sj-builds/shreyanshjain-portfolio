@@ -1,7 +1,7 @@
 // Haptics stay independent of music and never play an audio cue.
 type Cue = "press" | "launch" | "wave" | "switch";
 export function cueFor(target: Element): Cue {
-  if (target.matches(".follow,.destinations a,.forward")) return "launch";
+  if (target.matches(".follow,.destinations a")) return "launch";
   if (target.matches(".greet")) return "wave";
   if (target.matches(".setting,.palettes button")) return "switch";
   return "press";

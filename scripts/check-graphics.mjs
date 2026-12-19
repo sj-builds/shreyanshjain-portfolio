@@ -113,13 +113,14 @@ try {
   await q.route("**/*.glb", (r) => r.abort());
   await q.goto(root + "#case/city");
   await q.waitForSelector(".world:not(.rendered)[data-stop=city] .suit-poster");
-  await q.locator(".forward").click();
+  await q.locator("#air").evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
   await q.waitForSelector(".world[data-stop=air]");
   assert.equal(await q.locator("#air a").count(), 2);
   console.log("Fallback poster and links passed");
   await q.close();
   const n = await b.newPage({ javaScriptEnabled: false });
   await n.goto(root);
+  assert.equal(await n.locator(".tourbar, .transport").count(), 0);
   assert.equal(await n.locator("main .stop").count(), 10);
   assert.equal(await n.locator(".project a").count(), 5);
   console.log("Prerendered chapters and project links passed");

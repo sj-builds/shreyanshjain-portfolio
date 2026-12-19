@@ -8,18 +8,6 @@ export function smooth(a: number, b: number, p: number) {
 }
 export const stops = cues.chapters;
 export const ids = stops.map((s) => s.id);
-export const captions = [
-  "Follow the astronaut through four projects I’ve built.",
-  "ResumeIQ is my private document management project.",
-  "I worked on LokSrijan, a civic technology prototype.",
-  "I built NCRAirLens with Python, Pandas and Streamlit.",
-  "I contributed to EcoTwin AI, a virtual campus built with React.",
-  "I study computer applications at MAIMS in New Delhi.",
-  "Choose a skill to see related work.",
-  "Explore my internships, student leadership and education.",
-  "Ask Orbit to explain a project or take you back to it.",
-  "Let’s talk about an internship or a project.",
-];
 export function interval(anchors: number[], y: number) {
   let index = 0;
   while (index < anchors.length - 1 && anchors[index + 1] <= y + 0.5) index++;
