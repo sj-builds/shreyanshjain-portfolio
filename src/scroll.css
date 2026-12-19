@@ -1,0 +1,79 @@
+/* The sticky stage moves inside the hero only. The rest of the page stays
+   in normal document flow, including the anchor targets and form controls. */
+.visor-stage {
+  position: relative;
+  overflow: clip;
+  isolation: isolate;
+}
+/* Float the pilot and reflection as one object. Scrolling drives the inner
+   camera independently, so the idle offset never scales up with the zoom. */
+.pilot-drift {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#hero[data-dive] .pilot-drift {
+  animation: astronaut-drift 6.9s ease-in-out -1.725s infinite;
+}
+#hero[data-dive] .visor-stage[inert] .pilot-drift,
+#hero[data-dive] .space[data-flying] .pilot-drift {
+  animation-play-state: paused;
+}
+@keyframes astronaut-drift {
+  0%,
+  100% {
+    transform: translate3d(-0.65%, -2.2%, 0) rotate(-2.1deg);
+  }
+  50% {
+    transform: translate3d(0.65%, 2.2%, 0) rotate(2.1deg);
+  }
+}
+.entry-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(transparent 48%, rgb(3 6 14 / 68%) 80%, var(--base));
+}
+.bubble-field {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#hero[data-dive] {
+  overflow: visible;
+  background: transparent;
+  margin-bottom: -70vh;
+  margin-bottom: -70svh;
+  overflow-anchor: none;
+}
+#hero[data-dive]::after {
+  content: "";
+  display: block;
+  height: 100vh;
+  height: 100svh;
+  pointer-events: none;
+}
+#hero[data-dive] .visor-stage {
+  position: sticky;
+  top: var(--pin-top, 0px);
+}
+#hero[data-dive] .float {
+  transform-origin: 50.4% 29%;
+}
+#hero[data-dive] + #projects {
+  position: relative;
+}
+#hero[data-dive] .visor-stage[inert] {
+  pointer-events: none;
+}
+#hero .visor-stage[inert] * {
+  pointer-events: none;
+}
+#projects .work:focus-within,
+#contact .signal-form:focus-within,
+#about .reveal:focus-within,
+main .reveal:focus-within {
+  opacity: 1 !important;
+  transform: none !important;
+}

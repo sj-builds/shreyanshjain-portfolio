@@ -4,10 +4,11 @@
 
 ![Shreyansh Jain floating above Earth in an illustrated spacesuit](assets/banner.png)
 
-A React and TypeScript portfolio with a static astronaut illustration, four project bubbles and a searchable guide.
+A React and TypeScript portfolio with a scroll-controlled astronaut visor, four project bubbles and a searchable guide.
 
 ## Explore
 
+- The astronaut floats gently while the project bubbles stay within reach. Scroll into the visor to bring the gallery up from below. Reverse the scroll to return to the astronaut. The motion switch also controls section entrances.
 - Open a bubble to zoom through the visor. Escape and the close button reverse the zoom. On a desktop you can drag a bubble to move it. Touch scrolling stays native.
 - **Explore projects** jumps to the gallery. ResumeIQ is private. LokSrijan has a public repository. NCRAirLens and EcoTwin AI have both project and source links. The cards and project dialogs use the same destinations.
 - Jump to a project with `#resumeiq`, `#city`, `#air` or `#eco`. Earlier `#case/…` links still work.
@@ -24,7 +25,7 @@ Press **/** to ask a question. Try “Show my projects”, “Which projects can
 
 ## Rendering and offline use
 
-The prerendered page uses the astronaut poster, a responsive Earth image and the four project illustrations. A CSS animation zooms to the measured visor location when a bubble opens. Its timeline reverses when the dialog closes. Scrolling uses the browser's native document flow. See the [artwork notes](artwork/README.md).
+The prerendered page uses lossless renders of the astronaut, Earth and three project illustrations, plus a vector illustration for ResumeIQ. Browsers select a size based on the display. Scroll timelines drive the visor and section entrances where available. Other browsers sample the same keyframes once per scroll frame. Reduced motion keeps the normal page layout. A CSS animation zooms to the measured visor location when a bubble opens. Its timeline reverses when the dialog closes. Scrolling uses the browser's native document flow. See the [artwork notes](artwork/README.md).
 
 A versioned service worker caches the public page, guide, résumé and illustrations. Sound effects and optional inference assets load on demand. Data Saver skips registration. Private routes, contact submissions, API responses and query strings are excluded. External projects, verification and the inbox require a connection.
 
@@ -68,7 +69,7 @@ Vercel runs `NODE_ENV=production npm run build` and serves `dist`. Keep the API,
 | `ADMIN_PASSWORD_HASH`, `ADMIN_TOTP_SECRET`, `JWT_SECRET` | Existing admin credentials, second factor and session signing                                     |
 | `CONTACT_PASSKEYS`                                       | Optional server flag, off by default                                                              |
 
-Visitors enter a six-digit email code that expires in ten minutes. Codes are bound to a server-side draft. Resending replaces the code after a 60-second cooldown. Five incorrect guesses invalidate a draft. Send and verification limits protect the shared mailbox. GET /api/contact checks database and SMTP readiness without sending a message. Direct email remains available during outages. Verified messages persist in the admin inbox even if notification mail fails. Previously issued review links remain valid until expiry.
+Visitors enter a six-digit email code that expires in ten minutes. Codes are bound to a server-side draft. Resending replaces the code after a 60-second cooldown. Five incorrect guesses invalidate a draft. Send and verification limits protect the shared mailbox. GET /api/contact checks database and SMTP readiness without sending a message. The notification goes to the owner with the verified visitor in Reply-To. The receipt uses the authenticated SMTP mailbox for both the sender and replies. Each email includes plain text and HTML. Direct email remains available during outages. Verified messages persist in the admin inbox even if notification mail fails. Previously issued review links remain valid until expiry.
 
 The default mode supports the original database schema. The build does not run migrations. To enable passkeys on an existing inbox, review and back up the database, apply the additive migration with `npx prisma migrate deploy`, then set `CONTACT_PASSKEYS=on` and redeploy. First-time visitors enroll a passkey before confirming a signed challenge. Later messages require that passkey. Review attempts are limited and each challenge expires after three minutes. Do not change domains without planning for passkey recovery.
 

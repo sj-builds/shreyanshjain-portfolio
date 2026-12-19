@@ -88,7 +88,14 @@ function Bubble({ index, launch }: { index: number; launch: Launch }) {
       }}
     >
       <span>
-        <img src={artwork(work)} width="900" height="545" alt="" draggable={false} />
+        <img
+          decoding="async"
+          src={artwork(work)}
+          width="900"
+          height="545"
+          alt=""
+          draggable={false}
+        />
       </span>
       <b>{work.title}</b>
     </button>
@@ -100,7 +107,7 @@ export function Orbit({ launch }: { launch: Launch }) {
     <div className="space">
       <i className="zenith" aria-hidden="true" />
       <picture className="planet">
-        <img {...earthImage} fetchPriority="high" />
+        <img {...earthImage} decoding="async" fetchPriority="high" />
       </picture>
       <div className="rig">
         <div className="orbit-plane">
@@ -109,20 +116,27 @@ export function Orbit({ launch }: { launch: Launch }) {
             <i />
             <i />
           </div>
-          <div className="float">
-            <div className="visor-image" aria-hidden="true" />
-            <img
-              className="poster"
-              alt="Astronaut floating above Earth"
-              fetchPriority="high"
-              width={1248}
-              height={1248}
-              src="/orbit/pilot.webp"
-            />
+          <div className="pilot-drift">
+            <div className="float">
+              <div className="visor-image" aria-hidden="true" />
+              <img
+                className="poster"
+                alt="Astronaut floating above Earth"
+                decoding="async"
+                fetchPriority="high"
+                width={1536}
+                height={1536}
+                srcSet="/orbit/pilot.webp 1536w, /orbit/pilot-hd.webp 3072w"
+                sizes="(max-width: 550px) 210vw, (max-width: 800px) 145vw, min(125vw, 2100px)"
+                src="/orbit/pilot.webp"
+              />
+            </div>
           </div>
-          {projects.map((work, index) => (
-            <Bubble key={work.id} index={index} launch={launch} />
-          ))}
+          <div className="bubble-field">
+            {projects.map((work, index) => (
+              <Bubble key={work.id} index={index} launch={launch} />
+            ))}
+          </div>
         </div>
       </div>
     </div>

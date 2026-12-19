@@ -160,7 +160,19 @@ function ProjectDialog({ viewer, motion }: ProjectProps) {
 function Art({ work }: { work: Work }) {
   return (
     <div className="art" style={{ "--light": work.accent } as CSSProperties}>
-      <img alt="" src={artwork(work)} decoding="async" width="900" height="545" />
+      <img
+        alt=""
+        src={artwork(work)}
+        srcSet={
+          work.id === "resumeiq"
+            ? undefined
+            : artwork(work) + " 900w, /work/" + work.id + "-hd.webp 1800w"
+        }
+        sizes="(max-width: 800px) 92vw, min(48vw, 660px)"
+        decoding="async"
+        width="900"
+        height="545"
+      />
     </div>
   );
 }

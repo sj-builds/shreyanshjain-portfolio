@@ -323,6 +323,15 @@ cam.rotation_euler=(Vector((-.07,0,-.35))-cam.location).to_track_quat('-Z','Y').
 cam.data.lens=68
 sc.render.filepath=os.path.abspath(os.environ.get("OUT","../public/orbit/pilot.webp"))
 b.context.view_layer.update()
+if os.environ.get("POSTER"):
+ sc.render.resolution_x=sc.render.resolution_y=3072
+ sc.cycles.samples=24
+ sc.cycles.use_denoising=True
+ sc.cycles.adaptive_threshold=.025
+ sc.render.image_settings.file_format='PNG'
+ sc.render.filepath=os.path.abspath('../.cache/render/pilot.png')
+ b.ops.render.render(write_still=True)
+ sys.exit(0)
 if os.environ.get("PREVIEW"):
  b.ops.render.render(write_still=True)
  sys.exit(0)
@@ -397,4 +406,3 @@ for layer in metadata:
  sc.render.border_max_y=(resolution-y+.01)/resolution
  sc.render.filepath=str((dest/'suit'/(name+'.webp')).absolute())
  b.ops.render.render(write_still=True)
-

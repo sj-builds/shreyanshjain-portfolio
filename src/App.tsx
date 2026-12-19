@@ -165,6 +165,7 @@ export function App() {
       )}
       <main>
         <Hero
+          motion={motion}
           launch={(i, bubble) => viewer.current?.open(projects[i], bubble)}
           ask={() => popup("guide")}
         />

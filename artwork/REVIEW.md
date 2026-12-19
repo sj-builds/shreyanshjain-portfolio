@@ -2,9 +2,9 @@
 
 ## Project bubbles
 
-The home page uses the static astronaut illustration. Each of the four project buttons opens a native dialog. The visor transition can reverse while it is opening. The gallery opens the same content directly. With reduced motion, both paths open immediately. Project links come from `src/data/projects.json`.
+The home page uses a rendered astronaut. Scrolling moves the camera toward the visor and lifts the gallery into view. The browser test checks the middle of the zoom, entry to the gallery, reversal and the fallback for browsers without ScrollTimeline. Each of the four project buttons opens a native dialog. The visor transition can reverse while it is opening. The gallery opens the same content directly. With reduced motion, both paths open immediately. Project links come from `src/data/projects.json`.
 
-The browser check covers desktop drag, tapping, Escape during a zoom, project navigation, external link targets, settings, opt-in sound effects, the assistant, rapid scroll changes and a return to the top. It checks that the page starts without running animations or audio requests and never fetches a soundtrack or 3D model.
+The browser check covers desktop drag, tapping, Escape during a zoom, project navigation, external link targets, settings, opt-in sound effects, the assistant, rapid scroll changes and a return to the top. It checks that the page starts with only the astronaut drifting and no audio requests and never fetches a soundtrack or 3D model.
 
 ## Rapid scrolling
 
@@ -12,7 +12,7 @@ Run the scrolling check on a production preview in Chrome or Edge. It times the 
 
 ## Contact form
 
-The contact browser test connects the form to the application handler with an in-memory database and intercepted mail. It checks validation, failed delivery, draft preservation, code expiry, resend, rejected codes, offline recovery and the verified record. The submitted name, email and message must match the stored values. It does not test an external mail provider.
+The contact browser test connects the form to the application handler with an in-memory database and intercepted mail. It checks validation, failed delivery, draft preservation, code expiry, resend, rejected codes, offline recovery and the verified record. The submitted name, email and message must match the stored values. Assertions check the sender, reply address, owner notification, receipt, verification code and escaping of HTML in visitor text. It does not test an external mail provider.
 
 ## Reproduce locally
 

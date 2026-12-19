@@ -3,7 +3,15 @@ export function portfolioWorker(scope, version, assets) {
   const prefix = "sj-portfolio-";
   const name = prefix + version;
   const files = new Set(assets);
-  const optional = (path) => /^(?:\/assets\/(?:inferenceWorker|wllama)-|\/audio\/)/.test(path);
+  // Keep a complete base set offline. Download larger variants only for
+  // displays that select them, and keep the selected version on repeat visits.
+  function baseImage(path) {
+    if (path === "/orbit/earth-4k.webp" || path === "/orbit/earth.webp")
+      return "/orbit/earth-small.webp";
+    if (path.endsWith("-hd.webp")) return path.replace("-hd.webp", ".webp");
+  }
+  const optional = (path) =>
+    baseImage(path) || /^(?:\/assets\/(?:inferenceWorker|wllama)-|\/audio\/)/.test(path);
   const core = ["/", ...assets.filter((path) => path.startsWith("/assets/index-"))];
   const request = (path) =>
     new Request(new URL(path, scope.location.origin), { cache: "no-cache", priority: "low" });
@@ -126,12 +134,24 @@ export function portfolioWorker(scope, version, assets) {
         try {
           const cache = await caches.open(name);
           stored = await cache.match(landing ? "/" : url.pathname);
+          const base = baseImage(url.pathname);
+          if (!stored && base && scope.navigator.onLine === false) stored = await cache.match(base);
         } catch {
           return fetch(req);
         }
         if (landing) return home(req, stored);
         if (!stored) {
-          const response = await fetch(req);
+          const base = baseImage(url.pathname);
+          let response;
+          try {
+            response = await fetch(req);
+          } catch (error) {
+            if (base) {
+              const fallback = await (await caches.open(name)).match(base);
+              if (fallback) return fallback;
+            }
+            throw error;
+          }
           if (
             response.status === 200 &&
             !response.redirected &&

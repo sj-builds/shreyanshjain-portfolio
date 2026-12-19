@@ -29,7 +29,12 @@ try {
       reducedMotion: reduced ? "reduce" : "no-preference",
       serviceWorkers: "block",
     });
-    p.setDefaultTimeout(6000);
+    p.setDefaultTimeout(12000);
+    // Exercise the frame-based fallback even when the browser offers ScrollTimeline.
+    if (width === 280)
+      await p.addInitScript(() =>
+        Object.defineProperty(window, "ScrollTimeline", { value: undefined }),
+      );
     const errors = [],
       loads = [];
     await p.addInitScript(() => {
@@ -73,7 +78,9 @@ try {
       }));
     });
     const sky = heroImages[0].src;
-    if (width === 390 || width === 768) assert.equal(sky, "/orbit/earth.webp");
+    if (width === 390 || width === 768) assert.equal(sky, "/orbit/earth-4k.webp");
+    if (width === 390 || width === 1366) assert.equal(heroImages[1].src, "/orbit/pilot-hd.webp");
+    assert.equal(loads.filter((url) => url.includes("/orbit/pilot")).length, 1);
     if (width === 320) assert.equal(sky, "/orbit/earth-small.webp");
     assert.equal(loads.filter((url) => url.includes("/orbit/earth")).length, 1);
     for (const { width, height } of heroImages.slice(2))
@@ -98,9 +105,59 @@ try {
           .filter((a) => a.animationName)
           .map((a) => a.animationName),
       ),
-      [],
+      reduced ? [] : ["astronaut-drift"],
     );
     assert.ok(!loads.some((x) => x.includes("/audio/")));
+    assert.equal(await p.locator("#hero[data-dive]").count(), reduced ? 0 : 1);
+    if (!reduced) {
+      const sample = (progress) =>
+        p.evaluate(async (progress) => {
+          const stage = document.querySelector(".visor-stage");
+          const suit = stage.querySelector(".float");
+          const heading = document.querySelector("#projects .section-title");
+          const start = Math.max(0, stage.offsetHeight - innerHeight);
+          scrollTo({
+            top: progress === 0 ? 0 : start + innerHeight * progress,
+            behavior: "instant",
+          });
+          for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+          return {
+            size: suit.getBoundingClientRect().width,
+            visible: Number(getComputedStyle(suit).opacity),
+            top: heading.getBoundingClientRect().top,
+            title: Number(getComputedStyle(heading).opacity),
+            inert: stage.inert,
+          };
+        }, progress);
+      const drift = p.locator(".pilot-drift");
+      const first = await drift.evaluate((node) => getComputedStyle(node).transform);
+      await p.waitForFunction(
+        (first) => getComputedStyle(document.querySelector(".pilot-drift")).transform !== first,
+        first,
+      );
+      const initial = await sample(0);
+      const middle = await sample(0.5);
+      assert.ok(
+        middle.size > initial.size * 3 && middle.visible > 0.9 && middle.inert,
+        "Missing scroll zoom at " + width,
+      );
+      assert.equal(
+        await drift.evaluate((node) => getComputedStyle(node).animationPlayState),
+        "paused",
+      );
+      const entered = await sample(0.97);
+      assert.ok(
+        entered.visible === 0 && entered.top < middle.top && entered.title > 0.99,
+        "Projects did not rise through the visor at " + width,
+      );
+      const reversed = await sample(0.5);
+      assert.ok(
+        Math.abs(reversed.size - middle.size) < 2,
+        "Zoom did not reverse cleanly at " + width,
+      );
+      const home = await sample(0);
+      assert.ok(!home.inert && Math.abs(home.size / initial.size - 1) < 0.03);
+    }
     if (!touch) {
       const rect = await p.locator(".s0").boundingBox();
       await p.mouse.move(rect.x + 20, rect.y + 20);

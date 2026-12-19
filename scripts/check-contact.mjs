@@ -115,6 +115,7 @@ export async function checkContact({ sample, handle, latestCode, expire, fail, d
       await press(submit);
       await form.locator(".signal-again").waitFor();
       await form.locator(".signal-success").waitFor();
+      await notice("I’ve received your message");
       await shot("sent");
       assert.equal(delivered(), true);
       await press(".signal-again");

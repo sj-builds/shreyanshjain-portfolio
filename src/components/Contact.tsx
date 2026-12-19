@@ -255,8 +255,8 @@ export function Contact() {
         });
         setNotice(
           step === "resend"
-            ? "A new code is on its way. Use only the latest one."
-            : "Check your inbox or spam folder for the code.",
+            ? "I’ve sent a new code. Only the latest code will work."
+            : "Look for an email from Shreyansh Jain. Enter the code here to send your message.",
         );
       } else if (result.step === "passkey" && /^[0-9a-f]{64}$/.test(result.token)) {
         location.assign("/verify-contact#token=" + result.token);
@@ -267,7 +267,7 @@ export function Contact() {
         setMessageLength(0);
         setDelivered(true);
         playCue("delivered");
-        setNotice("Email verified. I’ve received your message and I’ll contact you shortly.");
+        setNotice("Thanks for reaching out. I’ve received your message and will reply by email.");
       } else throw new Error("Unexpected reply");
     } catch {
       setFailure(true);
@@ -352,7 +352,7 @@ export function Contact() {
             >
               <div className="signal-step">
                 <span aria-hidden="true" />
-                {delivered ? "Delivered" : challenge ? "Step 02 / 02" : "Step 01 / 02"}
+                {delivered ? "Email verified" : challenge ? "Step 02 / 02" : "Step 01 / 02"}
               </div>
               <h3>
                 {delivered ? "Message sent" : challenge ? "Verify your email" : "New message"}
@@ -514,12 +514,9 @@ export function Contact() {
             </div>
           )}
           {delivered && (
-            <CircleCheck
-              className="signal-success"
-              aria-hidden="true"
-              size={56}
-              strokeWidth={1.4}
-            />
+            <div className="signal-success" aria-hidden="true">
+              <CircleCheck size={54} strokeWidth={1.35} />
+            </div>
           )}
           {!challenge && feedback}
           {delivered && (

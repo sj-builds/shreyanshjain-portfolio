@@ -11,6 +11,11 @@ const assets = [
   "/assets/index-abc.css",
   "/assets/meshWorker-abc.js",
   "/work/eco.mesh",
+  "/orbit/earth-small.webp",
+  "/orbit/earth.webp",
+  "/orbit/earth-4k.webp",
+  "/orbit/pilot.webp",
+  "/orbit/pilot-hd.webp",
   cue,
   pdf,
 ];
@@ -110,6 +115,17 @@ test("Cold reopen uses the saved root, assets and a shared-link query with no ne
   f.scope.navigator.onLine = true;
   f.fail("network");
   assert.match(await (await f.get("/")).text(), /Home/);
+});
+
+test("High-density artwork loads on demand and falls back to a local size offline", async () => {
+  const f = fixture();
+  await f.event("install");
+  assert.ok(!f.requests.includes("/orbit/earth-4k.webp"));
+  assert.ok(!f.requests.includes("/orbit/pilot-hd.webp"));
+  assert.equal((await f.get("/orbit/pilot-hd.webp")).status, 200);
+  assert.equal(f.requests.filter((url) => url === "/orbit/pilot-hd.webp").length, 1);
+  f.fail("network");
+  assert.equal((await f.get("/orbit/earth-4k.webp")).status, 200);
 });
 
 test("Private routes, cross-origin links and submissions are never intercepted", () => {

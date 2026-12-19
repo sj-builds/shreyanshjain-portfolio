@@ -105,13 +105,26 @@ const sample = {
   honeypot: "",
 };
 function assertReceipt(mail) {
-  assert.deepEqual(mail.from, { name: "Shreyansh Jain", address: "shreyansh.security@gmail.com" });
+  assert.deepEqual(mail.from, { name: "Shreyansh Jain", address: process.env.SMTP_EMAIL });
   assert.equal(mail.replyTo, mail.from.address);
   assert.equal(mail.to.address, sample.email);
   for (const content of [mail.text, mail.html]) {
     assert.ok(content.includes(sample.name));
-    assert.ok(content.includes("I’ll contact you shortly"));
+    assert.ok(content.includes("I’ve received your message"));
+    assert.ok(content.includes("reply to this email"));
     assert.ok(!content.includes(sample.message));
+    assert.ok(!content.includes("Your code is"));
+  }
+}
+function assertNotification(mail) {
+  assert.equal(mail.from.address, process.env.SMTP_EMAIL);
+  assert.equal(mail.to, process.env.OWNER_EMAIL);
+  assert.equal(mail.replyTo, sample.email);
+  assert.equal(mail.subject, "New message from your portfolio");
+  for (const content of [mail.text, mail.html]) {
+    assert.ok(content.includes(sample.name));
+    assert.ok(content.includes(sample.email));
+    assert.ok(content.includes(sample.message));
     assert.ok(!content.includes("Your code is"));
   }
 }
@@ -119,6 +132,13 @@ async function issue() {
   const response = await request(contact, sample);
   assert.equal(response.status, 200);
   const code = sent.at(-1).text.match(/is (\d{6})/)[1];
+  const verification = sent.at(-1);
+  assert.equal(verification.from.address, process.env.SMTP_EMAIL);
+  assert.equal(verification.to.address, sample.email);
+  for (const content of [verification.text, verification.html]) {
+    assert.ok(content.includes(code) && content.includes("10 minutes"));
+    assert.ok(!content.includes(sample.message) && !content.includes(sample.name));
+  }
   assert.match(draft.verificationTokenHash, /^otp:0:[0-9a-f]{64}$/);
   assert.equal(response.data.code, undefined);
   assert.equal(response.data.id, draft.id);
@@ -225,7 +245,7 @@ test("Review, register, then confirm a draft with a user-verified passkey", asyn
   assert.equal(draft.verified, true);
   assert.equal(key.counter, 1n);
   assert.equal(sent.length, 3);
-  assert.equal(sent[1].to, process.env.OWNER_EMAIL);
+  assertNotification(sent[1]);
   assertReceipt(sent[2]);
   assert.equal((await confirm(signed)).status, 410);
   assert.equal(sent.length, 3);
@@ -295,7 +315,7 @@ test("Resend retires the old code, only one concurrent submission reaches the in
   const results = await Promise.all([verify(), verify(), verify()]);
   assert.equal(results.filter((x) => x.data.step === "delivered").length, 1);
   assert.equal(sent.length, before + 2);
-  assert.equal(sent[before].to, process.env.OWNER_EMAIL);
+  assertNotification(sent[before]);
   assertReceipt(sent[before + 1]);
   assert.equal(draft.message, sample.message);
   assert.equal(draft.verified, true);
@@ -334,6 +354,23 @@ test("Expiry and SMTP failure never mark unsent drafts as delivered", async () =
   assert.equal(draft.verified, false);
   assert.equal(draft.verificationTokenHash, null);
   failMail = false;
+});
+
+test("Notification escapes visitor text and keeps reply routing separate from the message", async () => {
+  const { sendContactNotification } = await import("../src/lib/mail.ts");
+  await sendContactNotification({
+    ...sample,
+    name: "A & B",
+    subject: "<Offer>",
+    message: "One line\n<script>example</script>",
+  });
+  const mail = sent.at(-1);
+  assert.equal(mail.replyTo, sample.email);
+  assert.ok(mail.html.includes("A &amp; B"));
+  assert.ok(mail.html.includes("&lt;Offer&gt;"));
+  assert.ok(mail.html.includes("One line<br>&lt;script&gt;"));
+  assert.ok(mail.text.includes("One line\n<script>example</script>"));
+  assert.ok(!mail.subject.includes("Offer"));
 });
 
 // Optional browser integration uses the same in-memory database and intercepted mail.
