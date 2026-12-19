@@ -77,11 +77,11 @@ try {
         height: img.naturalHeight,
       }));
     });
-    const sky = heroImages[0].src;
-    if (width === 390 || width === 768) assert.equal(sky, "/orbit/earth-4k.webp");
+    const skyImage = heroImages[0].src;
+    if (width === 390 || width === 768) assert.equal(skyImage, "/orbit/earth-4k.webp");
     if (width === 390 || width === 1366) assert.equal(heroImages[1].src, "/orbit/pilot-hd.webp");
     assert.equal(loads.filter((url) => url.includes("/orbit/pilot")).length, 1);
-    if (width === 320) assert.equal(sky, "/orbit/earth-small.webp");
+    if (width === 320) assert.equal(skyImage, "/orbit/earth-small.webp");
     assert.equal(loads.filter((url) => url.includes("/orbit/earth")).length, 1);
     for (const { width, height } of heroImages.slice(2))
       assert.ok(Math.abs(width / height - 900 / 545) < 0.01, "Bubble artwork aspect ratio changed");
@@ -98,15 +98,32 @@ try {
     assert.ok(accessible, "A bubble was obscured at " + width);
     assert.equal(await p.locator(".satellite").count(), projects.length);
     assert.equal(await p.locator("canvas, audio, iframe").count(), 0);
-    assert.deepEqual(
-      await p.evaluate(() =>
-        document
-          .getAnimations()
-          .filter((a) => a.animationName)
-          .map((a) => a.animationName),
-      ),
-      reduced ? [] : ["astronaut-drift"],
+    const effects = await p.evaluate(() =>
+      Array.from(
+        new Set(
+          document
+            .getAnimations()
+            .map((a) => a.animationName)
+            .filter(Boolean),
+        ),
+      ).sort(),
     );
+    assert.deepEqual(
+      effects,
+      reduced ? [] : ["astronaut-drift", "horizon-drift", "meteor-pass", "stellar-drift"],
+    );
+    const sky = p.locator(".space .ambient-sky");
+    assert.equal(await sky.isVisible(), !reduced);
+    assert.equal(await sky.getAttribute("aria-hidden"), "true");
+    const checkDrift = async (selector) => {
+      const layer = p.locator(selector);
+      const before = await layer.evaluate((el) => getComputedStyle(el).transform);
+      await p.waitForFunction(
+        ({ selector, before }) =>
+          getComputedStyle(document.querySelector(selector)).transform !== before,
+        { selector, before },
+      );
+    };
     assert.ok(!loads.some((x) => x.includes("/audio/")));
     assert.equal(await p.locator("#hero[data-dive]").count(), reduced ? 0 : 1);
     if (!reduced) {
@@ -130,10 +147,8 @@ try {
           };
         }, progress);
       const drift = p.locator(".pilot-drift");
-      const first = await drift.evaluate((node) => getComputedStyle(node).transform);
-      await p.waitForFunction(
-        (first) => getComputedStyle(document.querySelector(".pilot-drift")).transform !== first,
-        first,
+      await Promise.all(
+        [".pilot-drift", ".space .ambient-sky i:first-child", ".planet img"].map(checkDrift),
       );
       const initial = await sample(0);
       const middle = await sample(0.5);
@@ -181,6 +196,14 @@ try {
           .some((a) => a.animationName === "visor-flight"),
       );
     assert.equal(await camera(), !reduced);
+    if (!reduced)
+      assert.equal(
+        await sky
+          .locator("i")
+          .first()
+          .evaluate((el) => getComputedStyle(el).animationPlayState),
+        "paused",
+      );
     await p.keyboard.press("Escape");
     await closed(".detail");
     await press(".s0");
@@ -234,6 +257,7 @@ try {
       () => document.querySelector("#projects").getBoundingClientRect().top <= 115,
     );
     await p.waitForTimeout(350);
+    if (!reduced) await checkDrift(".portfolio > .ambient-sky i:first-child");
     await press("#city button");
     await opened(".detail");
     assert.equal(await camera(), false);
@@ -251,6 +275,7 @@ try {
       () => document.querySelector(".talk").getAttribute("aria-current") === "location",
     );
     assert.ok(await p.locator(".signal-form").isVisible());
+    if (!reduced) await checkDrift("#contact .ambient-sky i:first-child");
     await check("html");
     await press(".topbar .brand");
     await p.waitForFunction(() => scrollY < 2);
