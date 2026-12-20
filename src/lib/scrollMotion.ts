@@ -3,19 +3,16 @@ import { useLayoutEffect, useRef } from "react";
 type TimelineConstructor = new (options: { source: Element; axis: "block" }) => AnimationTimeline;
 type Track = { player: Animation; from: number; to: number; time: number; hold: boolean };
 
-// A scroll distance maps directly to a frame. No queued tweens, wheel
-// interception, or independent render loop when the page is resting.
+// Map native scroll position to transforms. The page keeps the same layout with
+// or without motion, including before hydration and when deep linking.
 export function useScrollMotion(enabled: boolean) {
   const ref = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     if (!enabled || !ref.current?.animate) return;
     const hero = ref.current;
-    const stage = hero.querySelector<HTMLElement>(".visor-stage")!;
-    const projects = document.getElementById("projects")!;
-    const rig = stage.querySelector<HTMLElement>(".rig")!;
-    const visor = stage.querySelector<HTMLElement>(".visor-image")!;
-    const suit = stage.querySelector<HTMLElement>(".float")!;
-    const poster = suit.querySelector<HTMLImageElement>(".poster")!;
+    const about = document.getElementById("about")!;
+    const experience = document.getElementById("experience")!;
+    const contact = document.getElementById("contact")!;
     const Timeline = window.ScrollTimeline as unknown as TimelineConstructor | undefined;
     const timeline =
       Timeline && "rangeStart" in Animation.prototype
@@ -23,26 +20,22 @@ export function useScrollMotion(enabled: boolean) {
         : null;
 
     const tracks: Track[] = [];
-    let scrollFrame = 0,
-      hideAt = Infinity;
+    let scrollFrame = 0;
     function play(element: Element, from: number, to: number, frames: Keyframe[], hold = false) {
       if (to <= from) return;
-      const options: KeyframeAnimationOptions = {
+      const player = element.animate(frames, {
         fill: hold ? "both" : "none",
         ...(timeline
           ? { timeline, rangeStart: from + "px", rangeEnd: to + "px" }
           : { duration: 1000 }),
-      };
-      const player = element.animate(frames, options);
+      });
       if (!timeline) player.pause();
       tracks.push({ player, from, to, time: NaN, hold });
     }
+    // Only browsers without native scroll timelines need a scroll listener.
     function sync() {
       scrollFrame = 0;
       const y = window.scrollY;
-      const hidden = y >= hideAt;
-      if (stage.inert !== hidden) stage.inert = hidden;
-      if (timeline) return;
       for (const track of tracks) {
         const time = Math.min(
           1000,
@@ -54,145 +47,94 @@ export function useScrollMotion(enabled: boolean) {
       }
     }
     function scroll() {
-      if (timeline) sync();
-      else if (!scrollFrame) scrollFrame = requestAnimationFrame(sync);
+      if (!scrollFrame) scrollFrame = requestAnimationFrame(sync);
     }
     function clear() {
       for (const track of tracks) track.player.cancel();
       tracks.length = 0;
     }
+
     function build() {
       clear();
-      const h = stage.offsetHeight;
-      const viewport = hero.offsetHeight - h;
-      if (viewport <= 0) return;
-      // Let a short landscape screen expose all of the home controls before pinning.
-      const pin = Math.max(0, h - viewport);
-      const travel = viewport * 0.94;
-      const end = pin + travel;
-      const bounds = stage.getBoundingClientRect();
-      const suitBox = rig.getBoundingClientRect();
-      const x = suitBox.left - bounds.left + visor.offsetLeft;
-      const y = suitBox.top - bounds.top + visor.offsetTop;
-      const dx = bounds.width / 2 - x;
-      const dy = h - viewport / 2 - y;
-      const zoom = Math.min(
-        24,
-        Math.max(10, bounds.width / (suitBox.width * 0.18), viewport / (suitBox.height * 0.13)),
-      );
-      const maxScroll = document.documentElement.scrollHeight - innerHeight;
-      const pageY = window.scrollY;
+      // Batch layout reads before creating players. No geometry reads or
+      // React updates run on the scroll path.
+      const viewport = window.innerHeight;
+      const maxScroll = document.documentElement.scrollHeight - viewport;
+      if (maxScroll <= 0) return;
+      const y = window.scrollY;
+      const top = (element: Element) => element.getBoundingClientRect().top + y;
+      const end = hero.offsetHeight;
+      const wide = hero.offsetWidth > 800;
+      const aboutTop = top(about);
+      const aboutEnd = aboutTop + about.offsetHeight;
+      const careerTop = top(experience);
+      const careerEnd = careerTop + experience.offsetHeight;
+      const contactTop = top(contact);
+      const horizonEnd = contactTop + contact.offsetHeight - viewport;
       const rows = Array.from(
         document.querySelectorAll<HTMLElement>(
           "main .reveal:not(#skills), #skills .skill, #contact .contact-text, #contact .signal-form",
         ),
-        (el) => ({ el, top: el.getBoundingClientRect().top + pageY }),
+        (el) => ({ el, start: top(el), height: el.offsetHeight }),
       );
-      const about = document.getElementById("about")!;
-      const aboutTop = about.getBoundingClientRect().top + pageY;
-      const aboutEnd = aboutTop + about.offsetHeight;
-      const planet = stage.querySelector(".planet")!;
-      const bubbles = stage.querySelector(".bubble-field")!;
-      const lines = stage.querySelector(".orbit-lines")!;
 
-      // Give the camera a detailed layer up front, avoiding several raster
-      // size changes mid-dive. Limit it to the selected artwork's pixel budget.
-      const pixels = poster.currentSrc.endsWith("/pilot.webp") ? 1536 : 3072;
-      const ratio = pixels / (suitBox.width * window.devicePixelRatio);
-      poster.style.setProperty("--poster-scale", String(Math.max(1, Math.min(3, ratio))));
-      stage.style.setProperty("--pin-top", -pin + "px");
-      hideAt = pin + travel * 0.235;
-      // The visor is the projection origin. Move toward it along the Z axis,
-      // panning to the actual helmet location in each responsive layout.
-      function camera(pan: number, depth: number) {
-        return (
-          "translate3d(" +
-          dx * pan +
-          "px," +
-          dy * pan +
-          "px,0) perspective(1000px) translateZ(" +
-          depth +
-          "px)"
-        );
-      }
-      play(
-        suit,
-        pin,
-        end,
-        [
-          { offset: 0, transform: camera(0, 0), opacity: 1, easing: "cubic-bezier(.32,0,.62,.59)" },
-          { offset: 0.35, transform: camera(0.72, 445), easing: "cubic-bezier(.27,.43,.52,.92)" },
-          { offset: 0.62, transform: camera(1, 786), opacity: 1 },
-          { offset: 0.84, transform: camera(1, 1000 - 1000 / zoom), opacity: 0.28 },
-          { offset: 0.96, transform: camera(1, 1000 - 960 / zoom), opacity: 0 },
-          { offset: 1, transform: "none", opacity: 0 },
-        ],
-        true,
-      );
-      play(
-        planet,
-        pin,
-        end,
-        [
-          { transform: "scale(1)", opacity: 1 },
-          { transform: "scale(1.17)", opacity: 0.65, offset: 0.38 },
-          { transform: "scale(1.37)", opacity: 0, offset: 0.8 },
-          { transform: "none", opacity: 0 },
-        ],
-        true,
-      );
-      play(
-        stage.querySelector(".entry-shade")!,
-        pin + travel * 0.36,
-        pin + travel * 0.72,
-        [{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 1 }],
-        true,
-      );
-      play(
-        stage.querySelector(".ambient-sky")!,
-        pin,
-        pin + travel * 0.6,
-        [{ opacity: 1 }, { opacity: 0 }],
-        true,
-      );
-      play(lines, pin, pin + travel * 0.37, [{ opacity: 0.9 }, { opacity: 0 }], true);
-      play(
-        bubbles,
-        pin,
-        pin + travel * 0.25,
-        [
-          { transform: "scale(1)", opacity: 1 },
-          { transform: "scale(1.24)", opacity: 0 },
-        ],
-        true,
-      );
-      for (const el of stage.querySelectorAll(".intro,.ground")) {
-        play(
-          el,
-          pin,
-          pin + travel * 0.24,
-          [
-            { transform: "translateY(0)", opacity: 1 },
-            { transform: "translateY(-" + Math.min(85, viewport * 0.1) + "px)", opacity: 0 },
-          ],
-          true,
-        );
-      }
+      // Earth recedes more slowly than the page. The astronaut and its four
+      // controls stay together at their original size, even in landscape.
+      const depth = Math.min(end, viewport);
+      play(hero.querySelector(".planet")!, 0, end, [
+        { transform: "translate3d(0,0,0)" },
+        { transform: "translate3d(0," + depth * 0.3 + "px,0)" },
+      ]);
+      play(hero.querySelector(".rig")!, 0, end, [
+        { transform: "translate3d(0,0,0)" },
+        { transform: "translate3d(0,-" + depth * 0.095 + "px,0)" },
+      ]);
+      play(hero.querySelector(".orbit-lines")!, 0, end, [
+        { transform: "perspective(900px) rotateX(0deg) rotateZ(-33deg) scale(1.11,0.525)" },
+        { transform: "perspective(900px) rotateX(26deg) rotateZ(-52deg) scale(1.11,0.525)" },
+      ]);
+      play(hero.querySelector(".ambient-sky")!, 0, end, [
+        { transform: "translate3d(0,0,0)" },
+        { transform: "translate3d(-3%,-13%,0)" },
+      ]);
 
-      // Measure once per layout. Each row finishes its entrance before the
-      // reading area, with a small offset for adjacent cards on wide screens.
-      for (const { el, top } of rows) {
+      // Two independent orbital paths follow the viewport across the whole
+      // document, including expanded lab items and certifications.
+      play(
+        document.querySelector(".sky-near")!,
+        0,
+        maxScroll,
+        [
+          { transform: "translate3d(0,34vh,0) rotate(-30deg)" },
+          { transform: "translate3d(-8vw,-12vh,0) rotate(46deg)" },
+          { transform: "translate3d(3vw,-40vh,0) rotate(118deg)" },
+          { transform: "translate3d(-5vw,6vh,0) rotate(208deg)" },
+          { transform: "translate3d(0,-33vh,0) rotate(302deg)" },
+        ],
+        true,
+      );
+      play(
+        document.querySelector(".sky-far")!,
+        0,
+        maxScroll,
+        [
+          { transform: "translate3d(0,-25vh,0) rotate(35deg)" },
+          { transform: "translate3d(6vw,16vh,0) rotate(-52deg)" },
+          { transform: "translate3d(0,-16vh,0) rotate(-143deg)" },
+          { transform: "translate3d(5vw,30vh,0) rotate(-220deg)" },
+        ],
+        true,
+      );
+
+      for (const { el, start, height } of rows) {
         const card = el.classList.contains("work");
         const skill = el.classList.contains("skill");
         const lead = el.classList.contains("section-title");
-        const delay =
-          card && el.matches(":nth-child(even)") && bounds.width > 800 ? viewport * 0.035 : 0;
-        const from = Math.max(0, top - viewport);
-        const to = Math.min(
-          maxScroll,
-          from + delay + viewport * (card ? 0.33 : lead ? 0.34 : 0.24),
-        );
-        const lift = Math.min(lead ? 105 : card ? 86 : skill ? 28 : 56, viewport * 0.12);
+        const from = Math.max(0, start - viewport);
+        const even = el.matches(":nth-child(even)");
+        const delay = card && even && wide ? viewport * 0.035 : 0;
+        const to = Math.min(maxScroll, from + delay + viewport * (card || lead ? 0.31 : 0.22));
+        const lift = Math.min(lead ? 85 : card ? 66 : skill ? 24 : 44, viewport * 0.095);
         const tilt = card ? "perspective(1100px) rotateX(6deg) scale(.975)" : "";
         play(el, from, to, [
           {
@@ -202,43 +144,66 @@ export function useScrollMotion(enabled: boolean) {
           },
           { opacity: 1, transform: "none" },
         ]);
+        if (card) {
+          const turn = even ? -8 : 8;
+          play(el.querySelector(".art img")!, from, start + height, [
+            { transform: "perspective(850px) translateY(4%) rotateY(" + turn + "deg)" },
+            { transform: "perspective(850px) translateY(0%) rotateY(0deg)", offset: 0.42 },
+            { transform: "perspective(850px) translateY(-4%) rotateY(" + -turn + "deg)" },
+          ]);
+        }
       }
-      const eclipse = about.querySelector(".eclipse");
-      if (eclipse)
-        play(eclipse, aboutTop - viewport, aboutEnd, [
-          { transform: "translateY(8%) rotate(-9deg)" },
-          { transform: "translateY(-8%) rotate(9deg)" },
-        ]);
-      sync();
+      play(about.querySelector(".eclipse")!, aboutTop - viewport, aboutEnd, [
+        { transform: "translate3d(3%,24%,0) rotate(-58deg)" },
+        { transform: "translate3d(-7%,0,0) rotate(0deg)" },
+        { transform: "translate3d(0,-24%,0) rotate(72deg)" },
+      ]);
+      play(
+        experience.querySelector(".journey-light")!,
+        careerTop - viewport * 0.72,
+        careerEnd - viewport * 0.34,
+        [{ transform: "translateY(-100%)" }, { transform: "translateY(0%)" }],
+        true,
+      );
+      play(
+        contact.querySelector(".contact-horizon")!,
+        contactTop - viewport,
+        horizonEnd,
+        [{ transform: "translateY(-14%) scaleX(-1)" }, { transform: "translateY(0) scaleX(-1)" }],
+        true,
+      );
+      play(
+        contact.querySelector(".ambient-sky")!,
+        contactTop - viewport,
+        maxScroll,
+        [{ transform: "translate3d(-4%,19%,0)" }, { transform: "translate3d(0,0,0)" }],
+        true,
+      );
+      if (!timeline) sync();
     }
-    function toggle(active: boolean) {
-      const before = projects.getBoundingClientRect().top;
-      hero.toggleAttribute("data-dive", active);
-      if (before <= innerHeight * 0.5) {
-        window.scrollBy({
-          top: projects.getBoundingClientRect().top - before,
-          behavior: "instant",
-        });
-      }
-    }
-    toggle(true);
-    // The first observation already runs before paint. Rebuilding a second
-    // set of timelines on the first scroll can discard newly composited layers.
+
     const observer = new ResizeObserver(build);
-    for (const item of document.querySelectorAll(
-      "main > section,.visor-stage,.rig,.works,.lab,.split",
-    ))
+    for (const item of document.querySelectorAll("main > section,.works,.lab,.split,footer"))
       observer.observe(item);
-    window.addEventListener("scroll", scroll, { passive: true });
+    // Pause idle drift once an entire scene is outside the viewport.
+    const visibility = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries)
+          entry.target.toggleAttribute("data-away", !entry.isIntersecting);
+      },
+      { rootMargin: "120px" },
+    );
+    visibility.observe(hero);
+    visibility.observe(contact);
+    if (!timeline) window.addEventListener("scroll", scroll, { passive: true });
     return () => {
       window.removeEventListener("scroll", scroll);
       observer.disconnect();
+      visibility.disconnect();
+      hero.removeAttribute("data-away");
+      contact.removeAttribute("data-away");
       cancelAnimationFrame(scrollFrame);
       clear();
-      stage.inert = false;
-      poster.style.removeProperty("--poster-scale");
-      stage.style.removeProperty("--pin-top");
-      toggle(false);
     };
   }, [enabled]);
   return ref;

@@ -4,15 +4,15 @@
 
 ![Shreyansh Jain floating above Earth in an illustrated spacesuit](assets/banner.png)
 
-A React and TypeScript portfolio with a scroll-controlled astronaut visor, four project bubbles and a searchable guide.
+A React and TypeScript portfolio with a floating astronaut and scroll-driven parallax, four project bubbles and a searchable guide.
 
 ## Explore
 
-- The astronaut floats gently while the project bubbles stay within reach. Scroll into the visor to bring the gallery up from below. Reverse the scroll to return to the astronaut. The motion switch also controls section entrances.
+- The astronaut floats gently while the project bubbles stay within reach. The astronaut and Earth move at different speeds as the gallery enters. Scrolling keeps the pilot at a constant scale. The motion switch also controls section entrances.
 - Open a bubble to zoom through the visor. Escape and the close button reverse the zoom. On a desktop you can drag a bubble to move it. Touch scrolling stays native.
 - **Explore projects** jumps to the gallery. ResumeIQ is private. LokSrijan has a public repository. NCRAirLens and EcoTwin AI have both project and source links. The cards and project dialogs use the same destinations.
 - Jump to a project with `#resumeiq`, `#city`, `#air` or `#eco`. Earlier `#case/…` links still work.
-- The speaker enables short sound effects. Each visit starts muted. Settings remembers the effects volume, visor zoom, touch feedback and theme. The initial zoom preference follows the system's reduced motion setting.
+- The speaker enables short sound effects. Each visit starts muted. Settings remembers the effects volume, motion, touch feedback and theme. The initial motion preference follows the system's reduced motion setting.
 
 ## Orbit
 
@@ -25,7 +25,7 @@ Press **/** to ask a question. Try “Show my projects”, “Which projects can
 
 ## Rendering and offline use
 
-The prerendered page uses lossless renders of the astronaut, Earth and three project illustrations, plus a vector illustration for ResumeIQ. Browsers select a size based on the display. Scroll timelines drive the visor and section entrances where available. Other browsers sample the same keyframes once per scroll frame. Reduced motion keeps the normal page layout. A CSS animation zooms to the measured visor location when a bubble opens. Its timeline reverses when the dialog closes. Scrolling uses the browser's native document flow. See the [artwork notes](artwork/README.md).
+The prerendered page uses lossless renders of the astronaut, Earth and three project illustrations, plus a vector illustration for ResumeIQ. Browsers select a size based on the display. Scroll timelines drive the orbital paths, project illustrations, eclipse, experience line and contact horizon where available. Other browsers sample the same keyframes once per scroll frame. Reduced motion keeps the normal page layout. A CSS animation zooms to the measured visor location when a bubble opens. Its timeline reverses when the dialog closes. Scrolling uses the browser's native document flow. See the [artwork notes](artwork/README.md).
 
 A versioned service worker caches the public page, guide, résumé and illustrations. Sound effects and optional inference assets load on demand. Data Saver skips registration. Private routes, contact submissions, API responses and query strings are excluded. External projects, verification and the inbox require a connection.
 

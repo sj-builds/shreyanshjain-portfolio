@@ -203,8 +203,8 @@
   }
 }
 /* Freeze ambient movement during a project flight and while covered. */
-[data-motion="on"] .visor-stage[inert] .planet img,
-[data-motion="on"] .visor-stage[inert] .ambient-sky > *,
+[data-motion="on"] [data-away] :is(.planet, .contact-horizon) img,
+[data-motion="on"] [data-away] .ambient-sky > *,
 [data-motion="on"]
   .portfolio:has(dialog[open])
   :is(.ambient-sky > *, .planet img, .contact-horizon img) {
@@ -214,4 +214,91 @@
   [data-motion="on"] .ambient-sky {
     display: none;
   }
+}
+/* The arcs live at the edges of the page. Their paths are fixed-size
+   surfaces so increasing page length never increases the texture size. */
+.sky-near,
+.sky-far {
+  position: absolute;
+  width: clamp(320px, 44vw, 680px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid rgba(var(--glow), 0.17);
+  background: radial-gradient(
+    circle closest-side,
+    rgba(var(--glow), 0.015) 45%,
+    rgba(var(--glow), 0.06) 94%,
+    transparent
+  );
+}
+.sky-near {
+  left: 90%;
+  top: 31%;
+}
+.sky-far {
+  right: 91%;
+  top: 15%;
+  opacity: 0.68;
+  width: clamp(265px, 38vw, 535px);
+}
+.sky-near::before,
+.sky-far::before {
+  content: "";
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  border: 1px dashed rgba(var(--glow), 0.19);
+}
+.sky-near::after,
+.sky-far::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  translate: -50% -50%;
+  background: #d9ffff;
+  box-shadow:
+    0 0 8px 2px var(--ice),
+    0 0 27px 6px var(--accent);
+}
+.sky-far::after {
+  left: 100%;
+}
+.journey {
+  position: relative;
+}
+.journey-rail {
+  display: none;
+  position: absolute;
+  overflow: clip;
+  width: 20px;
+  left: calc(clamp(-28px, -3vw, -9px) - 9px);
+  top: 15%;
+  bottom: 11%;
+  pointer-events: none;
+}
+.journey-light {
+  position: absolute;
+  inset: 0 9px;
+  background: linear-gradient(transparent, rgba(var(--glow), 0.28) 30%, var(--accent));
+}
+.journey-light::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: -2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 12px 2px var(--accent);
+}
+[data-motion="on"] .journey-rail {
+  display: block;
+}
+[data-motion="on"] #contact {
+  overflow: clip;
 }
