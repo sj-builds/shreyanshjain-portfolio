@@ -21,6 +21,13 @@ const path = location.pathname.replace(/\/+$/, "");
 const page = path === "/admin" ? <Admin /> : path === "/verify-contact" ? <Verify /> : <App />;
 const root = document.getElementById("root")!;
 if ((!path || path === "/index.html") && root.firstElementChild) {
+  // Start the two large decodes before hydration. The browser schedules all
+  // other pictures as they approach the viewport. Never block native input.
+  for (const image of root.querySelectorAll<HTMLImageElement>("#hero img[fetchpriority=high]")) {
+    void image.decode?.().catch(() => {
+      // A change of srcset during rotation can cancel the old decode.
+    });
+  }
   hydrateRoot(
     root,
     <StrictMode>

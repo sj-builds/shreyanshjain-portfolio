@@ -15,6 +15,7 @@ export function useScrollMotion(enabled: boolean) {
     const rig = stage.querySelector<HTMLElement>(".rig")!;
     const visor = stage.querySelector<HTMLElement>(".visor-image")!;
     const suit = stage.querySelector<HTMLElement>(".float")!;
+    const poster = suit.querySelector<HTMLImageElement>(".poster")!;
     const Timeline = window.ScrollTimeline as unknown as TimelineConstructor | undefined;
     const timeline =
       Timeline && "rangeStart" in Animation.prototype
@@ -94,6 +95,11 @@ export function useScrollMotion(enabled: boolean) {
       const bubbles = stage.querySelector(".bubble-field")!;
       const lines = stage.querySelector(".orbit-lines")!;
 
+      // Give the camera a detailed layer up front, avoiding several raster
+      // size changes mid-dive. Limit it to the selected artwork's pixel budget.
+      const pixels = poster.currentSrc.endsWith("/pilot.webp") ? 1536 : 3072;
+      const ratio = pixels / (suitBox.width * window.devicePixelRatio);
+      poster.style.setProperty("--poster-scale", String(Math.max(1, Math.min(3, ratio))));
       stage.style.setProperty("--pin-top", -pin + "px");
       hideAt = pin + travel * 0.235;
       // The visor is the projection origin. Move toward it along the Z axis,
@@ -216,15 +222,6 @@ export function useScrollMotion(enabled: boolean) {
       }
     }
     toggle(true);
-    // Request decoding while the browser loads the initial scene. An immediate
-    // wheel or touch event should never have to wait for a synchronous decode.
-    for (const image of document.querySelectorAll<HTMLImageElement>(
-      "#hero img, #projects .art img",
-    )) {
-      void image.decode?.().catch(() => {
-        // A responsive source can change during rotation. The img owns the retry.
-      });
-    }
     // The first observation already runs before paint. Rebuilding a second
     // set of timelines on the first scroll can discard newly composited layers.
     const observer = new ResizeObserver(build);
@@ -239,6 +236,7 @@ export function useScrollMotion(enabled: boolean) {
       cancelAnimationFrame(scrollFrame);
       clear();
       stage.inert = false;
+      poster.style.removeProperty("--poster-scale");
       stage.style.removeProperty("--pin-top");
       toggle(false);
     };

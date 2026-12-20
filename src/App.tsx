@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { playCue, useEffects } from "./lib/effects";
 import { Assistant } from "./components/Assistant";
 import type { Action } from "./lib/guide";
@@ -58,8 +58,9 @@ export function App() {
     () => true,
     () => false,
   );
-  const [enabledMotion, setMotion] = useState(savedMotion);
-  const motion = interactive && enabledMotion;
+  // Motion only controls effects and handlers. Install it on the first client
+  // commit so hydration doesn't paint the hero twice with different geometry.
+  const [motion, setMotion] = useState(savedMotion);
 
   const [theme, setTheme] = useState(savedTheme);
   const [haptics, setHaptics] = useState(() => enabled("sj-touch", true));
@@ -102,10 +103,10 @@ export function App() {
       window.removeEventListener("hashchange", followLegacyLink);
     };
   }, []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.dataset.motion = motion ? "on" : "off";
   }, [motion]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
     try {
       localStorage.setItem("sj-theme", theme);

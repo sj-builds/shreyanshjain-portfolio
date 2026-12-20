@@ -89,14 +89,7 @@ function Bubble({ index, launch }: { index: number; launch: Launch }) {
       }}
     >
       <span>
-        <img
-          decoding="async"
-          src={artwork(work)}
-          width="900"
-          height="545"
-          alt=""
-          draggable={false}
-        />
+        <img src={artwork(work)} width="900" height="545" alt="" draggable={false} />
       </span>
       <b>{work.title}</b>
     </button>
@@ -108,7 +101,7 @@ export function Orbit({ launch }: { launch: Launch }) {
     <div className="space">
       <i className="zenith" aria-hidden="true" />
       <picture className="planet">
-        <img {...earthImage} decoding="async" fetchPriority="high" />
+        <img {...earthImage} fetchPriority="high" />
       </picture>
       <AmbientSky />
       <div className="rig">
@@ -124,7 +117,6 @@ export function Orbit({ launch }: { launch: Launch }) {
               <img
                 className="poster"
                 alt="Astronaut floating above Earth"
-                decoding="async"
                 fetchPriority="high"
                 width={1536}
                 height={1536}
