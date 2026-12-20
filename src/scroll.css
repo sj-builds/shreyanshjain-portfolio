@@ -4,6 +4,16 @@
   overflow: clip;
   isolation: isolate;
 }
+/* Keep the full-size source and its geometry. Only its paint waits for
+   decoding. The sky, stars, links and native scrolling remain active. */
+[data-loading-earth] #hero .planet,
+[data-loading-earth] #contact .contact-horizon,
+[data-loading-pilot] #hero .float {
+  opacity: 0;
+}
+[data-motion="on"] #hero :is(.planet, .float) {
+  transition: opacity 180ms ease-out;
+}
 .pilot-drift {
   position: absolute;
   inset: 0;
@@ -36,12 +46,6 @@
 }
 [data-motion="on"] .topbar::before {
   will-change: opacity;
-}
-/* These backgrounds are absolutely positioned. Skipping their offscreen
-   paint doesn't change section sizes, hash targets or the scroll range. */
-#contact .contact-horizon,
-#contact .ambient-sky {
-  content-visibility: auto;
 }
 #projects .work:focus-within,
 #contact .signal-form:focus-within,

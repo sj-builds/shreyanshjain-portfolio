@@ -24,6 +24,7 @@ The optional browser checks require the browser selected below and a resolvable 
 node scripts/check-orbit.mjs chromium
 node scripts/check-orbit.mjs msedge
 node scripts/check-themes.mjs chromium
+node scripts/check-devices.mjs chromium
 node scripts/check-first-scroll.mjs chromium
 node scripts/check-scroll.mjs chromium
 $env:CHECK_CONTACT_UI = '1'
@@ -34,5 +35,7 @@ $env:CHECK_CONTACT_UI = $null
 The first-scroll check starts on the first animation frame after load in fresh browser contexts. It checks the first parallax movement, gallery entrance and return home, then reports frame intervals for the full run and for frames starting after first contentful paint. Set `PORTFOLIO_BASELINE` to a second local preview port to compare timings and confirm both builds select the same astronaut and Earth assets. These measurements depend on the browser and hardware.
 
 The theme check delays the application bundle and scrolls the prerendered page in Aurora, Mars and Tokyo. It verifies that the camera position, selected artwork, heading weights and animation names stay consistent when React takes over. It also checks that changing colors keeps the existing animations running and repeats the delayed first scroll with native scroll timelines disabled.
+
+The device check uses fresh contexts for each theme and viewport. It supports `chromium`, `msedge`, `firefox` and `webkit`. Set `LOCATION_URL` to the portfolio URL for a read-only deployment check. Set `LARGE=1` to include very narrow and 4K screens or `QUICK=1` to sample four frames per direction instead of sixteen. Compare timings only between runs with the same settings on the same machine. The report in `.cache` records the selected artwork, camera position, frame intervals and errors.
 
 Screenshots from the browser and form checks stay in `.cache/bubbles` and `.cache/polish/contact` and are excluded from the repository and production build.
