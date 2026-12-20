@@ -95,12 +95,15 @@ export function startOffline() {
     return;
   }
   window.addEventListener("online", prepareOfflineCopy);
-  // Start the background download after the initial paint and interaction.
-  // The explicit retry control remains available immediately.
+  // An idle callback can run before the GPU presents the first frame. Give
+  // visible images a head start over the offline model and alternate sizes.
+  // Manual retries still run immediately.
   const install = () => void prepareOfflineCopy();
-  if (typeof window.requestIdleCallback === "function") {
-    window.requestIdleCallback(install, { timeout: 5000 });
-  } else {
-    window.setTimeout(install, 1200);
-  }
+  window.setTimeout(() => {
+    if (typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(install, { timeout: 3500 });
+    } else {
+      install();
+    }
+  }, 1500);
 }

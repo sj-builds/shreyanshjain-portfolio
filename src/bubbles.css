@@ -194,7 +194,7 @@
   max-height: 55vh;
 }
 .work .art img {
-  transform: none !important;
+  transition: none;
 }
 .work,
 .art,

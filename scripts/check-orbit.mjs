@@ -125,7 +125,6 @@ try {
       );
     };
     assert.ok(!loads.some((x) => x.includes("/audio/")));
-    assert.equal(await p.locator("#hero[data-dive]").count(), reduced ? 0 : 1);
     if (!reduced) {
       const sample = (progress) =>
         p.evaluate(async (progress) => {
@@ -138,40 +137,44 @@ try {
             behavior: "instant",
           });
           for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+          const matrix = (s) =>
+            new DOMMatrixReadOnly(getComputedStyle(document.querySelector(s)).transform);
           return {
-            size: suit.getBoundingClientRect().width,
-            visible: Number(getComputedStyle(suit).opacity),
+            size: suit.getBoundingClientRect().width / suit.offsetWidth,
             top: heading.getBoundingClientRect().top,
             title: Number(getComputedStyle(heading).opacity),
-            inert: stage.inert,
+            earth: matrix(".planet").m42,
+            foreground: matrix(".rig").m42,
+            stageTop: stage.getBoundingClientRect().top,
+            y: scrollY,
           };
         }, progress);
-      const drift = p.locator(".pilot-drift");
       await Promise.all(
         [".pilot-drift", ".space .ambient-sky i:first-child", ".planet img"].map(checkDrift),
       );
       const initial = await sample(0);
       const middle = await sample(0.5);
       assert.ok(
-        middle.size > initial.size * 3 && middle.visible > 0.9 && middle.inert,
-        "Missing scroll zoom at " + width,
+        Math.abs(middle.stageTop + middle.y) < 1 && middle.size < 1.05,
+        "Hero pinned or enlarged",
       );
-      assert.equal(
-        await drift.evaluate((node) => getComputedStyle(node).animationPlayState),
-        "paused",
+      assert.ok(
+        middle.earth > 10 && middle.foreground < -3,
+        "Missing opposite depth movement " + JSON.stringify(middle),
       );
       const entered = await sample(0.97);
-      assert.ok(
-        entered.visible === 0 && entered.top < middle.top && entered.title > 0.99,
-        "Projects did not rise through the visor at " + width,
-      );
+      assert.ok(entered.top < middle.top && entered.title > 0.99, "Gallery failed to enter");
       const reversed = await sample(0.5);
       assert.ok(
-        Math.abs(reversed.size - middle.size) < 2,
-        "Zoom did not reverse cleanly at " + width,
+        Math.abs(reversed.earth - middle.earth) < 1 &&
+          Math.abs(reversed.foreground - middle.foreground) < 1,
+        "Parallax did not reverse",
       );
       const home = await sample(0);
-      assert.ok(!home.inert && Math.abs(home.size / initial.size - 1) < 0.03);
+      assert.ok(Math.abs(home.size - initial.size) < 0.04 && Math.abs(home.earth) < 1);
+    } else {
+      assert.equal(await p.locator(".sky-near").isVisible(), false);
+      assert.equal(await p.locator(".rig").evaluate((el) => el.getAnimations().length), 0);
     }
     if (!touch) {
       const rect = await p.locator(".s0").boundingBox();

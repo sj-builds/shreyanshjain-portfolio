@@ -7,6 +7,53 @@ const browser = await chromium.launch({
   channel: process.argv[2] === "msedge" ? "msedge" : "chrome",
 });
 
+// Step one CSS pixel per frame through the different depth layers, including
+// the last screen of the page, and return to the exact initial pose.
+async function checkSlowScroll(page) {
+  const results = await page.evaluate(async () => {
+    const frame = () => new Promise(requestAnimationFrame);
+    const motion = (s) => getComputedStyle(document.querySelector(s)).transform;
+    const top = (s) => document.querySelector(s).getBoundingClientRect().top + scrollY;
+    const samples = [
+      [0, ".planet"],
+      [0, ".rig"],
+      [top(".work") - innerHeight * 0.62, ".work .art img"],
+      [top(".lab") - innerHeight * 0.54, ".sky-near"],
+      [top("#about") - innerHeight * 0.25, ".eclipse"],
+      [top("#experience") - innerHeight * 0.15, ".journey-light"],
+      [top("#contact") - innerHeight * 0.7, ".contact-horizon"],
+      [document.documentElement.scrollHeight - innerHeight - 30, ".sky-far"],
+    ];
+    let results = [];
+    for (const [start, selector] of samples) {
+      const go = (offset) => scrollTo({ top: start + offset, behavior: "instant" });
+      go(0);
+      await frame();
+      await frame();
+      await frame();
+      const before = motion(selector);
+      let changes = new Set();
+      for (let i = 1; i <= 24; i++) {
+        go(i);
+        await frame();
+        changes.add(motion(selector));
+      }
+      go(0);
+      await frame();
+      await frame();
+      await frame();
+      results.push([selector, changes.size, motion(selector) === before]);
+    }
+    return results;
+  });
+  for (const [selector, changes, reset] of results) {
+    assert.ok(changes >= 21, selector + " stalled during one-pixel steps");
+    assert.ok(reset, selector + " did not reverse");
+  }
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  console.log("Slow scroll and reversal", results.length, "layers OK");
+}
+
 async function measure(page, cdp) {
   const metrics = async () =>
     Object.fromEntries(
@@ -80,6 +127,7 @@ try {
       console.log(width, label, JSON.stringify(await measure(page, cdp)));
       await checkNavigation(page, "hero");
     }
+    await checkSlowScroll(page);
     // Cover native input separately from the deterministic timing loop.
     if (mobile) {
       const point = (y) => [{ x: width / 2, y }];

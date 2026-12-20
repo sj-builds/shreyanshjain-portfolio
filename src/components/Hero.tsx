@@ -85,7 +85,6 @@ export function Hero({
             <LocalTime />
           </div>
         </div>
-        <div className="entry-shade" aria-hidden="true" />
       </div>
     </section>
   );

@@ -52,6 +52,9 @@ export function Experience() {
       id="experience"
       aria-labelledby="experience-title"
     >
+      <span className="journey-rail" aria-hidden="true">
+        <span className="journey-light" />
+      </span>
       <h2 className="reveal" id="experience-title">
         Experience<span>.</span>
       </h2>

@@ -43,6 +43,12 @@ async function sample(width, height, scale, port) {
               const image = suit.querySelector(".poster").getBoundingClientRect();
               stats.push({
                 inert: hero.inert,
+                bottom: hero.getBoundingClientRect().bottom,
+                planet: new DOMMatrixReadOnly(
+                  getComputedStyle(hero.querySelector(".planet")).transform,
+                ).m42,
+                rig: new DOMMatrixReadOnly(getComputedStyle(hero.querySelector(".rig")).transform)
+                  .m42,
                 zoom: box.width / suit.offsetWidth,
                 aligned: ["top", "left", "width", "height"].every(
                   (key) => Math.abs(box[key] - image[key]) < 1,
@@ -65,15 +71,18 @@ async function sample(width, height, scale, port) {
     stats.every((sample) => sample.aligned),
     "Pilot moved away from the visor",
   );
-  assert.ok(
-    middle.inert && middle.zoom > 2,
-    "The first scroll must enter the visor " + JSON.stringify(stats),
-  );
-  assert.ok(exit.inert && exit.alpha === 0, "The hero did not clear the gallery");
-  assert.ok(
-    !home.inert && home.zoom < 1.05 && home.alpha === 1,
-    "Reverse scroll did not return home",
-  );
+  if (port === ports[0]) {
+    assert.ok(
+      stats.every((step) => step.zoom < 1.05 && step.alpha === 1 && !step.inert),
+      "Scrolling must never enlarge or hide the pilot " + JSON.stringify(stats),
+    );
+    assert.ok(middle.planet > 10 && middle.rig < -3, "Depth was missing on first scroll");
+    assert.ok(exit.bottom < 1, "The hero did not clear the gallery");
+    assert.ok(
+      Math.abs(home.planet) < 1 && Math.abs(home.rig) < 1,
+      "Reverse scroll did not return home",
+    );
+  }
   const [planet, poster] = await page.evaluate(() =>
     [".planet img", ".poster"].map(
       (selector) => new URL(document.querySelector(selector).currentSrc).pathname,

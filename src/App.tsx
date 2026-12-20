@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { playCue, useEffects } from "./lib/effects";
 import { Assistant } from "./components/Assistant";
 import type { Action } from "./lib/guide";
@@ -40,7 +40,6 @@ function savedTheme() {
 }
 const preference =
   typeof window !== "undefined" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
-const subscribe = () => () => {};
 function savedMotion() {
   if (!preference) return false;
   try {
@@ -53,13 +52,9 @@ function savedMotion() {
 }
 
 export function App() {
-  const interactive = useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false,
-  );
-  // Motion only controls effects and handlers. Install it on the first client
-  // commit so hydration doesn't paint the hero twice with different geometry.
+  // Mount the guide on first use, then keep its conversation between visits.
+  // A closed guide no longer causes a second render of the page on startup.
+  const [guideMounted, setGuideMounted] = useState(false);
   const [motion, setMotion] = useState(savedMotion);
 
   const [theme, setTheme] = useState(savedTheme);
@@ -68,6 +63,10 @@ export function App() {
   const viewer = useRef<ProjectDialogHandle>(null);
   const trail = useRef<number[]>([]);
   const { sound, toggleSound, error } = useEffects();
+  function openGuide() {
+    setGuideMounted(true);
+    popup("guide");
+  }
   useEffect(() => {
     const update = () => setMotion(savedMotion());
     // Preserve earlier links to project detail pages.
@@ -94,7 +93,7 @@ export function App() {
       )
         return;
       e.preventDefault();
-      popup("guide");
+      openGuide();
     };
     window.addEventListener("keydown", key);
     return () => {
@@ -156,7 +155,7 @@ export function App() {
           playCue(el.matches(".ask") ? "orbit" : "select");
       }}
     >
-      <AmbientSky />
+      <AmbientSky paths />
       <a className="skip" href="#projects">
         Skip to projects
       </a>
@@ -170,7 +169,7 @@ export function App() {
         <Hero
           motion={motion}
           launch={(i, bubble) => viewer.current?.open(projects[i], bubble)}
-          ask={() => popup("guide")}
+          ask={openGuide}
         />
         <Projects motion={motion} viewer={viewer} />
         <About />
@@ -182,7 +181,7 @@ export function App() {
         <span suppressHydrationWarning>© {new Date().getFullYear()} Shreyansh Jain</span>
         <SocialLinks />
       </footer>
-      {interactive && (
+      {guideMounted && (
         <Assistant
           active={panel === "guide"}
           close={() => popup(null)}

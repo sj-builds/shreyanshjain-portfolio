@@ -106,7 +106,7 @@ export function Controls(props: Props) {
           </div>
           <button className="setting" role="switch" aria-checked={motion} onClick={toggle}>
             <Activity />
-            Motion &amp; visor zoom <i />
+            Motion &amp; depth effects <i />
           </button>
           <button
             className="setting"
