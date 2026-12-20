@@ -50,3 +50,69 @@ main .reveal:focus-within {
   opacity: 1 !important;
   transform: none !important;
 }
+
+/* The home view timeline starts when its top leaves the viewport and
+   finishes at its bottom. Its transforms are live even before hydration. */
+[data-motion="on"] #hero :is(.planet, .rig, .orbit-lines, .ambient-sky) {
+  animation-duration: 1s;
+  animation-play-state: paused;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+[data-motion="on"][data-view-timeline="on"] #hero {
+  view-timeline: --home block;
+  /* Anchor navigation reserves header space. Parallax uses the full screen. */
+  view-timeline-inset: 0;
+}
+[data-motion="on"][data-view-timeline="on"] #hero :is(.planet, .rig, .orbit-lines, .ambient-sky) {
+  animation-play-state: running;
+  animation-timeline: --home;
+  animation-duration: auto;
+  animation-range: exit-crossing 0% exit-crossing 100%;
+}
+[data-motion="on"] #hero .planet {
+  animation-name: earth-depth;
+}
+[data-motion="on"] #hero .rig {
+  animation-name: pilot-depth;
+}
+[data-motion="on"] #hero .orbit-lines {
+  animation-name: plane-depth;
+}
+[data-motion="on"] #hero .ambient-sky {
+  animation-name: sky-depth;
+}
+@keyframes earth-depth {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 30vh, 0);
+    transform: translate3d(0, 30svh, 0);
+  }
+}
+@keyframes pilot-depth {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, -9.5vh, 0);
+    transform: translate3d(0, -9.5svh, 0);
+  }
+}
+@keyframes plane-depth {
+  from {
+    transform: perspective(900px) rotateX(0deg) rotateZ(-33deg) scale(1.11, 0.525);
+  }
+  to {
+    transform: perspective(900px) rotateX(26deg) rotateZ(-52deg) scale(1.11, 0.525);
+  }
+}
+@keyframes sky-depth {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-3%, -13%, 0);
+  }
+}

@@ -19,7 +19,11 @@ export function useScrollMotion(enabled: boolean) {
         ? new Timeline({ source: document.documentElement, axis: "block" })
         : null;
 
+    const nativeHero = document.documentElement.dataset.viewTimeline === "on";
     const tracks: Track[] = [];
+    let layers: Animation[] = [];
+    let heroHeight = 0,
+      lastPose = -1;
     let scrollFrame = 0;
     function play(element: Element, from: number, to: number, frames: Keyframe[], hold = false) {
       if (to <= from) return;
@@ -36,6 +40,14 @@ export function useScrollMotion(enabled: boolean) {
     function sync() {
       scrollFrame = 0;
       const y = window.scrollY;
+      if (!nativeHero && heroHeight) {
+        const pose = Math.min(1000, Math.max(0, (y * 1000) / heroHeight));
+        if (pose !== lastPose) {
+          for (const layer of layers) layer.currentTime = pose;
+          lastPose = pose;
+        }
+      }
+      if (timeline) return;
       for (const track of tracks) {
         const time = Math.min(
           1000,
@@ -63,7 +75,7 @@ export function useScrollMotion(enabled: boolean) {
       if (maxScroll <= 0) return;
       const y = window.scrollY;
       const top = (element: Element) => element.getBoundingClientRect().top + y;
-      const end = hero.offsetHeight;
+      heroHeight = hero.offsetHeight;
       const wide = hero.offsetWidth > 800;
       const aboutTop = top(about);
       const aboutEnd = aboutTop + about.offsetHeight;
@@ -78,25 +90,14 @@ export function useScrollMotion(enabled: boolean) {
         (el) => ({ el, start: top(el), height: el.offsetHeight }),
       );
 
-      // Earth recedes more slowly than the page. The astronaut and its four
-      // controls stay together at their original size, even in landscape.
-      const depth = Math.min(end, viewport);
-      play(hero.querySelector(".planet")!, 0, end, [
-        { transform: "translate3d(0,0,0)" },
-        { transform: "translate3d(0," + depth * 0.3 + "px,0)" },
-      ]);
-      play(hero.querySelector(".rig")!, 0, end, [
-        { transform: "translate3d(0,0,0)" },
-        { transform: "translate3d(0,-" + depth * 0.095 + "px,0)" },
-      ]);
-      play(hero.querySelector(".orbit-lines")!, 0, end, [
-        { transform: "perspective(900px) rotateX(0deg) rotateZ(-33deg) scale(1.11,0.525)" },
-        { transform: "perspective(900px) rotateX(26deg) rotateZ(-52deg) scale(1.11,0.525)" },
-      ]);
-      play(hero.querySelector(".ambient-sky")!, 0, end, [
-        { transform: "translate3d(0,0,0)" },
-        { transform: "translate3d(-3%,-13%,0)" },
-      ]);
+      // The CSS players already exist before hydration. Seek those same
+      // instances on older engines so the first scroll never resets.
+      if (!nativeHero) {
+        layers = hero
+          .getAnimations({ subtree: true })
+          .filter((a) => "animationName" in a && String(a.animationName).endsWith("-depth"));
+        lastPose = -1;
+      }
 
       // Two independent orbital paths follow the viewport across the whole
       // document, including expanded lab items and certifications.
@@ -151,6 +152,14 @@ export function useScrollMotion(enabled: boolean) {
             { transform: "perspective(850px) translateY(0%) rotateY(0deg)", offset: 0.42 },
             { transform: "perspective(850px) translateY(-4%) rotateY(" + -turn + "deg)" },
           ]);
+          // A narrow strip of reflected light crosses the glass as it turns.
+          // Both layers follow the same scroll position on a fast reversal.
+          play(el.querySelector(".art-glint")!, from, start + height, [
+            { transform: "translateX(-160%)", opacity: 0 },
+            { opacity: 0.15, offset: 0.32 },
+            { transform: "translateX(440%)", opacity: 0, offset: 0.78 },
+            { transform: "translateX(440%)", opacity: 0 },
+          ]);
         }
       }
       play(about.querySelector(".eclipse")!, aboutTop - viewport, aboutEnd, [
@@ -179,7 +188,7 @@ export function useScrollMotion(enabled: boolean) {
         [{ transform: "translate3d(-4%,19%,0)" }, { transform: "translate3d(0,0,0)" }],
         true,
       );
-      if (!timeline) sync();
+      if (!timeline || !nativeHero) sync();
     }
 
     const observer = new ResizeObserver(build);
@@ -194,13 +203,17 @@ export function useScrollMotion(enabled: boolean) {
       { rootMargin: "120px" },
     );
     visibility.observe(hero);
+    visibility.observe(about);
+    visibility.observe(experience);
     visibility.observe(contact);
-    if (!timeline) window.addEventListener("scroll", scroll, { passive: true });
+    if (!timeline || !nativeHero) window.addEventListener("scroll", scroll, { passive: true });
     return () => {
       window.removeEventListener("scroll", scroll);
       observer.disconnect();
       visibility.disconnect();
       hero.removeAttribute("data-away");
+      about.removeAttribute("data-away");
+      experience.removeAttribute("data-away");
       contact.removeAttribute("data-away");
       cancelAnimationFrame(scrollFrame);
       clear();

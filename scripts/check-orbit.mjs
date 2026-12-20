@@ -108,10 +108,20 @@ try {
         ),
       ).sort(),
     );
-    assert.deepEqual(
-      effects,
-      reduced ? [] : ["astronaut-drift", "horizon-drift", "meteor-pass", "stellar-drift"],
-    );
+    const expected = [
+      "astronaut-drift",
+      "beacon",
+      "earth-depth",
+      "horizon-drift",
+      "meteor-pass",
+      "orbital-light",
+      "pilot-depth",
+      "plane-depth",
+      "signal-pass",
+      "sky-depth",
+      "stellar-drift",
+    ];
+    assert.deepEqual(effects, reduced ? [] : expected);
     const sky = p.locator(".space .ambient-sky");
     assert.equal(await sky.isVisible(), !reduced);
     assert.equal(await sky.getAttribute("aria-hidden"), "true");
