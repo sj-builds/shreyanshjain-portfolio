@@ -29,7 +29,7 @@
   --glow: 255, 143, 93;
   --filter: hue-rotate(164deg) saturate(0.92);
   --muted: #d8bcb6;
-  --glass: linear-gradient(135deg, #ffeace26, #e59b820c), #26152585;
+  --glass: linear-gradient(120deg, #ffeace26, #e59b820c 65%, #ffc99d1c), #26152585;
 }
 [data-theme="Tokyo"] {
   --base: #090b12;
@@ -38,17 +38,17 @@
   --glow: 177, 170, 255;
   --filter: grayscale(0.92) contrast(1.09);
   --muted: #bec0cd;
-  --glass: linear-gradient(135deg, #e4daff1f, #ffffff05), #15151e99;
+  --glass: linear-gradient(120deg, #e4daff1f, #ffffff05 65%, #c0baff1c), #15151e99;
 }
-[data-theme="Tokyo"] h1,
-[data-theme="Tokyo"] h2 {
-  font-weight: 450;
-}
-.planet,
-.float,
-.contact-horizon {
+/* Apply color to the source images, keeping the animated sky, visor
+   reflection and gradients out of the filtered surface. */
+.planet img,
+.poster,
+.contact-horizon img {
   filter: var(--filter);
-  transition: filter 0.65s;
+}
+[data-motion="on"] :is(.planet img, .poster, .contact-horizon img) {
+  transition: filter 0.35s;
 }
 ::selection {
   background: var(--accent);

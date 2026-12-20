@@ -302,3 +302,110 @@
 [data-motion="on"] #contact {
   overflow: clip;
 }
+
+/* Only the small points of light move. The large orbit outlines stay on
+   the scroll timeline, so the pilot and bubble hit areas never drift apart. */
+[data-motion="on"] .orbit-lines i:first-child::after,
+[data-motion="on"] .orbit-lines i:last-child::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 8px;
+  border-radius: 50%;
+  background: white;
+  box-shadow:
+    0 0 6px 2px var(--ice),
+    0 0 20px 5px var(--accent);
+  translate: -50% -50%;
+  --radius: 50cqw;
+  animation: orbital-light 19s linear -3s infinite;
+}
+[data-motion="on"] .orbit-lines i:last-child::after {
+  --radius: 43cqw;
+  opacity: 0.65;
+  animation: orbital-light 26s linear -9s infinite reverse;
+}
+@keyframes orbital-light {
+  from {
+    transform: rotate(0deg) translateX(var(--radius));
+  }
+  to {
+    transform: rotate(360deg) translateX(var(--radius));
+  }
+}
+.art-glint {
+  position: absolute;
+  left: 0;
+  width: 30%;
+  height: 145%;
+  pointer-events: none;
+  opacity: 0;
+  rotate: 14deg;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(var(--light), 0.64) 43%,
+    #fff 51%,
+    transparent
+  );
+}
+[data-motion="on"] .availability i,
+[data-motion="on"] .eclipse i::after,
+[data-motion="on"] .position div:first-child::before {
+  animation: beacon 3.8s ease-in-out infinite alternate;
+}
+[data-motion="on"] .position:nth-of-type(even) div:first-child::before,
+[data-motion="on"] .eclipse i:nth-child(2)::after {
+  animation-delay: -1.8s;
+}
+@keyframes beacon {
+  from {
+    opacity: 0.58;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.14);
+  }
+}
+[data-motion="on"] .signal-sky::after {
+  animation: signal-pass 5.4s ease-in-out infinite alternate;
+}
+@keyframes signal-pass {
+  from {
+    transform: translateX(-39%);
+    opacity: 0.4;
+  }
+  to {
+    transform: translateX(44%);
+    opacity: 0.92;
+  }
+}
+[data-motion="on"] :is(.lab details, .credentials)[open] > :is(div, ul) {
+  animation: unfold 260ms var(--ease) both;
+}
+@keyframes unfold {
+  from {
+    transform: translateY(-9px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+[data-motion="on"] :is(.github-link, .socials a, .destinations a) svg {
+  transition: transform 200ms var(--ease);
+}
+[data-motion="on"] :is(.github-link, .socials a, .destinations a):is(:hover, :focus-visible) svg {
+  transform: translateY(-2px) rotate(-7deg);
+}
+[data-motion="on"] :is([data-away], .portfolio:has(dialog[open])) .availability i,
+[data-motion="on"] :is([data-away], .portfolio:has(dialog[open])) .orbit-lines i::after,
+[data-motion="on"] :is([data-away], .portfolio:has(dialog[open])) .eclipse i::after,
+[data-motion="on"] :is([data-away], .portfolio:has(dialog[open])) .position div:first-child::before,
+[data-motion="on"] :is([data-away], .portfolio:has(dialog[open])) .signal-sky::after {
+  animation-play-state: paused;
+}

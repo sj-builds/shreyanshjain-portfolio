@@ -28,16 +28,6 @@ function save(key: string, value: boolean) {
     /* Session only. */
   }
 }
-function savedTheme() {
-  if (typeof window === "undefined") return "Aurora";
-  try {
-    const current = localStorage.getItem("sj-theme");
-    if (current === "Mars" || current === "Tokyo") return current;
-  } catch {
-    /* Session only. */
-  }
-  return "Aurora";
-}
 const preference =
   typeof window !== "undefined" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
 function savedMotion() {
@@ -55,9 +45,14 @@ export function App() {
   // Mount the guide on first use, then keep its conversation between visits.
   // A closed guide no longer causes a second render of the page on startup.
   const [guideMounted, setGuideMounted] = useState(false);
-  const [motion, setMotion] = useState(savedMotion);
-
-  const [theme, setTheme] = useState(savedTheme);
+  const [motion, setMotion] = useState(
+    () => typeof document !== "undefined" && document.documentElement.dataset.motion === "on",
+  );
+  const [theme, setTheme] = useState(() =>
+    typeof document === "undefined"
+      ? "Aurora"
+      : (document.documentElement.dataset.theme ?? "Aurora"),
+  );
   const [haptics, setHaptics] = useState(() => enabled("sj-touch", true));
   const [panel, popup] = useState<"settings" | "guide" | null>(null);
   const viewer = useRef<ProjectDialogHandle>(null);
@@ -103,9 +98,12 @@ export function App() {
     };
   }, []);
   useLayoutEffect(() => {
-    document.documentElement.dataset.motion = motion ? "on" : "off";
+    const value = motion ? "on" : "off";
+    if (document.documentElement.dataset.motion !== value)
+      document.documentElement.dataset.motion = value;
   }, [motion]);
   useLayoutEffect(() => {
+    if (document.documentElement.dataset.theme === theme) return;
     document.documentElement.dataset.theme = theme;
     try {
       localStorage.setItem("sj-theme", theme);

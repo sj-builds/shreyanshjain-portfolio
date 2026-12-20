@@ -175,6 +175,7 @@ function Art({ work, gallery = false }: { work: Work; gallery?: boolean }) {
         width="900"
         height="545"
       />
+      {gallery && <span className="art-glint" aria-hidden="true" />}
     </div>
   );
 }
