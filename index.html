@@ -190,6 +190,25 @@
 
   <body class="bg-background">
     <div id="root"></div>
+    <script>
+      // Leave the page interactive while the two high-resolution textures
+      // decode. A cold download must not trigger a synchronous raster during
+      // a scroll. Do not hide a cached image that has already been painted.
+      (() => {
+        const page = document.documentElement;
+        function prepare(selector, attribute) {
+          const image = document.querySelector(selector);
+          if (!image?.decode || image.complete) return;
+          page.setAttribute(attribute, "");
+          const show = () => page.removeAttribute(attribute);
+          // Changing the responsive source on rotation can cancel a decode.
+          // In that case return control to the regular image loader.
+          image.decode().then(show, show);
+        }
+        prepare("#hero .poster", "data-loading-pilot");
+        prepare("#hero .planet img", "data-loading-earth");
+      })();
+    </script>
 
     <noscript>
       <style>

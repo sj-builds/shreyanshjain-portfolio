@@ -307,6 +307,17 @@ summary {
 .planet {
   inset: -3%;
   transform-origin: 75% 70%;
+  overflow: clip;
+}
+/* A stationary fade over the moving sky keeps the planet at full
+   resolution without masking the entire overscanned image each frame. */
+.planet::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--horizon-fade, 0%);
+  z-index: 1;
+  background: linear-gradient(var(--base), transparent);
 }
 .planet img {
   object-fit: cover;
@@ -1083,7 +1094,7 @@ footer > span {
   }
   .planet {
     inset: 12% -4% -5% -80%;
-    mask-image: linear-gradient(transparent, #000 40%);
+    --horizon-fade: 40%;
   }
   .space::after {
     background: linear-gradient(
@@ -1403,7 +1414,7 @@ footer > span {
   }
   .planet {
     inset: -3%;
-    mask-image: none;
+    --horizon-fade: 0%;
   }
   .space::after {
     background: linear-gradient(transparent 70%, var(--base));
@@ -1484,7 +1495,7 @@ footer > span {
   }
   .planet {
     inset: 11% -10% -5% -70%;
-    mask-image: linear-gradient(transparent, #000 45%);
+    --horizon-fade: 45%;
   }
   .ground {
     bottom: 2svh;

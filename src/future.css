@@ -267,6 +267,26 @@ h4 {
 .orbit-lines {
   opacity: 0.9;
 }
+/* A single graduated surface supplies the halo around all three rings.
+   Their radii are 43%, 50% and 56% of the plane, inside a 60% radius. */
+.orbit-lines::before {
+  content: "";
+  position: absolute;
+  inset: -10%;
+  --halo: rgba(var(--glow), 0.075);
+  background: radial-gradient(
+    circle closest-side,
+    transparent calc(71.667% - 12px),
+    var(--halo) 71.667%,
+    transparent calc(71.667% + 12px),
+    transparent calc(83.333% - 12px),
+    var(--halo) 83.333%,
+    transparent calc(83.333% + 12px),
+    transparent calc(93.333% - 12px),
+    var(--halo) 93.333%,
+    transparent calc(93.333% + 12px)
+  );
+}
 .orbit-lines i,
 .rings i {
   position: absolute;
@@ -275,9 +295,6 @@ h4 {
 }
 .orbit-lines i {
   border: 1px solid rgba(var(--glow), 0.5);
-  box-shadow:
-    0 0 12px rgba(var(--glow), 0.075),
-    inset 0 0 12px rgba(var(--glow), 0.075);
 }
 .orbit-lines i:nth-child(2) {
   inset: -6%;

@@ -194,13 +194,29 @@ export function useScrollMotion(enabled: boolean) {
     const observer = new ResizeObserver(build);
     for (const item of document.querySelectorAll("main > section,.works,.lab,.split,footer"))
       observer.observe(item);
-    // Pause idle drift once an entire scene is outside the viewport.
+    // A quick reversal can cross several sections before the next paint.
+    // Resume immediately, but only suspend layers that stay out of view.
+    const pending = new Set<Element>();
+    let pauseTimer = 0;
     const visibility = new IntersectionObserver(
       (entries) => {
-        for (const entry of entries)
-          entry.target.toggleAttribute("data-away", !entry.isIntersecting);
+        for (const { target, isIntersecting } of entries) {
+          if (isIntersecting) {
+            pending.delete(target);
+            target.removeAttribute("data-away");
+          } else if (!target.hasAttribute("data-away")) {
+            pending.add(target);
+          }
+        }
+        window.clearTimeout(pauseTimer);
+        if (pending.size) {
+          pauseTimer = window.setTimeout(() => {
+            for (const target of pending) target.toggleAttribute("data-away", true);
+            pending.clear();
+          }, 360);
+        }
       },
-      { rootMargin: "120px" },
+      { rootMargin: "50% 0px" },
     );
     visibility.observe(hero);
     visibility.observe(about);
@@ -211,6 +227,7 @@ export function useScrollMotion(enabled: boolean) {
       window.removeEventListener("scroll", scroll);
       observer.disconnect();
       visibility.disconnect();
+      window.clearTimeout(pauseTimer);
       hero.removeAttribute("data-away");
       about.removeAttribute("data-away");
       experience.removeAttribute("data-away");
