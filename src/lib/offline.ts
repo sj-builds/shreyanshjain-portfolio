@@ -95,5 +95,12 @@ export function startOffline() {
     return;
   }
   window.addEventListener("online", prepareOfflineCopy);
-  void prepareOfflineCopy();
+  // Start the background download after the initial paint and interaction.
+  // The explicit retry control remains available immediately.
+  const install = () => void prepareOfflineCopy();
+  if (typeof window.requestIdleCallback === "function") {
+    window.requestIdleCallback(install, { timeout: 5000 });
+  } else {
+    window.setTimeout(install, 1200);
+  }
 }

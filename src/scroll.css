@@ -61,6 +61,28 @@
 #hero[data-dive] .float {
   transform-origin: 50.4% 29%;
 }
+/* Draw the larger layer at exactly the original size. Keep the camera
+   transform and visor coordinates on the unchanged parent. */
+#hero[data-dive] .poster {
+  width: calc(100% * var(--poster-scale, 1));
+  height: calc(100% * var(--poster-scale, 1));
+  transform: scale(calc(1 / var(--poster-scale, 1)));
+  transform-origin: 0 0;
+  will-change: transform;
+}
+/* Avoid promoting the header on the first wheel tick. */
+[data-motion="on"] .bar-inner {
+  will-change: transform;
+}
+[data-motion="on"] .topbar::before {
+  will-change: opacity;
+}
+/* These backgrounds are absolutely positioned. Skipping their offscreen
+   paint doesn't change section sizes, hash targets or the scroll range. */
+#contact .contact-horizon,
+#contact .ambient-sky {
+  content-visibility: auto;
+}
 #hero[data-dive] + #projects {
   position: relative;
 }

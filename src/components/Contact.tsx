@@ -307,7 +307,7 @@ export function Contact() {
   return (
     <section id="contact" className="band" aria-labelledby="contact-title">
       <div className="contact-horizon" aria-hidden="true">
-        <img {...earthImage} decoding="async" />
+        <img {...earthImage} decoding="async" loading="lazy" />
       </div>
       <AmbientSky />
       <div className="wrap block-section split contact-copy">

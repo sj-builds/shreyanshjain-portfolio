@@ -157,7 +157,7 @@ function ProjectDialog({ viewer, motion }: ProjectProps) {
     />
   );
 }
-function Art({ work }: { work: Work }) {
+function Art({ work, gallery = false }: { work: Work; gallery?: boolean }) {
   return (
     <div className="art" style={{ "--light": work.accent } as CSSProperties}>
       <img
@@ -170,6 +170,8 @@ function Art({ work }: { work: Work }) {
         }
         sizes="(max-width: 800px) 92vw, min(48vw, 660px)"
         decoding="async"
+        loading={gallery ? "lazy" : "eager"}
+        fetchPriority={gallery ? "low" : "auto"}
         width="900"
         height="545"
       />
@@ -279,7 +281,7 @@ export function Projects({ motion, viewer }: ProjectProps) {
             <span className="glow" aria-hidden="true">
               <i />
             </span>
-            <Art work={work} />
+            <Art work={work} gallery />
             <div className="work-heading">
               <h3>
                 <button aria-haspopup="dialog" onClick={() => viewer.current?.open(work)}>
